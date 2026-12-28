@@ -61,9 +61,7 @@ export function orderPageUrl(order: Pick<Order, 'accessToken'>, siteUrl: string)
 function emailItems(order: Order, siteUrl: string): EmailItem[] {
   return order.items.map((item) => ({
     title: item.title,
-    details: [item.edition ? `Egzemplarz ${item.edition}` : '', item.variantName, `${item.quantity} × ${formatPLN(item.unitPrice)}`]
-      .filter(Boolean)
-      .join(' · '),
+    details: [item.variantName, `${item.quantity} × ${formatPLN(item.unitPrice)}`].filter(Boolean).join(' · '),
     amount: formatPLN(item.lineTotal),
     imageUrl: absolute(siteUrl, orderItemImage(item)),
   }))
@@ -81,7 +79,7 @@ function totalsRows(order: Order): Array<[string, string]> {
 function itemsText(order: Order): string {
   return order.items
     .map((item) => {
-      const name = [item.title, item.edition ? `egzemplarz ${item.edition}` : '', item.variantName].filter(Boolean).join(', ')
+      const name = [item.title, item.variantName].filter(Boolean).join(', ')
       return `- ${name} — ${item.quantity} × ${formatPLN(item.unitPrice)} = ${formatPLN(item.lineTotal)}`
     })
     .join('\n')
@@ -445,13 +443,19 @@ export function contactMessageEmail(
   const { settings, siteUrl } = context
   const storeName = storeNameOf(settings)
   const isSamples = message.kind === 'samples'
-  const isWaitlist = message.kind === 'waitlist'
+  const isSignup = message.kind === 'waitlist'
   const subject = isSamples
     ? `Zamówienie próbek tkanin: ${message.name}`
-    : isWaitlist
-      ? `Lista oczekujących: ${message.name}`
+    : isSignup
+      ? `${message.source === 'Newsletter' ? 'Zapis do newslettera' : 'Prośba o powiadomienie'}: ${message.name}`
       : `Wiadomość ze sklepu od: ${message.name}`
-  const title = isSamples ? 'Nowe zamówienie próbek tkanin' : isWaitlist ? 'Nowy zapis na listę oczekujących' : 'Nowa wiadomość ze sklepu'
+  const title = isSamples
+    ? 'Nowe zamówienie próbek tkanin'
+    : isSignup
+      ? message.source === 'Newsletter'
+        ? 'Nowy zapis do newslettera'
+        : 'Prośba o powiadomienie o dostępności'
+      : 'Nowa wiadomość ze sklepu'
   const phone = formatPhone(message.phone)
   const adminUrl = message.id ? `${siteUrl}/admin/collections/messages/${message.id}` : `${siteUrl}/admin/collections/messages`
 
@@ -463,7 +467,7 @@ export function contactMessageEmail(
       ['Telefon', phone ? link(phone, `tel:${message.phone}`) : ''],
       ['Dotyczy', escapeHtml(message.source ?? '')],
     ]),
-    subheading(isSamples ? 'Próbki i adres' : isWaitlist ? 'Zapis' : 'Treść'),
+    subheading(isSamples ? 'Próbki i adres' : isSignup ? 'Zgłoszenie' : 'Treść'),
     panel(escapeMultiline(message.message)),
     button('Otwórz w panelu', adminUrl),
   ].join('\n')

@@ -7,33 +7,36 @@ import { useId, useState, type FormEvent } from 'react'
 import { buttonClass } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { LEGAL_SLUGS } from '@/lib/constants'
-import { WAITLIST_FIELD_ORDER, type WaitlistErrors } from '@/lib/validation'
-import { joinWaitlist } from '@/lib/waitlist/actions'
+import { subscribe } from '@/lib/signup/actions'
+import { SIGNUP_FIELD_ORDER, type SignupErrors } from '@/lib/validation'
 
 type Props = {
-  /** Model, którego dotyczy zapis; bez niego — lista prywatna (wszystkie kolejne edycje). */
+  /** Produkt, o którego dostępności powiadomić; bez niego — zapis do newslettera. */
   productId?: number
   submitLabel?: string
   successText?: string
   /** `dark`: na pasie w kolorze marki. */
   tone?: 'light' | 'dark'
   className?: string
+  /** Dodatkowe, dobrowolne pole na telefon. */
+  withPhone?: boolean
 }
 
 type Values = { name: string; email: string; phone: string }
 
-/** Zapis na listę oczekujących — imię, e-mail i (dobrowolnie) telefon do atelier. */
-export function WaitlistForm({
+/** Zapis do newslettera albo prośba o powiadomienie o dostępności — imię, e-mail i (dobrowolnie) telefon. */
+export function SignupForm({
   productId,
-  submitLabel = 'Zapisz mnie na listę',
-  successText = 'Dziękujemy. Jesteś na liście — napiszemy do Ciebie, zanim sprzedaż się rozpocznie.',
+  submitLabel = 'Zapisz mnie',
+  successText = 'Dziękujemy! Zapisaliśmy Twój adres.',
   tone = 'light',
   className,
+  withPhone = false,
 }: Props) {
   const uid = useId()
   const [values, setValues] = useState<Values>({ name: '', email: '', phone: '' })
   const [website, setWebsite] = useState('')
-  const [errors, setErrors] = useState<WaitlistErrors>({})
+  const [errors, setErrors] = useState<SignupErrors>({})
   const [message, setMessage] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'sending' | 'done'>('idle')
   const dark = tone === 'dark'
@@ -43,7 +46,7 @@ export function WaitlistForm({
     if (status === 'sending') return
     setStatus('sending')
     setMessage(null)
-    const result = await joinWaitlist({ form: values, website, productId }).catch(() => null)
+    const result = await subscribe({ form: values, website, productId }).catch(() => null)
     if (result?.ok) {
       setStatus('done')
       return
@@ -51,7 +54,7 @@ export function WaitlistForm({
     setStatus('idle')
     setErrors(result && !result.ok ? (result.fieldErrors ?? {}) : {})
     setMessage(result && !result.ok ? result.message : 'Nie udało się wysłać zgłoszenia. Sprawdź połączenie i spróbuj ponownie.')
-    const first = WAITLIST_FIELD_ORDER.find((field) => result && !result.ok && result.fieldErrors?.[field])
+    const first = SIGNUP_FIELD_ORDER.find((field) => result && !result.ok && result.fieldErrors?.[field])
     if (first) document.getElementById(`${uid}-${first}`)?.focus()
   }
 
@@ -102,10 +105,10 @@ export function WaitlistForm({
   return (
     <form className={cn('grid gap-4', className)} noValidate onSubmit={submit}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {field('name', 'Imię i nazwisko', { autoComplete: 'name' })}
+        {field('name', 'Imię', { autoComplete: 'given-name' })}
         {field('email', 'E-mail', { type: 'email', autoComplete: 'email', inputMode: 'email' })}
       </div>
-      {field('phone', 'Telefon', { type: 'tel', autoComplete: 'tel', inputMode: 'tel' })}
+      {withPhone && field('phone', 'Telefon', { type: 'tel', autoComplete: 'tel', inputMode: 'tel' })}
       {/* Pole-pułapka na automaty — niewidoczne dla ludzi i czytników ekranu. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor={`${uid}-www`}>Strona internetowa</label>
@@ -125,7 +128,7 @@ export function WaitlistForm({
           {status === 'sending' ? 'Zapisuję…' : submitLabel}
         </button>
         <p className={cn('max-w-[40ch] text-[0.8125rem]', dark ? 'text-paper/55' : 'text-ink-faint')}>
-          Dane posłużą wyłącznie do wysłania zaproszenia.{' '}
+          Dane posłużą wyłącznie do wysyłki tych wiadomości.{' '}
           <Link className="underline underline-offset-2" href={`/${LEGAL_SLUGS.privacy}`}>
             Polityka prywatności
           </Link>

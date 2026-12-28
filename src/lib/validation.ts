@@ -322,28 +322,28 @@ export function validateSamples(raw: unknown): { values: SamplesValues; errors: 
   }
 }
 
-/* ---------- Lista oczekujących ---------- */
+/* ---------- Newsletter i powiadomienie o dostępności ---------- */
 
-export type WaitlistValues = {
+export type SignupValues = {
   name: string
   email: string
   phone: string
 }
 
-export type WaitlistField = keyof WaitlistValues
-export type WaitlistErrors = Partial<Record<WaitlistField, string>>
+export type SignupField = keyof SignupValues
+export type SignupErrors = Partial<Record<SignupField, string>>
 
-export const WAITLIST_FIELD_ORDER: WaitlistField[] = ['name', 'email', 'phone']
+export const SIGNUP_FIELD_ORDER: SignupField[] = ['name', 'email', 'phone']
 
-export function validateWaitlist(raw: unknown): { values: WaitlistValues; errors: WaitlistErrors } {
+export function validateSignup(raw: unknown): { values: SignupValues; errors: SignupErrors } {
   const input = isRecord(raw) ? raw : {}
-  const errors: WaitlistErrors = {}
+  const errors: SignupErrors = {}
 
   const name = collapse(input.name, 120)
-  if (name.length < 2) errors.name = 'Podaj imię i nazwisko — tak zaadresujemy zaproszenie.'
+  if (name.length < 2) errors.name = 'Podaj imię, żebyśmy wiedzieli, jak się do Ciebie zwracać.'
 
   const email = normalizeEmail(input.email)
-  if (email === '') errors.email = 'Podaj adres e-mail — na niego wyślemy zaproszenie.'
+  if (email === '') errors.email = 'Podaj adres e-mail — na niego wyślemy wiadomość.'
   else if (!isValidEmail(email)) errors.email = 'Sprawdź adres e-mail — wygląda na niepełny.'
 
   const rawPhone = collapse(input.phone, 30)

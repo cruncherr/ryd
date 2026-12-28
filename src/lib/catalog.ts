@@ -1,5 +1,5 @@
 import { effectivePrice, isOnSale } from '@/lib/money'
-import { lowestPriceBeforeCurrent } from '@/lib/priceHistory'
+import { lowestPriceBefore, reductionStart } from '@/lib/priceHistory'
 import type { Category, Media, Product } from '@/payload-types'
 
 /**
@@ -51,18 +51,26 @@ export type PriceView = {
   regular: number | null
   /** Najniższa cena z 30 dni przed obniżką — wymagana przy każdej promocji. */
   lowest30: number | null
+  /** Koniec trwającej promocji (ISO) — do licznika „promocja kończy się za…”. */
+  saleEndsAt?: string | null
 }
 
-export function priceView(product: Pick<Product, 'price' | 'salePrice' | 'priceHistory'>): PriceView {
-  const current = effectivePrice(product)
-  if (!isOnSale(product)) return { current, regular: null, lowest30: null }
+export function priceView(
+  product: Pick<Product, 'price' | 'salePrice' | 'saleStartsAt' | 'saleEndsAt' | 'priceHistory'>,
+  now: Date = new Date(),
+): PriceView {
+  const current = effectivePrice(product, now)
+  if (!isOnSale(product, now)) return { current, regular: null, lowest30: null, saleEndsAt: null }
 
-  const lowest = lowestPriceBeforeCurrent(product.priceHistory)
+  // Najniższa cena z 30 dni przed początkiem obniżki (dyrektywa Omnibus), z historii cen produktu.
+  const start = reductionStart(product.priceHistory, current, product.saleStartsAt, now)
+  const lowest = lowestPriceBefore(product.priceHistory, start)
   return {
     current,
     regular: product.price,
     // Gdy produkt nie ma wcześniejszej historii, punktem odniesienia jest cena regularna.
-    lowest30: lowest ?? product.price,
+    lowest30: Math.min(lowest ?? product.price, product.price),
+    saleEndsAt: product.saleEndsAt ?? null,
   }
 }
 

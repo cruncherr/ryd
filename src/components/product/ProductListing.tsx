@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import { ProductCard } from '@/components/product/ProductCard'
 import type { FabricType } from '@/lib/constants'
-import type { EditionState } from '@/lib/editions'
 import { categoryPath } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
+import { LISTING_FILTERS, listingHref, type ListingFilter } from '@/lib/listing'
 import type { ProductSort } from '@/lib/queries'
 import { noOrphans, plural } from '@/lib/typography'
 import type { Category, Product } from '@/payload-types'
@@ -21,8 +21,11 @@ type Props = {
   sort: ProductSort
   /** Próbki kolorów do kafelka zachęcającego do zamówienia próbek (pusty = bez kafelka). */
   swatches?: Array<{ key: string; color: string; type: FabricType }>
-  /** Stan edycji numerowanych — liczba wolnych egzemplarzy na kartach. */
-  editions?: Map<number, EditionState>
+  /** Adres tej listy (sklep albo kategoria) — do odnośników filtrów. */
+  path: string
+  filter: ListingFilter
+  /** Ile produktów pasuje do każdego filtra (przed filtrowaniem). */
+  counts: Record<NonNullable<ListingFilter>, number>
 }
 
 // Kafelek próbnika domyka ostatni rząd siatki: zajmuje wolne kolumny (pełne nazwy klas — Tailwind ich szuka).
@@ -62,7 +65,12 @@ function SamplesPromo({ swatches, count }: { swatches: NonNullable<Props['swatch
 }
 
 /** Lista produktów: wspólna dla całego sklepu i pojedynczej kategorii. */
-export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], editions }: Props) {
+export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, filter, counts }: Props) {
+  const filterChip = (active: boolean) =>
+    cn(
+      'btn h-9 gap-2 px-3.5 text-[0.8125rem]',
+      active ? 'bg-accent text-white' : 'bg-stage text-ink hover:bg-[#e2dcd2]',
+    )
   const chip = (active: boolean) =>
     cn(
       'btn h-10 px-4 text-sm',
@@ -81,7 +89,7 @@ export function ProductListing({ title, description, products, categories, activ
           <nav aria-label="Kategorie">
             <ul className="flex flex-wrap gap-2">
               <li>
-                <Link aria-current={!activeCategorySlug ? 'page' : undefined} className={chip(!activeCategorySlug)} href="/sklep">
+                <Link aria-current={!activeCategorySlug ? 'page' : undefined} className={chip(!activeCategorySlug)} href={listingHref('/sklep', { sort, filter })}>
                   Wszystkie
                 </Link>
               </li>
@@ -90,7 +98,7 @@ export function ProductListing({ title, description, products, categories, activ
                   <Link
                     aria-current={category.slug === activeCategorySlug ? 'page' : undefined}
                     className={chip(category.slug === activeCategorySlug)}
-                    href={categoryPath(category)}
+                    href={listingHref(categoryPath(category), { sort, filter })}
                   >
                     {category.title}
                   </Link>
@@ -106,15 +114,52 @@ export function ProductListing({ title, description, products, categories, activ
         {products.length > 1 && <SortSelect value={sort} />}
       </div>
 
+      {LISTING_FILTERS.some((item) => counts[item.value] > 0 || item.value === filter) && (
+        <nav aria-label="Filtry" className="mt-5">
+          <ul className="flex flex-wrap gap-2">
+            <li>
+              <Link aria-current={!filter ? 'page' : undefined} className={filterChip(!filter)} href={listingHref(path, { sort })} scroll={false}>
+                Wszystko
+              </Link>
+            </li>
+            {LISTING_FILTERS.filter((item) => counts[item.value] > 0 || item.value === filter).map((item) => (
+              <li key={item.value}>
+                <Link
+                  aria-current={filter === item.value ? 'page' : undefined}
+                  className={filterChip(filter === item.value)}
+                  href={listingHref(path, { sort, filter: item.value })}
+                  scroll={false}
+                >
+                  {item.label}
+                  <span className={cn('tabular text-xs', filter === item.value ? 'text-white/80' : 'text-ink-soft')}>{counts[item.value]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
       {products.length === 0 ? (
         <div className="py-24 text-center">
-          <p className="display-3">Jeszcze nic tu nie ma</p>
+          <p className="display-3">{filter ? 'Teraz nic tu nie ma' : 'Jeszcze nic tu nie ma'}</p>
           <p className="mx-auto mt-3 max-w-[40ch] text-ink-soft">
-            {noOrphans('Pracujemy nad ofertą. Zajrzyj wkrótce albo napisz do nas — chętnie odpowiemy na pytania.')}
+            {noOrphans(
+              filter === 'promocje'
+                ? 'W tej chwili nie ma promocji. Zapisz się do newslettera na stronie głównej — damy znać o kolejnych.'
+                : filter
+                  ? 'Żaden produkt nie pasuje teraz do tego filtra.'
+                  : 'Pracujemy nad ofertą. Zajrzyj wkrótce albo napisz do nas — chętnie odpowiemy na pytania.',
+            )}
           </p>
-          <Link className="btn mt-8 h-12 bg-ink px-6 text-[0.9375rem] text-paper" href="/kontakt">
-            Napisz do nas
-          </Link>
+          {filter ? (
+            <Link className="btn mt-8 h-12 bg-ink px-6 text-[0.9375rem] text-paper" href={listingHref(path, { sort })}>
+              Pokaż wszystkie produkty
+            </Link>
+          ) : (
+            <Link className="btn mt-8 h-12 bg-ink px-6 text-[0.9375rem] text-paper" href="/kontakt">
+              Napisz do nas
+            </Link>
+          )}
         </div>
       ) : (
         <div className="mt-10 grid gap-x-6 gap-y-14 md:mt-12 md:grid-cols-2 lg:grid-cols-3">
@@ -123,7 +168,6 @@ export function ProductListing({ title, description, products, categories, activ
               eager={index < 3}
               headingLevel="h2"
               key={product.id}
-              edition={editions?.get(product.id)}
               product={product}
               sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw"
             />

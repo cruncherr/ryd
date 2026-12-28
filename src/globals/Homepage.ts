@@ -89,43 +89,68 @@ export const Homepage: GlobalConfig = {
             {
               name: 'usps',
               type: 'array',
-              label: 'Liczby edycji',
-              labels: { singular: 'Liczba', plural: 'Liczby' },
+              label: 'Atuty pod pierwszym ekranem',
+              labels: { singular: 'Atut', plural: 'Atuty' },
               maxRows: 4,
               admin: {
-                description:
-                  'Trzy–cztery krótkie fakty na ciemnym pasie pod pierwszym ekranem: duża liczba lub znak (np. „50”) i jedno zdanie wyjaśnienia.',
+                description: 'Trzy–cztery krótkie obietnice, które możesz spełnić, np. zwrot, dostawa, gwarancja.',
                 components: { RowLabel: '@/components/admin/RowLabels#TitleRowLabel' },
               },
               fields: [
-                { name: 'title', type: 'text', label: 'Liczba lub znak', required: true, maxLength: 40 },
-                { name: 'text', type: 'text', label: 'Wyjaśnienie', maxLength: 90 },
+                { name: 'title', type: 'text', label: 'Atut', required: true, maxLength: 40 },
+                { name: 'text', type: 'text', label: 'Dopowiedzenie', maxLength: 90 },
               ],
             },
           ],
         },
         {
-          label: 'Edycje',
+          label: 'Promocje',
           fields: [
             {
-              name: 'collection',
+              name: 'promotions',
               type: 'group',
-              label: 'Sekcja z modelami',
+              label: 'Sekcja z promocjami',
               admin: {
                 description:
-                  'Modele z zaznaczoną opcją „Pokaż na stronie głównej” — każdy z numerem edycji, nakładem i liczbą wolnych egzemplarzy.',
+                  'Pokazuje się sama, gdy któryś produkt ma trwającą promocję (cena promocyjna w terminie). Kolejność: od największej obniżki. Tu ustawiasz tylko nagłówek.',
               },
-              fields: heading('np. Edycje'),
+              fields: heading('np. Promocje tygodnia'),
             },
           ],
         },
         {
-          label: 'Przebieg zakupu',
+          label: 'Kolekcja',
+          fields: [
+            {
+              name: 'collection',
+              type: 'group',
+              label: 'Sekcja z produktami',
+              admin: { description: 'Pokazuje produkty z zaznaczoną opcją „Pokaż na stronie głównej”.' },
+              fields: heading('np. Kolekcja'),
+            },
+          ],
+        },
+        {
+          label: 'Kategorie',
+          fields: [
+            {
+              name: 'categories',
+              type: 'group',
+              label: 'Kafelki kategorii',
+              admin: {
+                description: 'Kafelki tworzą się same z kategorii, które mają produkty, oraz z próbnika tkanin. Tu ustawiasz tylko nagłówek.',
+              },
+              fields: heading('np. Czego szukasz?'),
+            },
+          ],
+        },
+        {
+          label: 'Jak to działa',
           fields: [
             {
               name: 'steps',
               type: 'group',
-              label: 'Od rezerwacji do dostawy',
+              label: 'Konfiguracja krok po kroku',
               fields: [
                 ...heading('np. Twoja sofa w trzech krokach'),
                 {
@@ -157,7 +182,29 @@ export const Homepage: GlobalConfig = {
           ],
         },
         {
-          label: 'Atelier',
+          label: 'Pokaz funkcji',
+          fields: [
+            {
+              name: 'functions',
+              type: 'group',
+              label: 'Mebel w kilku ustawieniach',
+              fields: [
+                ...heading('np. Jedna sofa, trzy zastosowania'),
+                {
+                  name: 'product',
+                  type: 'relationship',
+                  relationTo: 'products',
+                  label: 'Produkt z pokazem funkcji',
+                  admin: {
+                    description: 'Wybierz produkt, który ma uzupełnione widoki w zakładce „Zdjęcia i kolory → Pokaz funkcji”.',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Jakość',
           fields: [
             {
               name: 'quality',
@@ -191,24 +238,24 @@ export const Homepage: GlobalConfig = {
           ],
         },
         {
-          label: 'Lista prywatna',
+          label: 'Newsletter',
           fields: [
             {
-              name: 'privateList',
+              name: 'newsletter',
               type: 'group',
-              label: 'Zapis na listę prywatną',
+              label: 'Zapis do newslettera',
               admin: {
                 description:
-                  'Ciemny pas z formularzem: imię i e-mail osób, które chcą dostawać zaproszenia do kolejnych edycji. Zapisy trafiają do „Wiadomości”.',
+                  'Pas z formularzem: imię i e-mail osób, które chcą dostawać informacje o promocjach i nowościach. Zapisy trafiają do „Wiadomości”.',
               },
               fields: [
-                ...heading('np. Kolejne edycje najpierw dla listy prywatnej'),
+                ...heading('np. Promocje i nowości prosto na e-mail'),
                 {
                   name: 'note',
                   type: 'text',
                   label: 'Drobny dopisek pod formularzem',
                   maxLength: 160,
-                  admin: { placeholder: 'np. Piszemy tylko wtedy, gdy mamy coś do pokazania.' },
+                  admin: { placeholder: 'np. Piszemy rzadko i tylko z konkretami.' },
                 },
               ],
             },

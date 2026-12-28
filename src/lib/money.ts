@@ -38,15 +38,43 @@ export function formatPLN(zloty: number): string {
   return `${sign}${grouped}${decimals}${NBSP}zł`
 }
 
-/** Cena, którą klient faktycznie płaci: promocyjna, jeśli jest ustawiona i niższa. */
-export function effectivePrice(product: { price: number; salePrice?: number | null }): number {
-  const { price, salePrice } = product
-  if (typeof salePrice === 'number' && salePrice > 0 && salePrice < price) return salePrice
-  return price
+export type Priced = {
+  price: number
+  salePrice?: number | null
+  /** Początek promocji (ISO). Brak — promocja trwa od zapisania ceny promocyjnej. */
+  saleStartsAt?: string | null
+  /** Koniec promocji (ISO). Brak — promocja trwa, dopóki ktoś nie usunie ceny promocyjnej. */
+  saleEndsAt?: string | null
 }
 
-export function isOnSale(product: { price: number; salePrice?: number | null }): boolean {
-  return effectivePrice(product) < product.price
+const time = (iso: string | null | undefined): number | null => {
+  if (!iso) return null
+  const value = new Date(iso).getTime()
+  return Number.isFinite(value) ? value : null
+}
+
+/** Czy cena promocyjna obowiązuje w danej chwili (jest niższa i mieści się w terminie promocji). */
+export function saleActive(product: Priced, now: Date = new Date()): boolean {
+  const { price, salePrice } = product
+  if (typeof salePrice !== 'number' || salePrice <= 0 || salePrice >= price) return false
+  const start = time(product.saleStartsAt)
+  const end = time(product.saleEndsAt)
+  const at = now.getTime()
+  if (start !== null && at < start) return false
+  if (end !== null && at >= end) return false
+  return true
+}
+
+/**
+ * Cena, którą klient faktycznie płaci: promocyjna, jeśli jest niższa i trwa termin promocji.
+ * Ten sam wynik liczy przeglądarka i serwer — po końcu promocji zamówienie przechodzi już po cenie regularnej.
+ */
+export function effectivePrice(product: Priced, now: Date = new Date()): number {
+  return saleActive(product, now) ? (product.salePrice as number) : product.price
+}
+
+export function isOnSale(product: Priced, now: Date = new Date()): boolean {
+  return saleActive(product, now)
 }
 
 /** Procent obniżki zaokrąglony do pełnych procentów (np. 15 dla −15%). */

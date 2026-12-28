@@ -69,3 +69,47 @@ export function lowestPriceBeforeCurrent(
 
   return candidates.length > 0 ? Math.min(...candidates) : null
 }
+
+/**
+ * Najniższa cena obowiązująca w ciągu 30 dni przed chwilą `at` — początkiem obniżki.
+ * Liczy cenę, która obowiązywała na początku okna, i każdą zmianę w jego trakcie.
+ * Zwraca null, gdy przed tą chwilą nie było żadnej ceny.
+ */
+export function lowestPriceBefore(history: PriceHistoryEntry[] | null | undefined, at: Date): number | null {
+  const entries = sorted(history ?? [])
+  const end = at.getTime()
+  const windowStart = end - WINDOW_DAYS * DAY_MS
+  const candidates: number[] = []
+
+  const inEffectAtStart = [...entries].reverse().find((entry) => new Date(entry.date).getTime() <= windowStart)
+  if (inEffectAtStart) candidates.push(inEffectAtStart.price)
+  for (const entry of entries) {
+    const time = new Date(entry.date).getTime()
+    if (time > windowStart && time < end) candidates.push(entry.price)
+  }
+  return candidates.length > 0 ? Math.min(...candidates) : null
+}
+
+/**
+ * Chwila rozpoczęcia trwającej obniżki: zaplanowany początek promocji albo moment,
+ * w którym w historii pojawiła się cena promocyjna.
+ */
+export function reductionStart(
+  history: PriceHistoryEntry[] | null | undefined,
+  salePrice: number,
+  saleStartsAt: string | null | undefined,
+  now: Date = new Date(),
+): Date {
+  if (saleStartsAt) {
+    const start = new Date(saleStartsAt)
+    if (Number.isFinite(start.getTime())) return start
+  }
+  const entries = sorted(history ?? [])
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index]
+    const previous = entries[index - 1]
+    if (entry && entry.price === salePrice && (!previous || previous.price !== salePrice)) return new Date(entry.date)
+    if (entry && entry.price !== salePrice) break
+  }
+  return now
+}

@@ -9,7 +9,7 @@ export const Messages: CollectionConfig = {
     useAsTitle: 'name',
     group: 'Sprzedaż',
     defaultColumns: ['name', 'kind', 'email', 'createdAt', 'handled'],
-    description: 'Zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin i zapisy na listę oczekujących.',
+    description: 'Zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin, zapisy do newslettera i prośby o powiadomienie o dostępności.',
   },
   defaultSort: '-createdAt',
   // Wiadomości zapisuje wyłącznie serwer sklepu (formularz kontaktowy), nigdy przeglądarka klienta.
@@ -37,7 +37,7 @@ export const Messages: CollectionConfig = {
       options: [
         { value: 'contact', label: 'Pytanie' },
         { value: 'samples', label: 'Próbki tkanin' },
-        { value: 'waitlist', label: 'Lista oczekujących' },
+        { value: 'waitlist', label: 'Newsletter / powiadomienie' },
       ],
       admin: { position: 'sidebar' },
     },
@@ -49,7 +49,7 @@ export const Messages: CollectionConfig = {
       admin: {
         readOnly: true,
         condition: (data) => data?.kind === 'waitlist',
-        description: 'Puste: zapis na listę prywatną — zaproszenia do wszystkich kolejnych edycji.',
+        description: 'Wypełnione: klient prosi o powiadomienie, gdy ten produkt znów będzie dostępny. Puste: zapis do newslettera.',
       },
     },
     {

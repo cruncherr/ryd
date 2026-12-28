@@ -2,6 +2,8 @@ import type { PriceView } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
 import { discountPercent, formatPLN } from '@/lib/money'
 
+import { SaleCountdown } from './SaleCountdown'
+
 type Props = {
   price: PriceView
   /** `card` — zwięźle na liście produktów; `full` — na stronie produktu, z informacją o najniższej cenie. */
@@ -52,10 +54,25 @@ export function Price({ price, mode = 'card', note, prefix, className }: Props) 
           </>
         )}
       </p>
-      {onSale && price.lowest30 !== null && (
-        <p className="mt-2 text-sm text-ink-soft">Najniższa cena z 30 dni przed obniżką: {formatPLN(price.lowest30)}</p>
-      )}
+      <SaleDetails price={price} />
       {note && <p className="mt-1.5 text-sm text-ink-soft">{note}</p>}
     </div>
+  )
+}
+
+/** Pod ceną promocyjną: oszczędność, najniższa cena z 30 dni (wymóg prawny) i termin promocji. */
+export function SaleDetails({ price }: { price: PriceView }) {
+  if (price.regular === null) return null
+  const saving = price.regular - price.current
+  return (
+    <>
+      {saving > 0 && (
+        <p className="mt-2.5 text-[0.9375rem] font-medium text-accent">Oszczędzasz {formatPLN(saving)}</p>
+      )}
+      {price.lowest30 !== null && (
+        <p className="mt-1 text-sm text-ink-soft">Najniższa cena z 30 dni przed obniżką: {formatPLN(price.lowest30)}</p>
+      )}
+      {price.saleEndsAt && <SaleCountdown className="mt-2" endsAt={price.saleEndsAt} />}
+    </>
   )
 }

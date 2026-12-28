@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown } from 'lucide-react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import type { ProductSort } from '@/lib/queries'
 
@@ -16,6 +16,7 @@ const OPTIONS: Array<{ value: ProductSort; label: string }> = [
 export function SortSelect({ value }: { value: ProductSort }) {
   const router = useRouter()
   const pathname = usePathname()
+  const searchParams = useSearchParams()
 
   return (
     <label className="relative inline-flex items-center text-sm">
@@ -23,8 +24,12 @@ export function SortSelect({ value }: { value: ProductSort }) {
       <select
         className="h-10 cursor-pointer appearance-none rounded-full border border-line-strong bg-transparent pr-9 pl-4 text-sm font-medium outline-none transition-colors duration-150 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         onChange={(event) => {
-          const next = event.target.value
-          router.replace(next === 'domyslnie' ? pathname : `${pathname}?sortuj=${next}`, { scroll: false })
+          // Zmiana sortowania zachowuje wybrany filtr (np. „Promocje”).
+          const params = new URLSearchParams(searchParams.toString())
+          if (event.target.value === 'domyslnie') params.delete('sortuj')
+          else params.set('sortuj', event.target.value)
+          const query = params.toString()
+          router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
         }}
         value={value}
       >

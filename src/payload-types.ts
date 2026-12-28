@@ -72,7 +72,6 @@ export interface Config {
     categories: Category;
     'shipping-methods': ShippingMethod;
     orders: Order;
-    pieces: Piece;
     messages: Message;
     pages: Page;
     media: Media;
@@ -90,7 +89,6 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'shipping-methods': ShippingMethodsSelect<false> | ShippingMethodsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
-    pieces: PiecesSelect<false> | PiecesSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -163,6 +161,14 @@ export interface Product {
    * Zostaw puste, jeśli nie ma promocji. Sklep sam pokaże przekreśloną cenę regularną i najniższą cenę z 30 dni.
    */
   salePrice?: number | null;
+  /**
+   * Puste — od razu. Promocja zacznie się sama o tej godzinie.
+   */
+  saleStartsAt?: string | null;
+  /**
+   * Puste — bez końca. Sklep pokaże licznik do końca promocji i sam wróci do ceny regularnej.
+   */
+  saleEndsAt?: string | null;
   availability: 'in_stock' | 'made_to_order' | 'unavailable';
   /**
    * Wyświetlany przy przycisku „Dodaj do koszyka”.
@@ -172,29 +178,6 @@ export interface Product {
    * Krótka etykieta na zdjęciu produktu. Pole opcjonalne.
    */
   badge?: string | null;
-  edition: {
-    /**
-     * Zostaw puste, jeśli model nie jest limitowany.
-     */
-    size?: number | null;
-    /**
-     * W sklepie: „Edycja Nº 01”.
-     */
-    code?: string | null;
-    status: 'open' | 'invite' | 'announced';
-    /**
-     * Wyślij go osobom z listy oczekujących. Bez kodu klient widzi model, ale nie może zarezerwować egzemplarza. Wielkość liter nie ma znaczenia.
-     */
-    inviteCode?: string | null;
-    /**
-     * Wyłączone: sklep przydziela kolejny wolny numer.
-     */
-    numberChoice?: boolean | null;
-    /**
-     * Pokazywana przy zapowiedzi. Pole opcjonalne.
-     */
-    releaseDate?: string | null;
-  };
   /**
    * Każdy kolor ma własne zdjęcia. Pierwszy kolor i jego pierwsze zdjęcie są pokazywane domyślnie.
    */
@@ -559,10 +542,6 @@ export interface Order {
     title: string;
     variantName?: string | null;
     sku?: string | null;
-    /**
-     * Przydzielone przy składaniu zamówienia, np. „Nº 07 / 50”.
-     */
-    edition?: string | null;
     unitPrice: number;
     quantity: number;
     lineTotal: number;
@@ -640,38 +619,7 @@ export interface Order {
   createdAt: string;
 }
 /**
- * Każdy sprzedany egzemplarz z numerem i właścicielem. Wpisy z zamówień powstają same; egzemplarz sprzedany poza sklepem (np. w salonie) dodaj ręcznie — jego numer zniknie z puli w sklepie. Anulowanie zamówienia zwalnia jego numery.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pieces".
- */
-export interface Piece {
-  id: number;
-  product: number | Product;
-  number: number;
-  /**
-   * Imię i nazwisko na certyfikacie.
-   */
-  owner?: string | null;
-  /**
-   * Puste przy sprzedaży poza sklepem.
-   */
-  order?: (number | null) | Order;
-  /**
-   * Widoczna tylko w panelu.
-   */
-  note?: string | null;
-  /**
-   * Takie numery wracają do puli automatycznie, gdy uruchomisz sprzedaż.
-   */
-  isTest?: boolean | null;
-  label?: string | null;
-  token?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin i zapisy na listę oczekujących.
+ * Zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin, zapisy do newslettera i prośby o powiadomienie o dostępności.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "messages".
@@ -683,7 +631,7 @@ export interface Message {
   phone?: string | null;
   kind: 'contact' | 'samples' | 'waitlist';
   /**
-   * Puste: zapis na listę prywatną — zaproszenia do wszystkich kolejnych edycji.
+   * Wypełnione: klient prosi o powiadomienie, gdy ten produkt znów będzie dostępny. Puste: zapis do newslettera.
    */
   product?: (number | null) | Product;
   samples?: string | null;
@@ -835,10 +783,6 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
-        relationTo: 'pieces';
-        value: number | Piece;
-      } | null)
-    | ({
         relationTo: 'messages';
         value: number | Message;
       } | null)
@@ -910,19 +854,11 @@ export interface ProductsSelect<T extends boolean = true> {
   shortDescription?: T;
   price?: T;
   salePrice?: T;
+  saleStartsAt?: T;
+  saleEndsAt?: T;
   availability?: T;
   leadTime?: T;
   badge?: T;
-  edition?:
-    | T
-    | {
-        size?: T;
-        code?: T;
-        status?: T;
-        inviteCode?: T;
-        numberChoice?: T;
-        releaseDate?: T;
-      };
   variants?:
     | T
     | {
@@ -1098,7 +1034,6 @@ export interface OrdersSelect<T extends boolean = true> {
         title?: T;
         variantName?: T;
         sku?: T;
-        edition?: T;
         unitPrice?: T;
         quantity?: T;
         lineTotal?: T;
@@ -1150,22 +1085,6 @@ export interface OrdersSelect<T extends boolean = true> {
   stripeSessionId?: T;
   requestId?: T;
   emailsSent?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pieces_select".
- */
-export interface PiecesSelect<T extends boolean = true> {
-  product?: T;
-  number?: T;
-  owner?: T;
-  order?: T;
-  note?: T;
-  isTest?: T;
-  label?: T;
-  token?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1345,7 +1264,7 @@ export interface Homepage {
     image?: (number | null) | Media;
   };
   /**
-   * Trzy–cztery krótkie fakty na ciemnym pasie pod pierwszym ekranem: duża liczba lub znak (np. „50”) i jedno zdanie wyjaśnienia.
+   * Trzy–cztery krótkie obietnice, które możesz spełnić, np. zwrot, dostawa, gwarancja.
    */
   usps?:
     | {
@@ -1355,9 +1274,37 @@ export interface Homepage {
       }[]
     | null;
   /**
-   * Modele z zaznaczoną opcją „Pokaż na stronie głównej” — każdy z numerem edycji, nakładem i liczbą wolnych egzemplarzy.
+   * Pokazuje się sama, gdy któryś produkt ma trwającą promocję (cena promocyjna w terminie). Kolejność: od największej obniżki. Tu ustawiasz tylko nagłówek.
+   */
+  promotions?: {
+    /**
+     * Małe słowo nad nagłówkiem. Pole opcjonalne.
+     */
+    eyebrow?: string | null;
+    /**
+     * Słowo wpisane między gwiazdkami, np. *dłużej*, zostanie wyróżnione kursywą.
+     */
+    title?: string | null;
+    text?: string | null;
+  };
+  /**
+   * Pokazuje produkty z zaznaczoną opcją „Pokaż na stronie głównej”.
    */
   collection?: {
+    /**
+     * Małe słowo nad nagłówkiem. Pole opcjonalne.
+     */
+    eyebrow?: string | null;
+    /**
+     * Słowo wpisane między gwiazdkami, np. *dłużej*, zostanie wyróżnione kursywą.
+     */
+    title?: string | null;
+    text?: string | null;
+  };
+  /**
+   * Kafelki tworzą się same z kategorii, które mają produkty, oraz z próbnika tkanin. Tu ustawiasz tylko nagłówek.
+   */
+  categories?: {
     /**
      * Małe słowo nad nagłówkiem. Pole opcjonalne.
      */
@@ -1400,6 +1347,21 @@ export interface Homepage {
     title?: string | null;
     text?: string | null;
   };
+  functions?: {
+    /**
+     * Małe słowo nad nagłówkiem. Pole opcjonalne.
+     */
+    eyebrow?: string | null;
+    /**
+     * Słowo wpisane między gwiazdkami, np. *dłużej*, zostanie wyróżnione kursywą.
+     */
+    title?: string | null;
+    text?: string | null;
+    /**
+     * Wybierz produkt, który ma uzupełnione widoki w zakładce „Zdjęcia i kolory → Pokaz funkcji”.
+     */
+    product?: (number | null) | Product;
+  };
   quality?: {
     /**
      * Małe słowo nad nagłówkiem. Pole opcjonalne.
@@ -1423,9 +1385,9 @@ export interface Homepage {
       | null;
   };
   /**
-   * Ciemny pas z formularzem: imię i e-mail osób, które chcą dostawać zaproszenia do kolejnych edycji. Zapisy trafiają do „Wiadomości”.
+   * Pas z formularzem: imię i e-mail osób, które chcą dostawać informacje o promocjach i nowościach. Zapisy trafiają do „Wiadomości”.
    */
-  privateList?: {
+  newsletter?: {
     /**
      * Małe słowo nad nagłówkiem. Pole opcjonalne.
      */
@@ -1613,7 +1575,21 @@ export interface HomepageSelect<T extends boolean = true> {
         text?: T;
         id?: T;
       };
+  promotions?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        text?: T;
+      };
   collection?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        text?: T;
+      };
+  categories?:
     | T
     | {
         eyebrow?: T;
@@ -1641,6 +1617,14 @@ export interface HomepageSelect<T extends boolean = true> {
         title?: T;
         text?: T;
       };
+  functions?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        text?: T;
+        product?: T;
+      };
   quality?:
     | T
     | {
@@ -1656,7 +1640,7 @@ export interface HomepageSelect<T extends boolean = true> {
               id?: T;
             };
       };
-  privateList?:
+  newsletter?:
     | T
     | {
         eyebrow?: T;

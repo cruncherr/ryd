@@ -261,7 +261,7 @@ export const SHIPPING = [
   {
     name: 'Dostawa kurierska',
     description: 'Dostawa pod wskazany adres na terenie Polski. Kurier kontaktuje się telefonicznie przed dostawą.',
-    price: 199,
+    price: 0,
     deliveryTime: '2–5 dni roboczych od wysyłki',
     allowCod: true,
     sortOrder: 10,
@@ -269,7 +269,7 @@ export const SHIPPING = [
   {
     name: 'Dostawa z wniesieniem',
     description: 'Dostawa pod wskazany adres z wniesieniem mebla do mieszkania.',
-    price: 349,
+    price: 149,
     deliveryTime: '2–7 dni roboczych od wysyłki',
     allowCod: true,
     sortOrder: 20,
@@ -341,6 +341,12 @@ export const HOMEPAGE = {
     eyebrow: 'Kolekcja',
     title: 'Trzy sofy, każda rozkłada się do spania',
     text: 'Różne charaktery, ta sama dbałość o wygodę i wykonanie.',
+  },
+  functions: {
+    eyebrow: 'Funkcje',
+    title: 'Jedna sofa, *kilka* ustawień',
+    text: 'Zobacz, jak zmienia się Bergen: od sofy z opuszczonymi zagłówkami po wygodne łóżko.',
+    productSlug: 'sofa-rozkladana-bergen',
   },
   quality: {
     eyebrow: 'Jakość',
@@ -536,6 +542,11 @@ export const HOMEPAGE_V2 = {
     title: 'Wybierz model, *resztę* dopasujesz',
     text: 'Każdy w kilku wymiarach i wielu kolorach tkanin. Cena zmienia się na bieżąco, gdy konfigurujesz.',
   },
+  categories: {
+    eyebrow: 'Kategorie',
+    title: 'Czego szukasz?',
+    text: '',
+  },
   steps: {
     eyebrow: 'Jak to działa',
     title: 'Twoja sofa w *trzech* krokach',
@@ -573,125 +584,27 @@ export const SETTINGS_V2 = {
   ],
 }
 
-/* ---------- Edycje numerowane (dane przykładowe — do sprawdzenia w panelu) ---------- */
+/* ---------- Sklep wolumenowy (dane przykładowe — do sprawdzenia w panelu) ---------- */
 
-export type SeedEdition = {
-  code: string
-  size: number
-  status: 'open' | 'invite' | 'announced'
-  /** Przykładowy kod zaproszenia — do zmiany w panelu przed wysłaniem zaproszeń. */
-  inviteCode?: string
-  /** Cena egzemplarza w wymiarze podstawowym. */
-  price: number
-  leadTime: string
-  /** Dopłaty za wymiar wg nazwy wymiaru z konfiguratora. */
-  sizeDeltas: Record<string, number>
-  /** Dopłaty za nóżki wg nazwy. */
-  legDeltas?: Record<string, number>
+/**
+ * Ceny z krótkiego okresu „edycji limitowanych” (sklep był wtedy w trybie testowym).
+ * Produkt przykładowy z taką ceną wraca do cen sklepu wolumenowego przy wdrożeniu.
+ */
+export const PRESTIGE_PRICES: Record<string, number> = {
+  'sofa-rozkladana-bergen': 28900,
+  'sofa-rozkladana-lund': 24500,
+  'sofa-rozkladana-visby': 21900,
+  'naroznik-rozkladany-oslo': 38500,
 }
 
-const HANDMADE = 'Wykonanie ręczne: 8–10 tygodni'
-
-/** Każdy model to osobna, numerowana edycja — z nakładem, oznaczeniem i ceną kolekcji limitowanej. */
-export const EDITIONS: Record<string, SeedEdition> = {
-  'sofa-rozkladana-bergen': {
-    code: '01',
-    size: 50,
-    status: 'open',
-    price: 28900,
-    leadTime: HANDMADE,
-    sizeDeltas: { '2-osobowa': -3900, '3-osobowa': 0, '3-osobowa XL': 3500 },
-  },
-  'sofa-rozkladana-lund': {
-    code: '02',
-    size: 50,
-    status: 'open',
-    price: 24500,
-    leadTime: HANDMADE,
-    sizeDeltas: { '2-osobowa': -3400, '3-osobowa': 0, '3-osobowa XL': 3100 },
-    legDeltas: { 'Czarny metal': 0, 'Dąb naturalny': 1200, 'Złoty mosiądz': 1900 },
-  },
-  'sofa-rozkladana-visby': {
-    code: '03',
-    size: 40,
-    status: 'invite',
-    inviteCode: 'VISBY-PRIVE',
-    price: 21900,
-    leadTime: HANDMADE,
-    sizeDeltas: { '2-osobowa': -2900, '3-osobowa': 0, '3-osobowa XL': 2700 },
-    legDeltas: { 'Jasny buk': 0, 'Czarny metal': 0, Orzech: 1200 },
-  },
-  'naroznik-rozkladany-oslo': {
-    code: '04',
-    size: 30,
-    status: 'open',
-    price: 38500,
-    leadTime: 'Wykonanie ręczne: 10–12 tygodni',
-    sizeDeltas: { 'Narożnik 250': -4200, 'Narożnik 275': 0, 'Narożnik 300': 4800 },
-  },
+/** Przykładowe promocje z terminem — pokazują, jak działa sekcja „Promocje” i licznik czasu. */
+export const SAMPLE_PROMOTIONS: Record<string, { salePrice: number; days: number }> = {
+  'sofa-rozkladana-lund': { salePrice: 3290, days: 21 },
+  'naroznik-rozkladany-oslo': { salePrice: 4390, days: 14 },
 }
 
-export const HOMEPAGE_V3 = {
-  hero: {
-    eyebrow: 'Kolekcja I · Edycje numerowane',
-    title: 'Pięćdziesiąt egzemplarzy. *Ani jednego więcej.*',
-    text: 'Każdy model VELURO powstaje w numerowanym nakładzie i jest wykonywany ręcznie na zamówienie. Gdy ostatni egzemplarz znajdzie właściciela, model nie wraca do produkcji.',
-    primaryLabel: 'Zobacz edycje',
-    primaryUrl: '/#edycje',
-    secondaryLabel: 'Lista prywatna',
-    secondaryUrl: '/#lista-prywatna',
-  },
-  usps: [
-    { title: '50', text: 'egzemplarzy — największy nakład, w jakim powstaje model VELURO.' },
-    { title: 'Nº', text: 'Każdy egzemplarz ma własny numer, certyfikat autentyczności i właściciela w rejestrze.' },
-    { title: '0', text: 'wznowień. Wyczerpana edycja nie wraca do produkcji.' },
-  ],
-  collection: {
-    eyebrow: 'Edycje',
-    title: 'Każdy egzemplarz *policzony*',
-    text: 'Liczba przy modelu pochodzi prosto z rejestru: to egzemplarze, które wciąż czekają na właściciela.',
-  },
-  steps: {
-    eyebrow: 'Od rezerwacji do dostawy',
-    title: 'Zakup, który *celebrujemy*',
-    text: '',
-    items: [
-      {
-        title: 'Wybór numeru',
-        text: 'Wybierz model, konfigurację i numer egzemplarza. Zapiszemy go w rejestrze na Twoje nazwisko.',
-      },
-      {
-        title: 'Rozmowa z atelier',
-        text: 'Opiekun z atelier zadzwoni, by potwierdzić wymiar, tkaninę i termin. Próbki tkanin wyślemy przed rozpoczęciem pracy.',
-      },
-      {
-        title: 'Wykonanie i certyfikat',
-        text: 'Egzemplarz powstaje ręcznie. Otrzymujesz certyfikat autentyczności z numerem i nazwiskiem właściciela.',
-      },
-      {
-        title: 'Dostawa z wniesieniem',
-        text: 'Przywozimy, wnosimy i ustawiamy mebel na miejscu. Opakowanie zabieramy ze sobą.',
-      },
-    ],
-  },
-  fabrics: {
-    eyebrow: 'Materiały',
-    title: 'Tkanina, którą *poczujesz* przed zakupem',
-    text: 'Wybrane tkaniny polskiej firmy Toptextil. Zaznacz kilka kolorów — próbki wyślemy bezpłatnie.',
-  },
-  privateList: {
-    eyebrow: 'Lista prywatna',
-    title: 'Kolejne edycje *najpierw* dla listy prywatnej',
-    text: 'Osoby z listy dostają zaproszenie do przedsprzedaży, zanim model pojawi się w sklepie — i jako pierwsze wybierają numery egzemplarzy.',
-    note: 'Piszemy tylko wtedy, gdy mamy coś do pokazania.',
-  },
-  contact: {
-    title: 'Porozmawiajmy o *Twoim* egzemplarzu',
-    text: 'Opiekun z atelier odpowie na pytania o wymiary, tkaniny i termin wykonania. Zadzwoń albo napisz — oddzwonimy.',
-  },
-}
-
-export const SETTINGS_V3 = {
+/** Wartości z okresu edycji limitowanych — zmieniamy je tylko wtedy, gdy nikt ich nie ruszał. */
+export const PRESTIGE_SETTINGS = {
   announcement: 'Kolekcja I · Każdy model w nakładzie do 50 numerowanych egzemplarzy',
   headerNav: [
     { label: 'Kolekcja', url: '/sklep' },
@@ -702,18 +615,60 @@ export const SETTINGS_V3 = {
   ],
   tagline: 'Meble tapicerowane w numerowanych edycjach',
   footerText: 'Meble tapicerowane wydawane w numerowanych edycjach. Każdy egzemplarz ma numer, certyfikat i właściciela.',
+  whiteGlove: { name: 'Dostawa z wniesieniem i ustawieniem', price: 0 },
 }
 
-/** Dostawa dopasowana do mebla za kilkadziesiąt tysięcy złotych: z wniesieniem i ustawieniem, w cenie. */
-export const WHITE_GLOVE = {
-  from: { name: 'Dostawa z wniesieniem', price: 349 },
-  to: {
-    name: 'Dostawa z wniesieniem i ustawieniem',
-    description: 'Przywozimy egzemplarz, wnosimy go do mieszkania, ustawiamy na miejscu i zabieramy opakowanie. Termin ustalamy telefonicznie.',
-    price: 0,
-    deliveryTime: 'w terminie uzgodnionym z atelier',
-    allowCod: false,
+export const SETTINGS_V4 = {
+  announcement: 'Darmowa dostawa · Płatność przy odbiorze · 14 dni na zwrot',
+  headerNav: [
+    { label: 'Sofy', url: '/sklep/sofy' },
+    { label: 'Narożniki', url: '/sklep/narozniki' },
+    { label: 'Promocje', url: '/sklep?filtr=promocje' },
+    { label: 'Tkaniny', url: '/tkaniny' },
+    { label: 'O nas', url: '/o-nas' },
+    { label: 'Kontakt', url: '/kontakt' },
+  ],
+}
+
+export const HOMEPAGE_V4 = {
+  hero: {
+    eyebrow: 'Sofy i narożniki z funkcją spania',
+    title: 'Wygodne sofy w *dobrych* cenach',
+    text: 'Wybierz model, wymiar i tkaninę — cenę widzisz od razu. Dostawa jest darmowa, a za zamówienie możesz zapłacić przy odbiorze.',
+    primaryLabel: 'Zobacz promocje',
+    primaryUrl: '/sklep?filtr=promocje',
+    secondaryLabel: 'Wszystkie sofy',
+    secondaryUrl: '/sklep',
   },
-  /** Zwykła dostawa kurierska nie pasuje do edycji — wyłączamy ją, jeśli nikt jej nie zmieniał. */
-  retire: { name: 'Dostawa kurierska', price: 199 },
+  usps: [
+    { title: 'Darmowa dostawa', text: 'Na każde zamówienie, w całej Polsce' },
+    { title: 'Płatność przy odbiorze', text: 'Albo szybki przelew — jak wolisz' },
+    { title: '14 dni na zwrot', text: 'Na zasadach opisanych w regulaminie' },
+    { title: 'Bezpłatne próbki tkanin', text: 'Zobacz kolor na żywo, zanim zamówisz' },
+  ],
+  promotions: {
+    eyebrow: 'Promocje',
+    title: 'Teraz *taniej*',
+    text: 'Obniżki obowiązują do końca odliczania. Przy każdej cenie pokazujemy też najniższą cenę z 30 dni przed obniżką.',
+  },
+  categories: {
+    eyebrow: 'Kategorie',
+    title: 'Czego szukasz?',
+    text: '',
+  },
+  collection: {
+    eyebrow: 'Polecane',
+    title: 'Polecane *modele*',
+    text: 'Każdy w kilku wymiarach i wielu kolorach tkanin. Cena zmienia się na bieżąco, gdy konfigurujesz.',
+  },
+  newsletter: {
+    eyebrow: 'Newsletter',
+    title: 'Promocje i nowości *prosto* na e-mail',
+    text: 'Zapisz się, a damy znać o nowych obniżkach, wyprzedażach i modelach, zanim pojawią się na stronie głównej.',
+    note: 'Piszemy rzadko i tylko z konkretami.',
+  },
+  contact: {
+    title: 'Pomożemy wybrać *sofę*',
+    text: 'Podpowiemy wymiar i tkaninę, sprawdzimy termin dostawy. Zadzwoń albo napisz — chętnie pomożemy.',
+  },
 }

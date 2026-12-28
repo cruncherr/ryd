@@ -44,7 +44,7 @@ export function useCartSync(active: boolean): void {
           const index = sentKeys.indexOf(line.key)
           const match =
             fresh.find((item) => item.key === line.key) ?? (fresh.length === sentKeys.length && index >= 0 ? fresh[index] : undefined)
-          return match ? [{ ...match, quantity: match.config?.number ? 1 : line.quantity }] : [line]
+          return match ? [{ ...match, quantity: line.quantity }] : [line]
         })
         sync(merged)
       })

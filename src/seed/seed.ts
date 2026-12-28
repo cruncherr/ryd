@@ -9,19 +9,20 @@ import {
   CONFIGURATORS,
   CORNER_CATEGORY,
   DETAIL_IMAGES,
-  EDITIONS,
   FABRICS,
   HOMEPAGE,
   HOMEPAGE_V2,
-  HOMEPAGE_V3,
+  HOMEPAGE_V4,
   LEGACY_SAMPLE_FABRICS,
   PAGES,
   PRODUCTS,
   SETTINGS,
   SETTINGS_V2,
-  SETTINGS_V3,
+  SETTINGS_V4,
   SHIPPING,
-  WHITE_GLOVE,
+  PRESTIGE_PRICES,
+  PRESTIGE_SETTINGS,
+  SAMPLE_PROMOTIONS,
   type SeedImage,
 } from './data'
 
@@ -171,8 +172,7 @@ export async function seed(payload: Payload, options: { force?: boolean } = {}):
         care: product.care,
         featured: true,
         sortOrder: product.sortOrder,
-        // Nakład, oznaczenie edycji i ceny ustawia upgradeSeed (EDITIONS) — tu tylko stan sprzedaży.
-        edition: { status: 'open' },
+        ...samplePromotion(product.slug),
         sampleData: true,
         _status: 'published',
       },
@@ -248,6 +248,12 @@ export async function seed(payload: Payload, options: { force?: boolean } = {}):
         },
         usps: HOMEPAGE.usps,
         collection: HOMEPAGE.collection,
+        functions: {
+          eyebrow: HOMEPAGE.functions.eyebrow,
+          title: HOMEPAGE.functions.title,
+          text: HOMEPAGE.functions.text,
+          product: productIds.get(HOMEPAGE.functions.productSlug),
+        },
         quality: {
           eyebrow: HOMEPAGE.quality.eyebrow,
           title: HOMEPAGE.quality.title,
@@ -281,6 +287,13 @@ export async function seed(payload: Payload, options: { force?: boolean } = {}):
   })
 
   return { status: 'done', created }
+}
+
+/** Przykładowa promocja z terminem (od teraz przez kilka dni) — tylko dla produktów z SAMPLE_PROMOTIONS. */
+function samplePromotion(slug: string): { salePrice?: number; saleEndsAt?: string } {
+  const promotion = SAMPLE_PROMOTIONS[slug]
+  if (!promotion) return {}
+  return { salePrice: promotion.salePrice, saleEndsAt: new Date(Date.now() + promotion.days * 24 * 60 * 60 * 1000).toISOString() }
 }
 
 /**
@@ -436,55 +449,69 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
     done.push(`usunięto przykładową tkaninę ${id}`)
   }
 
-  // --- Edycje numerowane ------------------------------------------------------
-  // Przykładowe modele dostają nakład, numer edycji i ceny kolekcji limitowanej — raz, dopóki edycja nie ma oznaczenia.
-  for (const [slug, edition] of Object.entries(EDITIONS)) {
-    const found = await payload.find({ collection: 'products', where: { slug: { equals: slug } }, limit: 1, depth: 0 })
+  // --- Sklep wolumenowy: ceny rynkowe i przykładowe promocje -------------------
+  // Produkty przykładowe z cenami z okresu edycji limitowanych wracają do cen sklepu.
+  // Historia cen zaczyna się od nowa: tamte ceny obowiązywały tylko w trybie testowym.
+  for (const seedProduct of PRODUCTS) {
+    const found = await payload.find({ collection: 'products', where: { slug: { equals: seedProduct.slug } }, limit: 1, depth: 0 })
     const product = found.docs[0]
-    if (!product || !product.sampleData || product.edition?.code) continue
+    if (!product || !product.sampleData || product.price !== PRESTIGE_PRICES[seedProduct.slug]) continue
 
-    const sizes = (product.sizes ?? []).map((size) =>
-      size.label in edition.sizeDeltas ? { ...size, priceDelta: edition.sizeDeltas[size.label] ?? size.priceDelta } : size,
-    )
-    const legs = (product.legs ?? []).map((leg) =>
-      edition.legDeltas && leg.name in edition.legDeltas ? { ...leg, priceDelta: edition.legDeltas[leg.name] ?? leg.priceDelta } : leg,
-    )
-
+    const config = CONFIGURATORS[seedProduct.slug]
+    const sizeDelta = new Map((config?.sizes ?? []).map((size) => [size.label, size.priceDelta]))
+    const legDelta = new Map((config?.legs ?? []).map((leg) => [leg.name, leg.priceDelta]))
+    // Najpierw cena regularna (pierwszy wpis historii), potem ewentualna promocja.
     await payload.update({
       collection: 'products',
       id: product.id,
       data: {
-        price: edition.price,
+        price: seedProduct.price,
         salePrice: null,
+        saleStartsAt: null,
+        saleEndsAt: null,
         badge: null,
-        leadTime: edition.leadTime,
-        sizes,
-        legs,
-        edition: {
-          size: edition.size,
-          code: edition.code,
-          status: edition.status,
-          inviteCode: edition.inviteCode ?? null,
-          numberChoice: true,
-        },
+        leadTime: seedProduct.leadTime,
+        sizes: (product.sizes ?? []).map((size) => ({ ...size, priceDelta: sizeDelta.get(size.label) ?? size.priceDelta })),
+        legs: (product.legs ?? []).map((leg) => ({ ...leg, priceDelta: legDelta.get(leg.name) ?? leg.priceDelta })),
         _status: 'published',
       },
-      context: { ...context },
+      context: { ...context, resetPriceHistory: true },
     })
-    done.push(`edycja Nº ${edition.code}: ${slug}`)
+    const promotion = samplePromotion(seedProduct.slug)
+    if (promotion.salePrice) {
+      await payload.update({
+        collection: 'products',
+        id: product.id,
+        data: { ...promotion, _status: 'published' },
+        context: { ...context },
+      })
+    }
+    done.push(`ceny sklepu: ${seedProduct.slug}`)
   }
 
-  // --- Dostawa ------------------------------------------------------------------
+  // --- Dostawa: darmowa kurierska i wniesienie, obie z płatnością przy odbiorze ------
   const shipping = await payload.find({ collection: 'shipping-methods', depth: 0, limit: 50, pagination: false })
+  const courier = SHIPPING.find((method) => method.name === 'Dostawa kurierska')
+  const carryIn = SHIPPING.find((method) => method.name === 'Dostawa z wniesieniem')
   for (const method of shipping.docs) {
     if (!method.sampleData) continue
-    if (method.name === WHITE_GLOVE.from.name && method.price === WHITE_GLOVE.from.price) {
-      await payload.update({ collection: 'shipping-methods', id: method.id, data: { ...WHITE_GLOVE.to }, context: { ...context } })
-      done.push('dostawa: z wniesieniem i ustawieniem')
+    if (carryIn && method.name === PRESTIGE_SETTINGS.whiteGlove.name && method.price === PRESTIGE_SETTINGS.whiteGlove.price) {
+      await payload.update({
+        collection: 'shipping-methods',
+        id: method.id,
+        data: { name: carryIn.name, description: carryIn.description, price: carryIn.price, deliveryTime: carryIn.deliveryTime, allowCod: true },
+        context: { ...context },
+      })
+      done.push('dostawa: z wniesieniem')
     }
-    if (method.name === WHITE_GLOVE.retire.name && method.price === WHITE_GLOVE.retire.price && method.active !== false) {
-      await payload.update({ collection: 'shipping-methods', id: method.id, data: { active: false }, context: { ...context } })
-      done.push('dostawa: wyłączono zwykłą kurierską')
+    if (courier && method.name === courier.name && (method.active === false || method.price !== courier.price) && [199, courier.price].includes(method.price)) {
+      await payload.update({
+        collection: 'shipping-methods',
+        id: method.id,
+        data: { active: true, price: courier.price, allowCod: true },
+        context: { ...context },
+      })
+      done.push('dostawa: darmowa kurierska')
     }
   }
 
@@ -506,21 +533,31 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   }
 
   const homepageNow = await payload.findGlobal({ slug: 'homepage', depth: 0 })
-  if (homepageNow.needsReview && !homepageNow.privateList?.title) {
+  if (homepageNow.needsReview && !homepageNow.newsletter?.title) {
+    const bergen = await payload.find({ collection: 'products', where: { slug: { equals: HOMEPAGE.functions.productSlug } }, limit: 1, depth: 0 })
     await payload.updateGlobal({
       slug: 'homepage',
       data: {
-        hero: { ...homepageNow.hero, ...HOMEPAGE_V3.hero },
-        usps: HOMEPAGE_V3.usps,
-        collection: HOMEPAGE_V3.collection,
-        steps: HOMEPAGE_V3.steps,
-        fabrics: HOMEPAGE_V3.fabrics,
-        privateList: HOMEPAGE_V3.privateList,
-        contact: HOMEPAGE_V3.contact,
+        hero: { ...homepageNow.hero, ...HOMEPAGE_V4.hero },
+        usps: HOMEPAGE_V4.usps,
+        promotions: HOMEPAGE_V4.promotions,
+        categories: HOMEPAGE_V4.categories,
+        collection: HOMEPAGE_V4.collection,
+        steps: HOMEPAGE_V2.steps,
+        fabrics: HOMEPAGE_V2.fabrics,
+        functions: {
+          eyebrow: HOMEPAGE.functions.eyebrow,
+          title: HOMEPAGE.functions.title,
+          text: HOMEPAGE.functions.text,
+          product: bergen.docs[0]?.id ?? null,
+        },
+        story: HOMEPAGE.story,
+        newsletter: HOMEPAGE_V4.newsletter,
+        contact: HOMEPAGE_V4.contact,
       },
       context: { ...context },
     })
-    done.push('strona główna: edycje numerowane')
+    done.push('strona główna: sklep z promocjami')
   }
 
   // --- Menu, pasek informacji i opis marki --------------------------------------
@@ -529,21 +566,20 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   const navKey = (items: Array<{ label: string; url: string }> | null | undefined) =>
     (items ?? []).map((item) => `${item.label}>${item.url}`).join('|')
   const currentNav = navKey(settings.headerNav)
-  const navIsDefault = currentNav === '' || currentNav === navKey(SETTINGS.headerNav) || currentNav === navKey(SETTINGS_V2.headerNav)
-  const announcementIsDefault = !settings.announcement || settings.announcement === SETTINGS_V2.announcement
-  const taglineIsDefault = !settings.tagline || settings.tagline === SETTINGS.tagline
-  const footerIsDefault = !settings.footerText || settings.footerText === SETTINGS.footerText
-  if (navIsDefault || announcementIsDefault || taglineIsDefault || footerIsDefault) {
-    const data = {
-      ...(navIsDefault && currentNav !== navKey(SETTINGS_V3.headerNav) ? { headerNav: SETTINGS_V3.headerNav } : {}),
-      ...(announcementIsDefault && settings.announcement !== SETTINGS_V3.announcement ? { announcement: SETTINGS_V3.announcement } : {}),
-      ...(taglineIsDefault && settings.tagline !== SETTINGS_V3.tagline ? { tagline: SETTINGS_V3.tagline } : {}),
-      ...(footerIsDefault && settings.footerText !== SETTINGS_V3.footerText ? { footerText: SETTINGS_V3.footerText } : {}),
-    }
-    if (Object.keys(data).length > 0) {
-      await payload.updateGlobal({ slug: 'settings', data, context: { ...context } })
-      done.push('menu, pasek informacji i opis marki')
-    }
+  const defaultNavs = [SETTINGS.headerNav, SETTINGS_V2.headerNav, PRESTIGE_SETTINGS.headerNav].map(navKey)
+  const navIsDefault = currentNav === '' || defaultNavs.includes(currentNav)
+  const defaultAnnouncements = [SETTINGS_V2.announcement, PRESTIGE_SETTINGS.announcement]
+  const announcementIsDefault = !settings.announcement || defaultAnnouncements.includes(settings.announcement)
+  const data = {
+    ...(navIsDefault && currentNav !== navKey(SETTINGS_V4.headerNav) ? { headerNav: SETTINGS_V4.headerNav } : {}),
+    ...(announcementIsDefault && settings.announcement !== SETTINGS_V4.announcement ? { announcement: SETTINGS_V4.announcement } : {}),
+    ...(!settings.tagline || settings.tagline === PRESTIGE_SETTINGS.tagline ? { tagline: SETTINGS.tagline } : {}),
+    ...(!settings.footerText || settings.footerText === PRESTIGE_SETTINGS.footerText ? { footerText: SETTINGS.footerText } : {}),
+  }
+  const changes = Object.entries(data).filter(([key, value]) => settings[key as keyof typeof settings] !== value)
+  if (changes.length > 0) {
+    await payload.updateGlobal({ slug: 'settings', data: Object.fromEntries(changes), context: { ...context } })
+    done.push('menu, pasek informacji i opis marki')
   }
 
   return done
