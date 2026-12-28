@@ -107,10 +107,14 @@ export type CheckoutValues = {
   invoiceAddress: string
   note: string
   acceptTerms: boolean
+  /** Wymagane tylko wtedy, gdy w koszyku jest mebel szyty na zamówienie — sprawdza to serwer po wycenie. */
+  acceptCustomMade: boolean
 }
 
 export type CheckoutField = keyof CheckoutValues
 export type CheckoutErrors = Partial<Record<CheckoutField, string>>
+
+export const CUSTOM_MADE_REQUIRED = 'Zaznacz to pole, aby zamówić mebel w tkaninie z próbnika.'
 
 /** Kolejność pól na stronie — według niej ustawiamy kursor w pierwszym błędnym polu. */
 export const CHECKOUT_FIELD_ORDER: CheckoutField[] = [
@@ -127,6 +131,7 @@ export const CHECKOUT_FIELD_ORDER: CheckoutField[] = [
   'nip',
   'invoiceAddress',
   'note',
+  'acceptCustomMade',
   'acceptTerms',
 ]
 
@@ -223,6 +228,7 @@ export function validateCheckout(raw: unknown): { values: CheckoutValues; errors
       invoiceAddress,
       note,
       acceptTerms,
+      acceptCustomMade: asBoolean(input.acceptCustomMade),
     },
     errors,
   }

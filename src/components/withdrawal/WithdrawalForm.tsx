@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { buttonClass } from '@/components/ui/Button'
 import { FieldError, TextArea, TextField } from '@/components/ui/Field'
+import { cn } from '@/lib/cn'
 import { LEGAL_SLUGS } from '@/lib/constants'
 import { validateWithdrawal, WHOLE_ORDER, WITHDRAWAL_FIELD_ORDER, type WithdrawalErrors } from '@/lib/validation'
 import { submitWithdrawal, type WithdrawalReceipt } from '@/lib/withdrawal/actions'
@@ -15,8 +16,8 @@ export type WithdrawalOrder = {
   orderNumber: string
   name: string
   email: string
-  /** Pozycje zamówienia opisane słowami, w kolejności z zamówienia. */
-  items: string[]
+  /** Pozycje zamówienia opisane słowami, w kolejności z zamówienia; meble szyte na zamówienie nie podlegają zwrotowi. */
+  items: Array<{ label: string; returnable: boolean }>
 }
 
 type Step = 'form' | 'review' | 'done'
@@ -47,7 +48,7 @@ export function WithdrawalForm({ order }: { order: WithdrawalOrder | null }) {
   const [name, setName] = useState(order?.name ?? '')
   const [orderNumber, setOrderNumber] = useState(order?.orderNumber ?? '')
   const [email, setEmail] = useState(order?.email ?? '')
-  const [picked, setPicked] = useState<number[]>(() => (order ? order.items.map((_, index) => index) : []))
+  const [picked, setPicked] = useState<number[]>(() => (order ? order.items.flatMap((item, index) => (item.returnable ? [index] : [])) : []))
   const [scope, setScope] = useState<'all' | 'part'>('all')
   const [part, setPart] = useState('')
   const [note, setNote] = useState('')
@@ -65,7 +66,7 @@ export function WithdrawalForm({ order }: { order: WithdrawalOrder | null }) {
     else heading.current?.focus()
   }, [step])
 
-  const chosen = order ? order.items.filter((_, index) => picked.includes(index)) : []
+  const chosen = order ? order.items.filter((_, index) => picked.includes(index)).map((item) => item.label) : []
   const items = order
     ? chosen.length === order.items.length
       ? `${WHOLE_ORDER}:\n${chosen.map((item) => `• ${item}`).join('\n')}`
@@ -138,6 +139,11 @@ export function WithdrawalForm({ order }: { order: WithdrawalOrder | null }) {
             ]}
           />
         </div>
+        {!order && (
+          <p className="mt-5 text-[0.9375rem] text-ink-soft">
+            Prawo odstąpienia nie obejmuje mebli szytych na zamówienie w tkaninie z próbnika. Jeśli oświadczenie dotyczy takiego mebla, odpiszemy osobno.
+          </p>
+        )}
         <h3 className="display-4 mt-10">Co dalej</h3>
         <ol className="mt-4 grid list-decimal gap-3 pl-5 text-ink-soft marker:text-ink-faint">
           <li>Odeślij mebel lub przekaż go nam w ciągu 14 dni. Pomożemy zorganizować transport. Jeśli jeszcze go nie masz, nie musisz nic robić.</li>
@@ -239,9 +245,28 @@ export function WithdrawalForm({ order }: { order: WithdrawalOrder | null }) {
         <div className="mt-1 grid gap-2">
           {order
             ? order.items.map((item, index) => (
-                <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-[var(--radius-field)] border border-line-strong bg-surface px-4 py-3" key={index}>
-                  <input checked={picked.includes(index)} className="mt-1 size-4 accent-ink" onChange={() => toggle(index)} type="checkbox" />
-                  <span className="text-[0.9375rem]">{item}</span>
+                <label
+                  className={cn(
+                    'flex min-h-12 items-start gap-3 rounded-[var(--radius-field)] border border-line-strong px-4 py-3',
+                    item.returnable ? 'cursor-pointer bg-surface' : 'bg-stage/60',
+                  )}
+                  key={index}
+                >
+                  <input
+                    checked={picked.includes(index)}
+                    className="mt-1 size-4 accent-ink"
+                    disabled={!item.returnable}
+                    onChange={() => toggle(index)}
+                    type="checkbox"
+                  />
+                  <span className="text-[0.9375rem]">
+                    {item.label}
+                    {!item.returnable && (
+                      <span className="mt-0.5 block text-sm text-ink-soft">
+                        Szyte na zamówienie w tkaninie z próbnika — bez prawa odstąpienia. Uważasz, że to pomyłka? Napisz w uwagach.
+                      </span>
+                    )}
+                  </span>
                 </label>
               ))
             : (

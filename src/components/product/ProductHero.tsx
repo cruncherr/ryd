@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn'
 import {
   configLine,
   configuredPrice,
+  isCustomMade,
   matchingVariantIndex,
   resolveConfig,
   toLineConfig,
@@ -54,7 +55,9 @@ export type ProductHeroData = {
   availabilityLabel: string
   leadTime: string | null
   variants: HeroVariant[]
-  /** Opcje konfiguratora (wymiar, tkaniny, nóżki, strona). */
+  /** Najważniejsze wymiary w jednym wierszu, np. „214 × 96 × 88 cm”. */
+  dimensions: Array<{ label: string; value: string }>
+  /** Opcje konfiguratora (tkaniny, nóżki, strona). */
   options: ConfigOptions
   configurable: boolean
   samplesEnabled: boolean
@@ -69,8 +72,8 @@ type Props = {
   info: ReactNode
 }
 
-/** Pierwszy wybór: kolor ze zdjęć (jeśli wskazuje tkaninę z próbnika), wymiar z dopłatą 0, pierwsze nóżki. */
-function initialConfig(product: ProductHeroData, photoVariant: HeroVariant | undefined): LineConfig {
+/** Kolor ze zdjęć, jeśli wskazuje tkaninę z próbnika — wersja standardowa i pierwszy wybór na stronie. */
+function standardConfig(product: ProductHeroData, photoVariant: HeroVariant | undefined): LineConfig {
   const { options } = product
   const config: LineConfig = {}
   const fabric = options.fabrics.find((item) => item.id === photoVariant?.fabricLinkId)
@@ -89,7 +92,7 @@ function initialConfig(product: ProductHeroData, photoVariant: HeroVariant | und
 export function ProductHero({ product, breadcrumbs, info }: Props) {
   const firstAvailable = product.variants.find((variant) => variant.available) ?? product.variants[0]
   const [variantId, setVariantId] = useState(firstAvailable?.id ?? '')
-  const [config, setConfig] = useState<LineConfig>(() => initialConfig(product, firstAvailable))
+  const [config, setConfig] = useState<LineConfig>(() => standardConfig(product, firstAvailable))
   const [quantity, setQuantity] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
   const [ctaVisible, setCtaVisible] = useState(true)
@@ -109,6 +112,8 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
     : product.variants.findIndex((item) => item.id === variantId)
   const photoVariant = (matchedIndex >= 0 ? product.variants[matchedIndex] : undefined) ?? firstAvailable
   const showsOtherColor = usesFabrics && matchedIndex < 0
+  const customMade = isCustomMade(resolved, product.variants)
+  const standard = standardConfig(product, firstAvailable)
 
   const purchasable =
     product.availability !== 'unavailable' && Boolean(photoVariant) && (usesFabrics ? Boolean(resolved?.color?.available) : Boolean(photoVariant?.available))
@@ -156,6 +161,7 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
         slug: product.slug,
         unitPrice: price.current,
         imageUrl: photoVariant.thumbUrl,
+        customMade: customMade || undefined,
       },
       quantity,
     )
@@ -246,16 +252,29 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
                 </p>
                 <SaleDetails price={price} />
                 <p className="mt-1.5 text-sm text-ink-soft">
-                  {[product.priceNote, 'cena za wybraną konfigurację'].filter(Boolean).join(' · ')}
+                  {[product.priceNote, 'cena w wybranej tkaninie'].filter(Boolean).join(' · ')}
                 </p>
               </div>
             ) : (
               <Price className="mt-7" mode="full" note={product.priceNote} price={price} />
             )}
 
+            {product.dimensions.length > 0 && (
+              <dl className="tabular mt-6 flex flex-wrap gap-x-7 gap-y-2 border-t border-line pt-5 text-sm">
+                {product.dimensions.map((row) => (
+                  <div key={row.label}>
+                    <dt className="text-ink-soft">{row.label}</dt>
+                    <dd className="mt-0.5 font-medium whitespace-nowrap">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
             {configurable && resolved ? (
               <Configurator
                 basePrice={product.price.current}
+                customMade={customMade}
+                onStandard={standard.fabric ? () => setConfig((current) => ({ ...current, ...standard })) : undefined}
                 onChange={(patch) => setConfig((current) => ({ ...(resolved ? toLineConfig(resolved) : current), ...patch }))}
                 options={options}
                 resolved={resolved}
@@ -389,7 +408,7 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
               <p className="truncate text-sm font-medium">{product.title}</p>
               <p className="tabular truncate text-sm text-ink-soft">
                 {formatPLN(price.current)}
-                {configurable && resolved?.size ? ` · ${resolved.size.label}` : ''}
+                {configurable && resolved?.fabric ? ` · ${resolved.fabric.name} ${resolved.color?.name ?? ''}` : ''}
               </p>
             </div>
             <button className={buttonClass({ size: 'md', className: 'shrink-0' })} onClick={addToCart} type="button">

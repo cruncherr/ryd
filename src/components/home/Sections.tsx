@@ -73,6 +73,8 @@ function ArrowLink({ href, children }: { href: string; children: string }) {
 
 export function Collection({ content, products, ratings }: { content: Homepage['collection']; products: Product[]; ratings?: Map<number, RatingSummary> }) {
   if (products.length === 0) return null
+  // Cztery albo osiem modeli: na szerokim ekranie pełne rzędy po cztery.
+  const byFour = products.length === 4 || products.length >= 8
 
   return (
     <section className="shell section-y">
@@ -87,7 +89,7 @@ export function Collection({ content, products, ratings }: { content: Homepage['
           'mt-12 grid gap-x-6 gap-y-12 md:mt-16',
           products.length === 1
             ? 'md:grid-cols-1'
-            : products.length === 2 || products.length === 4
+            : products.length === 2 || byFour
               ? 'md:grid-cols-2 xl:grid-cols-4'
               : 'md:grid-cols-2 lg:grid-cols-3',
           products.length === 2 && 'xl:grid-cols-2',
@@ -101,7 +103,7 @@ export function Collection({ content, products, ratings }: { content: Homepage['
               sizes={
                 products.length === 1
                   ? '(min-width: 1360px) 1250px, 92vw'
-                  : products.length === 4
+                  : byFour
                     ? '(min-width: 1280px) 23vw, (min-width: 768px) 46vw, 92vw'
                     : '(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw'
               }

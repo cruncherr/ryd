@@ -1,6 +1,9 @@
 import { WHOLE_ORDER } from '@/lib/validation'
 
-type Item = { title: string; variantName?: string | null; quantity: number }
+type Item = { title: string; variantName?: string | null; quantity: number; customMade?: boolean | null }
+
+/** Czy od umowy na tę pozycję można odstąpić bez podania przyczyny (mebel szyty na zamówienie — nie). */
+export const isReturnable = (item: Pick<Item, 'customMade'>): boolean => !item.customMade
 
 /** Jedna pozycja zamówienia słowami — tak samo na formularzu, w potwierdzeniu i w panelu. */
 export function itemLabel(item: Item): string {

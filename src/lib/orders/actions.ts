@@ -12,7 +12,7 @@ import { getPayloadClient } from '@/lib/payload'
 import { getSettings, getShippingMethods } from '@/lib/queries'
 import { clientFingerprint, rateLimit } from '@/lib/rateLimit'
 import { getSiteUrl } from '@/lib/site'
-import { validateCheckout } from '@/lib/validation'
+import { CUSTOM_MADE_REQUIRED, validateCheckout } from '@/lib/validation'
 
 import { findOrderByToken } from './find'
 import { formatOrderNumber, nextOrderSequence } from './number'
@@ -86,6 +86,17 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       return { ok: false, reason: 'empty-cart', cart: freshCart, message: 'Twój koszyk jest pusty — dodaj produkt, aby złożyć zamówienie.' }
     }
 
+    // Mebel szyty w tkaninie z próbnika: o braku prawa odstąpienia klient musi wiedzieć przed zakupem.
+    const hasCustomMade = priced.lines.some((line) => line.customMade)
+    if (hasCustomMade && !values.acceptCustomMade) {
+      return {
+        ok: false,
+        cart: freshCart,
+        message: 'Potwierdź, że wiesz o braku możliwości zwrotu mebli szytych na zamówienie.',
+        fieldErrors: { acceptCustomMade: CUSTOM_MADE_REQUIRED },
+      }
+    }
+
     const shippingMethod = shippingMethods.find((method) => method.id === values.shippingMethodId)
     if (!shippingMethod) {
       return {
@@ -155,6 +166,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
           title: line.title,
           variantName: line.variantName,
           configuration: line.configuration,
+          customMade: line.customMade,
           sku: line.sku,
           unitPrice: line.unitPrice,
           quantity: line.quantity,
@@ -183,6 +195,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
         },
         isTest: settings.storeStatus !== 'live',
         termsAcceptedAt: new Date().toISOString(),
+        customMadeAcceptedAt: hasCustomMade ? new Date().toISOString() : null,
         accessToken,
         requestId,
       },

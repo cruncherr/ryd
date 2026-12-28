@@ -354,9 +354,12 @@ export async function sendWithdrawalEmails(payload: Payload, withdrawalId: numbe
   if (!withdrawal) return
   const context = await loadContext(payload)
   const { settings } = context
+  const orderId = typeof withdrawal.order === 'object' ? withdrawal.order?.id : withdrawal.order
+  const order = orderId ? await payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true }).catch(() => null) : null
+  const data = { ...withdrawal, hasCustomMade: Boolean(order?.items.some((item) => item.customMade)) }
 
   const confirmation = await deliver(payload, settings, {
-    ...withdrawalReceiptEmail(withdrawal, context),
+    ...withdrawalReceiptEmail(data, context),
     to: withdrawal.email,
     replyTo: settings.contact?.email || undefined,
     label: `odstapienie-${withdrawal.id}`,
@@ -366,7 +369,7 @@ export async function sendWithdrawalEmails(payload: Payload, withdrawalId: numbe
   const to = settings.orders?.notificationEmail || settings.contact?.email
   if (!to) return
   await deliver(payload, settings, {
-    ...withdrawalNotificationEmail(withdrawal, Boolean(withdrawal.order), context),
+    ...withdrawalNotificationEmail(data, Boolean(withdrawal.order), context),
     to,
     replyTo: withdrawal.email,
     label: `odstapienie-sklep-${withdrawal.id}`,

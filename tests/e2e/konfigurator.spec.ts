@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-import { collectPageErrors, fillCheckout, testCustomer } from './helpers'
+import { collectPageErrors, expectAccessible, fillCheckout, testCustomer } from './helpers'
 
 test.describe('konfigurator', () => {
-  test('klient wybiera wymiar, tkaninę i stronę — cena i zamówienie się zgadzają', async ({ page }, testInfo) => {
+  test('tkanina z próbnika: cena, brak zwrotu i zamówienie się zgadzają', async ({ page }, testInfo) => {
     const errors = collectPageErrors(page)
     await page.goto('/produkt/naroznik-rozkladany-oslo')
 
@@ -12,20 +12,24 @@ test.describe('konfigurator', () => {
     const base = Number((await priceText()) ?? 0)
     expect(base).toBeGreaterThan(0)
 
-    // Większy wymiar — droższy; każda karta wymiaru pokazuje swoją cenę.
-    await page.locator('label.choice', { hasText: 'Narożnik 300' }).click()
-    await expect.poll(async () => Number((await priceText()) ?? 0)).toBeGreaterThan(base)
-    const withSize = Number((await priceText()) ?? 0)
+    // Wymiar jest stały — nie ma czego wybierać. Na start: kolor ze zdjęć, z prawem do zwrotu.
+    await expect(page.getByRole('group', { name: /Wymiar/ })).toHaveCount(0)
+    await expect(page.getByText('275 × 170 × 88 cm')).toBeVisible()
+    await expect(page.getByText('Kolor ze zdjęć — 14 dni na zwrot')).toBeVisible()
 
-    // Tkanina z dopłatą procentową podnosi cenę jeszcze bardziej.
+    // Tkanina z dopłatą procentową podnosi cenę, a sklep od razu mówi, że takiego mebla nie można zwrócić.
     await page.locator('label.choice', { hasText: 'Baloo' }).click()
-    await expect.poll(async () => Number((await priceText()) ?? 0)).toBeGreaterThan(withSize)
+    await expect.poll(async () => Number((await priceText()) ?? 0)).toBeGreaterThan(base)
+    await expect(page.getByText('Szyjemy na Twoje zamówienie')).toBeVisible()
+    await page.getByRole('button', { name: /Wróć do koloru ze zdjęć/ }).click()
+    await expect.poll(async () => Number((await priceText()) ?? 0)).toBe(base)
+    await page.locator('label.choice', { hasText: 'Baloo' }).click()
     await page.locator('label.choice', { hasText: 'Po lewej' }).click()
     const finalPrice = Number((await priceText()) ?? 0)
 
     await page.getByRole('button', { name: 'Dodaj do koszyka' }).first().click()
     const drawer = page.getByRole('dialog')
-    await expect(drawer).toContainText('Narożnik 300')
+    await expect(drawer).toContainText('Szyte na zamówienie, bez zwrotu')
     await expect(drawer).toContainText('Baloo')
     await expect(drawer).toContainText('szezlong po lewej')
 
@@ -35,13 +39,51 @@ test.describe('konfigurator', () => {
     await fillCheckout(page, testCustomer(`konfigurator-${testInfo.project.name}`))
     await page.getByRole('radio', { name: /Przelew tradycyjny/ }).check({ force: true })
     await page.getByRole('checkbox', { name: /Akceptuję/ }).check()
+    // Bez potwierdzenia, że mebla nie można zwrócić, zamówienie nie przejdzie.
+    await page.getByRole('button', { name: 'Zamawiam z obowiązkiem zapłaty' }).click()
+    await expect(page.getByText('Zaznacz to pole, aby zamówić mebel w tkaninie z próbnika.')).toBeVisible()
+    await page.getByRole('checkbox', { name: /nie można zwrócić/ }).check()
     await page.getByRole('button', { name: 'Zamawiam z obowiązkiem zapłaty' }).click()
     await page.waitForURL('**/zamowienie/potwierdzenie/**')
 
     const summary = page.getByRole('complementary', { name: 'Podsumowanie zamówienia' })
-    await expect(summary).toContainText('Narożnik 300')
+    await expect(summary).toContainText('Szyte na zamówienie, bez zwrotu')
     await expect(summary).toContainText('Baloo')
     await expect(summary).toContainText(new Intl.NumberFormat('pl-PL', { useGrouping: 'always' } as Intl.NumberFormatOptions).format(finalPrice).replace(/\s/g, ' '))
+
+    // Nie ma czego zwracać, więc strona zamówienia nie proponuje odstąpienia, a formularz to wyjaśnia.
+    await expect(page.getByRole('main').getByRole('link', { name: 'Odstąp od umowy tutaj' })).toHaveCount(0)
+    const token = new URL(page.url()).pathname.split('/').pop()
+    await page.goto(`/odstapienie?zamowienie=${token}`)
+    await expect(page.getByRole('heading', { name: 'Tych mebli nie można zwrócić' })).toBeVisible()
+    await expectAccessible(page, 'odstąpienie — bez zwrotu')
+    expect(errors).toEqual([])
+  })
+
+  test('łóżka: kategoria, wymiary materaca i kolor ze zdjęć z prawem do zwrotu', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await page.goto('/sklep/lozka')
+    await expect(page.getByRole('heading', { level: 1, name: 'Łóżka tapicerowane' })).toBeVisible()
+    await expect(page.locator('main article')).toHaveCount(4)
+    await expectAccessible(page, 'kategoria łóżek')
+
+    await page.locator('main article a', { hasText: 'Molde' }).first().click()
+    await page.waitForURL('**/produkt/lozko-tapicerowane-molde-160x200')
+    await expect(page.getByText('160 × 200 cm').first()).toBeVisible()
+    await expect(page.getByText('Kolor ze zdjęć — 14 dni na zwrot')).toBeVisible()
+    await expectAccessible(page, 'strona łóżka')
+    // Pod produktem najpierw inne łóżka.
+    await expect(page.locator('main article').first()).toContainText('Łóżko')
+
+    // Mebel w wersji standardowej nie wymaga dodatkowej zgody przy zamówieniu.
+    await page.getByRole('button', { name: 'Dodaj do koszyka' }).first().click()
+    const drawer = page.getByRole('dialog')
+    await expect(drawer).toContainText('Molde')
+    await expect(drawer).not.toContainText('bez zwrotu')
+    await drawer.getByRole('link', { name: 'Przejdź do zamówienia' }).click()
+    await page.waitForURL('**/zamowienie')
+    await expect(page.getByRole('checkbox', { name: /Akceptuję/ })).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: /nie można zwrócić/ })).toHaveCount(0)
     expect(errors).toEqual([])
   })
 

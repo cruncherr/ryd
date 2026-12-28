@@ -105,12 +105,18 @@ export const Orders: CollectionConfig = {
                   ],
                 },
                 {
+                  name: 'customMade',
+                  type: 'checkbox',
+                  label: 'Szyte na zamówienie w tkaninie z próbnika — bez prawa odstąpienia',
+                  defaultValue: false,
+                },
+                {
                   name: 'configuration',
                   type: 'array',
                   label: 'Konfiguracja wybrana przez klienta',
                   labels: { singular: 'Opcja', plural: 'Opcje' },
                   admin: {
-                    description: 'Wymiar, tkanina, kolor, nóżki i strona — dokładnie tak, jak klient je wybrał.',
+                    description: 'Tkanina, kolor i strona szezlonga — dokładnie tak, jak klient je wybrał.',
                     components: { RowLabel: '@/components/admin/RowLabels#SpecRowLabel' },
                   },
                   fields: [
@@ -296,6 +302,18 @@ export const Orders: CollectionConfig = {
       admin: {
         position: 'sidebar',
         readOnly: true,
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
+      },
+    },
+    {
+      name: 'customMadeAcceptedAt',
+      type: 'date',
+      label: 'Zgoda: szyte na zamówienie, bez zwrotu',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        condition: (data) => Boolean(data?.customMadeAcceptedAt),
+        description: 'Klient potwierdził przed zakupem, że nie może odstąpić od umowy na te meble.',
         date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
       },
     },

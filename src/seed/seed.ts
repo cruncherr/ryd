@@ -2,9 +2,12 @@ import type { Payload } from 'payload'
 
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import fs from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 
 import {
+  BED_CATEGORY,
+  BEDS,
   CATEGORY,
   CONFIGURATORS,
   CORNER_CATEGORY,
@@ -13,12 +16,16 @@ import {
   HOMEPAGE,
   HOMEPAGE_V2,
   HOMEPAGE_V4,
+  HOMEPAGE_V5,
   LEGACY_SAMPLE_FABRICS,
   PAGES,
   PRODUCTS,
   SETTINGS,
   SETTINGS_V2,
   SETTINGS_V4,
+  SETTINGS_V5,
+  SEED_VERSION,
+  SHIPPED_PAGES,
   SHIPPING,
   PRESTIGE_PRICES,
   PRESTIGE_SETTINGS,
@@ -401,7 +408,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
           : variant,
       )
 
-    const configured = (product.sizes?.length ?? 0) > 0 || (product.fabrics?.length ?? 0) > 0 || (product.legs?.length ?? 0) > 0
+    const configured = (product.fabrics?.length ?? 0) > 0
     if (configured) {
       // Produkt skonfigurowany wcześniej na tkaninach przykładowych — podmieniamy je na tkaniny Toptextil.
       const current = (product.fabrics ?? []).map((fabric) => relId(fabric) as number)
@@ -417,20 +424,17 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
     }
 
     const variants = linkVariant(product.variants ?? [])
-    // Wybór nóżek i strony szezlonga jest teraz w konfiguratorze — w danych technicznych byłby sprzeczny.
-    const specs = (product.specs ?? [])
-      .filter((spec) => !(config.legs.length > 1 && spec.label === 'Kolor nóżek'))
-      .map((spec) =>
-        config.sideChoice && spec.label === 'Szezlong' ? { ...spec, value: 'po lewej lub po prawej stronie — do wyboru' } : spec,
-      )
+    // Stronę szezlonga klient wybiera w konfiguratorze — w danych technicznych byłaby sprzeczna.
+    const specs = (product.specs ?? []).map((spec) =>
+      config.sideChoice && spec.label === 'Szezlong' ? { ...spec, value: 'po lewej lub po prawej stronie — do wyboru' } : spec,
+    )
 
     await payload.update({
       collection: 'products',
       id: product.id,
       data: {
-        sizes: config.sizes,
+        dimensions: { ...product.dimensions, ...config.dimensions },
         fabrics: fabricIds,
-        legs: config.legs,
         sideChoice: config.sideChoice ?? false,
         defaultSide: config.defaultSide ?? 'right',
         variants,
@@ -459,9 +463,6 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
     const product = found.docs[0]
     if (!product || !product.sampleData || product.price !== PRESTIGE_PRICES[seedProduct.slug]) continue
 
-    const config = CONFIGURATORS[seedProduct.slug]
-    const sizeDelta = new Map((config?.sizes ?? []).map((size) => [size.label, size.priceDelta]))
-    const legDelta = new Map((config?.legs ?? []).map((leg) => [leg.name, leg.priceDelta]))
     // Najpierw cena regularna (pierwszy wpis historii), potem ewentualna promocja.
     await payload.update({
       collection: 'products',
@@ -473,8 +474,6 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
         saleEndsAt: null,
         badge: null,
         leadTime: seedProduct.leadTime,
-        sizes: (product.sizes ?? []).map((size) => ({ ...size, priceDelta: sizeDelta.get(size.label) ?? size.priceDelta })),
-        legs: (product.legs ?? []).map((leg) => ({ ...leg, priceDelta: legDelta.get(leg.name) ?? leg.priceDelta })),
         _status: 'published',
       },
       context: { ...context, resetPriceHistory: true },
@@ -584,8 +583,10 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
     done.push('menu, pasek informacji i opis marki')
   }
 
+  done.push(...(await upgradeToFixedSizes(payload)))
+
   // --- Dokumenty i strony informacyjne ------------------------------------------
-  // Podmieniamy tylko szkice, których nikt nie otwierał w panelu (data zmiany = data utworzenia).
+  // Podmieniamy tylko szkice, których nikt nie zmieniał w panelu.
   // „Treść przykładowa” zostaje zaznaczona: właściciel nadal musi je przeczytać przed startem.
   const editorConfig = await editorConfigFactory.default({ config: payload.config })
   for (const page of PAGES) {
@@ -595,25 +596,147 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
     const markdown = await fs.readFile(path.join(SEED_DIR, 'content', page.file), 'utf8')
     const content = convertMarkdownToLexical({ editorConfig, markdown })
     const current = richTextToPlainText(doc.content)
-    const untouched = Math.abs(new Date(doc.updatedAt).getTime() - new Date(doc.createdAt).getTime()) < 5000
-    // Strona „O nas” dostała wcześniej nazwę marki — usuwamy z niej tylko niewypełnioną wskazówkę.
-    const onlyHintLeft = page.slug === 'o-nas' && current.includes(ABOUT_HINT)
-    if ((!untouched && !onlyHintLeft) || current === richTextToPlainText(content)) continue
-    if (onlyHintLeft && !untouched && doc.content) {
-      const root = doc.content.root
-      const children = root.children.filter((node) => !JSON.stringify(node).includes(ABOUT_HINT))
-      await payload.update({ collection: 'pages', id: doc.id, data: { content: { ...doc.content, root: { ...root, children } }, _status: 'published' }, context: { ...context } })
-    } else {
-      await payload.update({ collection: 'pages', id: doc.id, data: { content, _status: 'published' }, context: { ...context } })
-    }
+    if (current === richTextToPlainText(content)) continue
+    // Nietknięta strona ma treść jednej z poprzednich wersji (skrót na liście) albo datę zmiany równą dacie utworzenia.
+    const known = SHIPPED_PAGES[page.slug]?.includes(createHash('sha256').update(current).digest('hex'))
+    const untouched = known || Math.abs(new Date(doc.updatedAt).getTime() - new Date(doc.createdAt).getTime()) < 5000
+    if (!untouched) continue
+    await payload.update({ collection: 'pages', id: doc.id, data: { content, _status: 'published' }, context: { ...context } })
     done.push(`strona: ${page.slug}`)
   }
 
   return done
 }
 
-/** Początek wskazówki, która została w szkicu strony „O nas”. */
-const ABOUT_HINT = '[UZUPEŁNIJ: dopisz kilka zdań o swojej firmie'
+/**
+ * Jednorazowa aktualizacja nr 5: stałe wymiary, wybór ograniczony do tkaniny, kolekcja łóżek.
+ * Zapisany numer wersji sprawia, że kolejne wdrożenia nie przywrócą usuniętych łóżek ani tekstów.
+ */
+async function upgradeToFixedSizes(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  // Najprostsza oferta: nóżki takie jak na zdjęciach (wybór można przywrócić w panelu).
+  for (const slug of Object.keys(CONFIGURATORS)) {
+    const found = await payload.find({ collection: 'products', where: { slug: { equals: slug } }, limit: 1, depth: 0 })
+    const product = found.docs[0]
+    if (!product?.sampleData || !product.legs?.length) continue
+    // Skoro klient nie wybiera nóżek, ich kolor wraca do danych technicznych.
+    const legSpec = PRODUCTS.find((item) => item.slug === slug)?.specs.find((spec) => spec.label === 'Kolor nóżek')
+    const specs = product.specs ?? []
+    await payload.update({
+      collection: 'products',
+      id: product.id,
+      data: {
+        legs: [],
+        specs: legSpec && !specs.some((spec) => spec.label === legSpec.label) ? [...specs, legSpec] : specs,
+        _status: 'published',
+      },
+      context: { ...context },
+    })
+    done.push(`bez wyboru nóżek: ${slug}`)
+  }
+
+  const corner = await payload.find({ collection: 'categories', where: { slug: { equals: CORNER_CATEGORY.slug } }, limit: 1, depth: 0 })
+  const cornerDoc = corner.docs[0]
+  if (cornerDoc?.description?.includes('Stronę szezlonga, wymiar i tkaninę')) {
+    await payload.update({
+      collection: 'categories',
+      id: cornerDoc.id,
+      data: { description: CORNER_CATEGORY.description },
+      context: { ...context },
+    })
+  }
+
+  // --- Łóżka ---
+  const beds = await payload.find({ collection: 'categories', where: { slug: { equals: BED_CATEGORY.slug } }, limit: 1, depth: 0 })
+  const category =
+    beds.docs[0] ?? (await payload.create({ collection: 'categories', data: { ...BED_CATEGORY, sortOrder: 30 }, context: { ...context } }))
+  const fabrics = await payload.find({ collection: 'fabrics', depth: 0, limit: 200, pagination: false })
+  const fabricByName = new Map(fabrics.docs.map((fabric) => [fabric.name, fabric]))
+  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  for (const bed of BEDS) {
+    const existing = await payload.count({ collection: 'products', where: { slug: { equals: bed.slug } } })
+    const config = CONFIGURATORS[bed.slug]
+    if (existing.totalDocs > 0 || !config) continue
+
+    const imageIds = new Map<string, number>()
+    for (const image of bed.variant.images) imageIds.set(image.file, await ensureMedia(payload, image.file, image.alt))
+    const photoFabric = fabricByName.get(config.photo.fabric)
+    await payload.create({
+      collection: 'products',
+      data: {
+        title: bed.title,
+        slug: bed.slug,
+        generateSlug: false,
+        category: category.id,
+        shortDescription: bed.shortDescription,
+        price: bed.price,
+        availability: 'made_to_order',
+        leadTime: bed.leadTime,
+        variants: [
+          {
+            name: photoFabric ? config.photo.color : bed.variant.name,
+            fabric: photoFabric?.name,
+            fabricLink: photoFabric?.id,
+            swatchColor: bed.variant.swatchColor,
+            images: [...imageIds.values()],
+            available: true,
+          },
+        ],
+        functionViews: bed.functionViews.flatMap((view) => {
+          const image = imageIds.get(view.file)
+          return image ? [{ label: view.label, caption: view.caption, image }] : []
+        }),
+        features: bed.features,
+        description: convertMarkdownToLexical({ editorConfig, markdown: bed.description }),
+        dimensions: config.dimensions,
+        fabrics: config.fabrics.flatMap((name) => fabricByName.get(name)?.id ?? []),
+        specs: bed.specs,
+        care: bed.care,
+        featured: true,
+        sortOrder: bed.sortOrder,
+        sampleData: true,
+        _status: 'published',
+      },
+      context: { ...context },
+    })
+    done.push(`łóżko: ${bed.slug}`)
+  }
+
+  // --- Teksty: podmieniamy tylko te, które są takie jak w poprzedniej wersji ---
+  const homepage = await payload.findGlobal({ slug: 'homepage', depth: 0 })
+  if (homepage.needsReview) {
+    const texts = (value: unknown): string => JSON.stringify(value, (key, item) => (key === 'id' || key === 'image' ? undefined : item))
+    const { hero, usps, collection, steps, contact } = homepage
+    const data = {
+      ...(hero?.title === HOMEPAGE_V4.hero.title && hero.text === HOMEPAGE_V4.hero.text ? { hero: { ...hero, ...HOMEPAGE_V5.hero } } : {}),
+      ...(texts(usps) === texts(HOMEPAGE_V4.usps) ? { usps: HOMEPAGE_V5.usps } : {}),
+      ...(collection?.text === HOMEPAGE_V4.collection.text ? { collection: HOMEPAGE_V5.collection } : {}),
+      ...(steps?.items?.[0]?.text === HOMEPAGE_V2.steps.items[0]?.text ? { steps: HOMEPAGE_V5.steps } : {}),
+      ...(contact?.text === HOMEPAGE_V4.contact.text ? { contact: HOMEPAGE_V5.contact } : {}),
+    }
+    if (Object.keys(data).length > 0) {
+      await payload.updateGlobal({ slug: 'homepage', data, context: { ...context } })
+      done.push(`strona główna: ${Object.keys(data).join(', ')}`)
+    }
+  }
+
+  const nav = (items: typeof settings.headerNav) => (items ?? []).map((item) => `${item.label}>${item.url}`).join('|')
+  await payload.updateGlobal({
+    slug: 'settings',
+    data: {
+      ...(nav(settings.headerNav) === nav(SETTINGS_V4.headerNav) ? { headerNav: SETTINGS_V5.headerNav } : {}),
+      ...(settings.announcement === SETTINGS_V4.announcement ? { announcement: SETTINGS_V5.announcement } : {}),
+      ...(settings.seo?.description === SETTINGS.seo.description ? { seo: { ...settings.seo, ...SETTINGS_V5.seo } } : {}),
+      seedVersion: SEED_VERSION,
+    },
+    context: { ...context },
+  })
+  done.push('menu i ustawienia')
+  return done
+}
 
 /**
  * Zakłada pierwsze konto administratora z danych podanych w ustawieniach hostingu

@@ -92,14 +92,6 @@ export function FabricColorRowLabel() {
   )
 }
 
-export function SizeRowLabel() {
-  const { data, rowNumber } = useRowLabel<{ label?: string; width?: number; depth?: number; priceDelta?: number }>()
-  if (!data?.label) return <Label>{`Wymiar ${pad(rowNumber)}`}</Label>
-  const size = data.width && data.depth ? ` · ${data.width} × ${data.depth} cm` : ''
-  const delta = typeof data.priceDelta === 'number' && data.priceDelta !== 0 ? ` · ${data.priceDelta > 0 ? '+' : '−'}${Math.abs(data.priceDelta)} zł` : ''
-  return <Label>{`${data.label}${size}${delta}`}</Label>
-}
-
 export function OptionRowLabel() {
   const { data, rowNumber } = useRowLabel<{ name?: string; priceDelta?: number }>()
   if (!data?.name) return <Label>{`Opcja ${pad(rowNumber)}`}</Label>

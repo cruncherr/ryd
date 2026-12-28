@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { describe, expect, it } from 'vitest'
 
-import { withdrawalNotificationEmail, withdrawalReceiptEmail, reviewRejectedEmail } from '@/lib/email/templates'
+import { orderConfirmationEmail, reviewRejectedEmail, withdrawalNotificationEmail, withdrawalReceiptEmail } from '@/lib/email/templates'
 import { PLACEHOLDER_MARK } from '@/lib/launch'
 import { REVIEW_RULES_HEADING } from '@/lib/constants'
 import { validateWithdrawal } from '@/lib/validation'
@@ -83,5 +83,24 @@ describe('adres sklepu w odnośnikach', () => {
 
   it('nie zmienia adresu podanego ręcznie', async () => {
     expect(await resolveStoreUrl({ ...env, NEXT_PUBLIC_SERVER_URL: 'https://sklep.pl' }, answer({}))).toBeNull()
+  })
+})
+
+describe('mebel szyty na zamówienie', () => {
+  const custom = makeOrder({ items: makeOrder().items.map((item) => ({ ...item, customMade: true })) })
+
+  it('e-mail z potwierdzeniem mówi, że nie ma zwrotu, i nie proponuje odstąpienia', () => {
+    const email = orderConfirmationEmail(custom, context)
+    expect(email.text).toContain('szyte na zamówienie, bez zwrotu')
+    expect(email.text).not.toContain('/odstapienie')
+    const standard = orderConfirmationEmail(makeOrder(), context)
+    expect(standard.text).toContain('/odstapienie')
+    expect(standard.text).not.toContain('bez zwrotu')
+  })
+
+  it('potwierdzenie oświadczenia uprzedza, że prawo nie obejmuje takich mebli', () => {
+    const data = { id: 3, ...form, submittedAt: '2026-12-28T12:34:00.000Z', hasCustomMade: true }
+    expect(withdrawalReceiptEmail(data, context).text).toContain('nie obejmuje mebli szytych na zamówienie')
+    expect(withdrawalNotificationEmail(data, true, context).text).toContain('Uwaga')
   })
 })

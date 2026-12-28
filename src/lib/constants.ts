@@ -117,3 +117,6 @@ export const WITHDRAWAL_LABEL = 'Odstąp od umowy tutaj'
 
 /** Nagłówek zasad wystawiania opinii w regulaminie (musi zgadzać się z treścią strony). */
 export const REVIEW_RULES_HEADING = '§9. Opinie o Towarach'
+
+/** Dopisek przy meblu szytym w tkaninie z próbnika — w koszyku, zamówieniu i e-mailach. */
+export const CUSTOM_MADE_NOTE = 'Szyte na zamówienie, bez zwrotu'

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { FunctionViewer } from '@/components/product/FunctionViewer'
 import { ProductCard } from '@/components/product/ProductCard'
-import { ProductDetails } from '@/components/product/ProductDetails'
+import { keyDimensions, ProductDetails } from '@/components/product/ProductDetails'
 import { ProductHero, type ProductHeroData } from '@/components/product/ProductHero'
 import { PurchaseInfo } from '@/components/product/PurchaseInfo'
 import { ReviewsSection } from '@/components/reviews/ReviewsSection'
@@ -63,7 +63,10 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
 
   const category = asCategory(product.category)
   const views = functionViews(product)
-  const related = allProducts.filter((item) => item.id !== product.id).slice(0, 3)
+  // Najpierw modele z tej samej kategorii, potem reszta oferty.
+  const others = allProducts.filter((item) => item.id !== product.id)
+  const sameCategory = (item: (typeof others)[number]) => Boolean(category) && asCategory(item.category)?.id === category?.id
+  const related = [...others.filter(sameCategory), ...others.filter((item) => !sameCategory(item))].slice(0, 3)
   const features = (product.features ?? []).filter((feature) => feature.title)
   const options = configOptions(product)
 
@@ -94,6 +97,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
         thumbUrl: images[0]?.sizes?.thumbnail?.url ?? images[0]?.url ?? null,
       }
     }),
+    dimensions: keyDimensions(product),
     options,
     configurable: hasConfigurator(options),
     samplesEnabled: settings.samples?.enabled !== false,
@@ -122,7 +126,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
             ]}
           />
         }
-        info={<PurchaseInfo productSlug={product.slug} settings={settings} shippingMethods={shippingMethods} />}
+        info={<PurchaseInfo customFabrics={options.fabrics.length > 0} productSlug={product.slug} settings={settings} shippingMethods={shippingMethods} />}
         product={hero}
       />
 
@@ -165,7 +169,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
           <div className="lg:col-span-4">
             <h2 className="display-2">Szczegóły</h2>
           </div>
-          {/* min-w-0: szeroka tabela wymiarów przewija się w swoim polu, zamiast rozpychać stronę na telefonie. */}
+          {/* min-w-0: szeroka treść przewija się w swoim polu, zamiast rozpychać stronę na telefonie. */}
           <div className="min-w-0 lg:col-span-8">
             <ProductDetails product={product} settings={settings} shippingMethods={shippingMethods} />
           </div>

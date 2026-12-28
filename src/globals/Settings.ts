@@ -348,7 +348,7 @@ export const Settings: GlobalConfig = {
               type: 'array',
               label: 'Menu główne',
               labels: { singular: 'Pozycja menu', plural: 'Pozycje menu' },
-              maxRows: 6,
+              maxRows: 8,
               admin: {
                 components: { RowLabel: '@/components/admin/RowLabels#NavRowLabel' },
               },
@@ -444,6 +444,8 @@ export const Settings: GlobalConfig = {
     },
     // Znacznik: dane startowe zostały już wgrane (żeby kolejne wdrożenia ich nie przywracały).
     { name: 'seededAt', type: 'date', admin: { hidden: true } },
+    // Numer ostatniej jednorazowej aktualizacji danych startowych — dzięki niemu wdrożenie nie cofa zmian właściciela.
+    { name: 'seedVersion', type: 'number', admin: { hidden: true } },
   ],
   hooks: {
     afterChange: [revalidateGlobalAfterChange],

@@ -6,9 +6,7 @@ import type { ReactNode } from 'react'
 
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import {
-  configuredPrice,
   fabricSurcharge,
-  sizeText,
   type ConfigOptions,
   type LineConfig,
   type ResolvedConfig,
@@ -17,8 +15,6 @@ import { cn } from '@/lib/cn'
 import type { Side } from '@/lib/constants'
 import { formatPLN } from '@/lib/money'
 
-import { DimensionDrawing } from './DimensionDrawing'
-
 type Props = {
   options: ConfigOptions
   resolved: ResolvedConfig
@@ -26,9 +22,11 @@ type Props = {
   basePrice: number
   onChange: (patch: Partial<LineConfig>) => void
   samplesEnabled: boolean
+  /** Szycie na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
+  customMade: boolean
+  /** Powrót do koloru ze zdjęć (wersja standardowa); brak, gdy ten kolor jest niedostępny. */
+  onStandard?: () => void
 }
-
-const cmText = (value: number) => String(value).replace('.', ',')
 
 function Step({ number, title, value, children }: { number: number; title: string; value?: ReactNode; children: ReactNode }) {
   return (
@@ -58,74 +56,14 @@ function SideIcon({ side }: { side: Side }) {
 }
 
 /**
- * Wybór wymiaru, tkaniny, koloru, nóżek i strony szezlonga. Każda opcja pokazuje, ile kosztuje,
+ * Wybór tkaniny, koloru i — zależnie od modelu — strony szezlonga lub nóżek. Każda opcja pokazuje, ile kosztuje,
  * zanim klient ją kliknie — bez zgadywania i bez niespodzianek w koszyku.
  */
-export function Configurator({ options, resolved, basePrice, onChange, samplesEnabled }: Props) {
+export function Configurator({ options, resolved, basePrice, onChange, samplesEnabled, customMade, onStandard }: Props) {
   let step = 0
-  const priceWith = (patch: Partial<ResolvedConfig>) => configuredPrice(basePrice, { ...resolved, ...patch })
-  const forSize = basePrice + (resolved.size?.priceDelta ?? 0)
-
-  const largest = {
-    width: Math.max(...options.sizes.map((size) => size.width), 1),
-    depth: Math.max(...options.sizes.map((size) => size.depth), 1),
-  }
-  const corner = options.sideChoice || options.sizes.some((size) => size.bodyDepth || size.chaiseWidth)
 
   return (
     <div className="mt-8 grid gap-6">
-      {options.sizes.length > 0 && resolved.size && (
-        <Step number={++step} title="Wymiar" value={sizeText(resolved.size)}>
-          <div
-            className={cn(
-              'grid gap-2',
-              options.sizes.length === 3 ? 'grid-cols-3' : options.sizes.length % 2 === 0 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3',
-            )}
-          >
-            {options.sizes.map((size) => {
-              const price = priceWith({ size })
-              return (
-                <label className="choice px-3 py-3 sm:px-3.5" key={size.id}>
-                  <input
-                    checked={size.id === resolved.size?.id}
-                    className="sr-only"
-                    name="wymiar"
-                    onChange={() => onChange({ size: size.id })}
-                    type="radio"
-                    value={size.id}
-                  />
-                  <span className="block text-[0.9375rem] leading-snug font-medium">{size.label}</span>
-                  <span className="tabular mt-0.5 block text-[0.8125rem] text-ink-soft">{sizeText(size)}</span>
-                  <span className="tabular mt-2 block text-sm font-medium">{formatPLN(price)}</span>
-                </label>
-              )
-            })}
-          </div>
-
-          {options.sizes.length > 0 && (
-            <div className="mt-4 rounded-xl bg-stage/60 px-3 pt-2 pb-3">
-              <DimensionDrawing corner={corner} largest={largest} side={resolved.side} size={resolved.size} />
-              <dl className="tabular mt-1 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[0.8125rem] text-ink-soft">
-                {resolved.size.height && (
-                  <div className="flex gap-1.5">
-                    <dt>Wysokość</dt>
-                    <dd className="font-medium text-ink">{cmText(resolved.size.height)} cm</dd>
-                  </div>
-                )}
-                {resolved.size.sleepWidth && resolved.size.sleepLength && (
-                  <div className="flex gap-1.5">
-                    <dt>Spanie</dt>
-                    <dd className="font-medium text-ink">
-                      {cmText(resolved.size.sleepWidth)} × {cmText(resolved.size.sleepLength)} cm
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          )}
-        </Step>
-      )}
-
       {options.fabrics.length > 0 && resolved.fabric && resolved.color && (
         <Step
           number={++step}
@@ -138,7 +76,7 @@ export function Configurator({ options, resolved, basePrice, onChange, samplesEn
         >
           <div className="flex flex-wrap gap-2">
             {options.fabrics.map((fabric) => {
-              const surcharge = fabricSurcharge(forSize, fabric.surchargePercent)
+              const surcharge = fabricSurcharge(basePrice, fabric.surchargePercent)
               return (
                 <label className="choice flex h-11 items-center gap-2 rounded-full px-4" key={fabric.id}>
                   <input
@@ -212,6 +150,28 @@ export function Configurator({ options, resolved, basePrice, onChange, samplesEn
                 </span>
               </label>
             ))}
+          </div>
+
+          {/* O prawie do zwrotu mówimy w chwili wyboru, a nie dopiero w koszyku. */}
+          <div aria-live="polite" className="mt-5 rounded-xl bg-stage/60 px-4 py-3.5 text-sm">
+            {customMade ? (
+              <>
+                <p className="font-medium">Szyjemy na Twoje zamówienie</p>
+                <p className="mt-1 text-ink-soft">
+                  To inna tkanina niż na zdjęciach, dlatego takiego mebla nie można zwrócić bez podania przyczyny. Reklamacja działa normalnie.
+                </p>
+                {onStandard && (
+                  <button className="link-line mt-2 font-medium" onClick={onStandard} type="button">
+                    Wróć do koloru ze zdjęć (14 dni na zwrot)
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="font-medium">Kolor ze zdjęć — 14 dni na zwrot</p>
+                <p className="mt-1 text-ink-soft">Mebel w innej tkaninie szyjemy na zamówienie, bez możliwości zwrotu.</p>
+              </>
+            )}
           </div>
 
           {samplesEnabled && (

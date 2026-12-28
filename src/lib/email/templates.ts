@@ -1,4 +1,4 @@
-import { labelOf, LEGAL_SLUGS, PAYMENT_METHODS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
+import { CUSTOM_MADE_NOTE, labelOf, LEGAL_SLUGS, PAYMENT_METHODS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
 import { formatPLN } from '@/lib/money'
 import {
   addressLines,
@@ -11,6 +11,7 @@ import {
   transferDetails,
 } from '@/lib/orders/view'
 import { formatPhone } from '@/lib/validation'
+import { isReturnable } from '@/lib/withdrawal/items'
 import type { Message, Order, Setting } from '@/payload-types'
 
 import {
@@ -63,10 +64,15 @@ function withdrawalUrl(order: Pick<Order, 'accessToken'>, siteUrl: string): stri
   return `${siteUrl}${WITHDRAWAL_PATH}?zamowienie=${order.accessToken ?? ''}`
 }
 
+/** Odnośnik do odstąpienia — tylko gdy w zamówieniu jest mebel, który można zwrócić. */
+function withdrawalLink(order: Pick<Order, 'accessToken' | 'items'>, siteUrl: string): Array<[string, string]> {
+  return order.items.some(isReturnable) ? [[WITHDRAWAL_LABEL, withdrawalUrl(order, siteUrl)]] : []
+}
+
 function emailItems(order: Order, siteUrl: string): EmailItem[] {
   return order.items.map((item) => ({
     title: item.title,
-    details: [item.variantName, `${item.quantity} × ${formatPLN(item.unitPrice)}`].filter(Boolean).join(' · '),
+    details: [item.variantName, item.customMade ? CUSTOM_MADE_NOTE.toLowerCase() : '', `${item.quantity} × ${formatPLN(item.unitPrice)}`].filter(Boolean).join(' · '),
     amount: formatPLN(item.lineTotal),
     imageUrl: absolute(siteUrl, orderItemImage(item)),
   }))
@@ -84,7 +90,7 @@ function totalsRows(order: Order): Array<[string, string]> {
 function itemsText(order: Order): string {
   return order.items
     .map((item) => {
-      const name = [item.title, item.variantName].filter(Boolean).join(', ')
+      const name = [item.title, item.variantName, item.customMade ? CUSTOM_MADE_NOTE.toLowerCase() : ''].filter(Boolean).join(', ')
       return `- ${name} — ${item.quantity} × ${formatPLN(item.unitPrice)} = ${formatPLN(item.lineTotal)}`
     })
     .join('\n')
@@ -184,7 +190,7 @@ export function orderConfirmationEmail(order: Order, context: EmailContext, atta
   const legalLinks: Array<[string, string]> = [
     ['Regulamin sklepu', `${siteUrl}/${LEGAL_SLUGS.terms}`],
     ['Zwroty i reklamacje', `${siteUrl}/${LEGAL_SLUGS.returns}`],
-    [WITHDRAWAL_LABEL, withdrawalUrl(order, siteUrl)],
+    ...withdrawalLink(order, siteUrl),
   ]
   const attachmentNote =
     attachments.length > 0
@@ -410,7 +416,10 @@ export function shippedEmail(order: Order, context: EmailContext): EmailContent 
     paragraph([`<strong>${escapeHtml(customerFullName(order))}</strong>`, ...addressLines(order).map((line) => escapeHtml(line))].join('<br>')),
     divider(),
     paragraph(escapeHtml(checkNote), { soft: true }),
-    paragraph(`${link('Zobacz zamówienie', url)} · ${link(WITHDRAWAL_LABEL, withdrawalUrl(order, siteUrl))}`, { soft: true }),
+    paragraph(
+      [['Zobacz zamówienie', url] as [string, string], ...withdrawalLink(order, siteUrl)].map(([label, href]) => link(label, href)).join(' · '),
+      { soft: true },
+    ),
   ].join('\n')
 
   return {
@@ -432,7 +441,7 @@ export function shippedEmail(order: Order, context: EmailContext): EmailContent 
       callNote,
       ['ADRES DOSTAWY', customerFullName(order), ...addressLines(order)].join('\n'),
       checkNote,
-      `Zobacz zamówienie: ${url}`,
+      [`Zobacz zamówienie: ${url}`, ...withdrawalLink(order, siteUrl).map(([label, href]) => `${label}: ${href}`)].join('\n'),
       customerFooter(context).filter(Boolean).join('\n'),
     ]
       .filter(Boolean)
@@ -603,7 +612,17 @@ export function reviewRejectedEmail(
 
 /* ---------- Odstąpienie od umowy ---------- */
 
-type WithdrawalData = { id: number; orderNumber: string; name: string; email: string; items: string; note?: string | null; submittedAt: string }
+type WithdrawalData = {
+  id: number
+  orderNumber: string
+  name: string
+  email: string
+  items: string
+  note?: string | null
+  submittedAt: string
+  /** W zamówieniu jest mebel szyty na zamówienie, którego prawo odstąpienia nie obejmuje. */
+  hasCustomMade?: boolean
+}
 
 const withdrawalRows = (data: WithdrawalData): Array<[string, string]> => [
   ['Data i godzina', escapeHtml(formatOrderDateTime(data.submittedAt))],
@@ -615,9 +634,12 @@ const withdrawalRows = (data: WithdrawalData): Array<[string, string]> => [
 export function withdrawalReceiptEmail(data: WithdrawalData, context: EmailContext): EmailContent {
   const { settings, siteUrl } = context
   const storeName = storeNameOf(settings)
-  const subject = `Potwierdzenie odstąpienia od umowy — zamówienie ${data.orderNumber}`
-  const intro = 'Otrzymaliśmy Twoje oświadczenie o odstąpieniu od umowy. Zachowaj tę wiadomość — jest potwierdzeniem jego złożenia.'
+  const subject = `Potwierdzenie otrzymania oświadczenia o odstąpieniu — zamówienie ${data.orderNumber}`
+  const intro = 'Potwierdzamy, że dotarło do nas oświadczenie o odstąpieniu od umowy. Zachowaj tę wiadomość — jest dowodem jego złożenia.'
   const steps = [
+    ...(data.hasCustomMade
+      ? ['Prawo odstąpienia nie obejmuje mebli szytych na zamówienie w tkaninie z próbnika. Jeśli oświadczenie dotyczy takiego mebla, odpiszemy osobno.']
+      : []),
     'Mebel odeślij lub przekaż nam w ciągu 14 dni od złożenia oświadczenia. Odpowiedz na tę wiadomość, a pomożemy zorganizować transport. Jeśli nie masz jeszcze mebla, nie musisz nic robić.',
     'Pieniądze, razem z kosztem najtańszej oferowanej dostawy, zwrócimy w ciągu 14 dni od otrzymania oświadczenia. Możemy poczekać ze zwrotem, aż mebel do nas wróci albo potwierdzisz jego nadanie.',
   ]
@@ -629,7 +651,7 @@ export function withdrawalReceiptEmail(data: WithdrawalData, context: EmailConte
       storeName,
       siteUrl,
       content: [
-        heading('Potwierdzamy odstąpienie od umowy'),
+        heading('Otrzymaliśmy Twoje oświadczenie'),
         paragraph(escapeHtml(intro)),
         panel(keyValues(withdrawalRows(data))),
         subheading('Czego dotyczy'),
@@ -642,7 +664,7 @@ export function withdrawalReceiptEmail(data: WithdrawalData, context: EmailConte
       footerLines: [sellerLine(settings), [settings.contact?.email, formatPhone(settings.contact?.phone)].filter(Boolean).join(' · ')],
     }),
     text: [
-      'Potwierdzamy odstąpienie od umowy',
+      'Otrzymaliśmy Twoje oświadczenie',
       intro,
       `Data i godzina: ${formatOrderDateTime(data.submittedAt)}\nZamówienie: ${data.orderNumber}\nImię i nazwisko: ${data.name}`,
       `CZEGO DOTYCZY\n${data.items}`,
@@ -660,8 +682,11 @@ export function withdrawalNotificationEmail(data: WithdrawalData, matched: boole
   const storeName = storeNameOf(settings)
   const subject = `Odstąpienie od umowy: zamówienie ${data.orderNumber}`
   const adminUrl = `${siteUrl}/admin/collections/withdrawals/${data.id}`
+  const customNote = data.hasCustomMade
+    ? ' Uwaga: w tym zamówieniu są meble szyte na zamówienie, których prawo odstąpienia nie obejmuje — sprawdź pozycje w panelu.'
+    : ''
   const note = matched
-    ? 'Masz 14 dni od daty zgłoszenia na zwrot pieniędzy. Możesz poczekać ze zwrotem, aż mebel wróci albo klient potwierdzi jego nadanie.'
+    ? 'Masz 14 dni od daty zgłoszenia na zwrot pieniędzy. Możesz poczekać ze zwrotem, aż mebel wróci albo klient potwierdzi jego nadanie.' + customNote
     : 'Numer zamówienia i e-mail nie pasują do żadnego zamówienia w sklepie. Skontaktuj się z klientem i wskaż zamówienie w panelu.'
   return {
     subject,

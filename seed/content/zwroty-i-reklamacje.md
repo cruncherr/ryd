@@ -1,6 +1,6 @@
 ## Zwrot w ciągu 14 dni
 
-Jeżeli kupujesz jako konsument (lub przedsiębiorca na prawach konsumenta), możesz odstąpić od umowy bez podania przyczyny w ciągu 14 dni od odebrania mebla.
+Jeżeli kupujesz jako konsument (lub przedsiębiorca na prawach konsumenta), możesz odstąpić od umowy bez podania przyczyny w ciągu 14 dni od odebrania mebla. Dotyczy to mebli w kolorze pokazanym na zdjęciach.
 
 1. **Złóż oświadczenie.** Najszybciej zrobisz to tutaj: [Odstąp od umowy tutaj](/odstapienie). Wystarczy numer zamówienia, imię i nazwisko oraz e-mail, na który od razu wyślemy potwierdzenie. Możesz też napisać do nas e-mail albo list.
 2. **Przygotuj mebel do transportu.** Zabezpiecz go tak, aby nie uszkodził się w drodze. Jeśli masz oryginalne opakowanie, użyj go.
@@ -9,7 +9,11 @@ Jeżeli kupujesz jako konsument (lub przedsiębiorca na prawach konsumenta), mo�
 
 Mebel możesz obejrzeć i wypróbować tak, jak w sklepie stacjonarnym. Odpowiadasz za zmniejszenie jego wartości wynikające z korzystania w sposób wykraczający poza taki zakres.
 
-Zwrócisz także mebel, w którym wybrano wymiar, tkaninę, kolor lub inne opcje dostępne w sklepie. Wyjątkiem są tylko meble wykonane na indywidualne zamówienie spoza naszej oferty — uprzedzimy o tym, zanim złożysz zamówienie.
+## Meble w tkaninie z próbnika
+
+Mebel w innej tkaninie lub kolorze niż na zdjęciach szyjemy specjalnie dla Ciebie, dopiero po złożeniu zamówienia. Takiego mebla nie można zwrócić bez podania przyczyny. Przypominamy o tym na stronie produktu, w koszyku i przy składaniu zamówienia.
+
+Nie masz pewności co do koloru? Najpierw [zamów bezpłatne próbki](/tkaniny). Reklamacja działa tak samo dla każdego mebla.
 
 ## Reklamacja
 

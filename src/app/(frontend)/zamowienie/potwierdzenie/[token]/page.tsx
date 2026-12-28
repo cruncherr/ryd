@@ -9,7 +9,7 @@ import { CopyButton, OrderPlacedEffects, PaymentStatusPoller, PayOnlineButton } 
 import { ReviewForm } from '@/components/reviews/ReviewForm'
 import { buttonClass } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
-import { labelOf, ORDER_STATUSES, PAYMENT_METHODS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
+import { CUSTOM_MADE_NOTE, labelOf, ORDER_STATUSES, PAYMENT_METHODS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
 import { safeTrackingUrl } from '@/lib/email/templates'
 import { isOnlinePaymentConfigured } from '@/lib/launch'
 import { formatPLN } from '@/lib/money'
@@ -31,6 +31,7 @@ import { getSettings } from '@/lib/queries'
 import { getOrderReviews, type OrderReviewState } from '@/lib/reviewData'
 import { canReview, defaultAuthorName } from '@/lib/reviews'
 import { formatPhone } from '@/lib/validation'
+import { isReturnable } from '@/lib/withdrawal/items'
 import type { Order, Review, Setting } from '@/payload-types'
 
 // Strona pokazuje dane jednego klienta i aktualny stan płatności — nigdy nie jest zapisywana na zapas.
@@ -226,6 +227,7 @@ function ItemList({ order }: { order: Order }) {
                 {item.title}
               </p>
               <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{[item.variantName, `${item.quantity} szt.`].filter(Boolean).join(' · ')}</p>
+              {item.customMade && <p className="mt-0.5 text-sm text-ink-soft">{CUSTOM_MADE_NOTE}</p>}
             </div>
             <p className="tabular shrink-0 font-medium">{formatPLN(item.lineTotal)}</p>
           </li>
@@ -442,12 +444,14 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             </div>
           </section>
 
-          {!cancelled && (
+          {!cancelled && order.items.some(isReturnable) && (
             <section aria-labelledby="odstapienie" className="border-t border-line pt-8">
               <h2 className="display-4" id="odstapienie">
                 Zmieniasz zdanie?
               </h2>
-              <p className="mt-3 max-w-xl text-ink-soft">Masz 14 dni od odebrania mebla, żeby odstąpić od umowy bez podawania powodu.</p>
+              <p className="mt-3 max-w-xl text-ink-soft">Masz 14 dni od odebrania mebla, żeby odstąpić od umowy bez podawania powodu.
+                {order.items.every(isReturnable) ? '' : ' Nie dotyczy to mebli szytych na zamówienie w tkaninie z próbnika.'}
+              </p>
               <Link className={buttonClass({ variant: 'secondary', className: 'mt-5' })} href={`${WITHDRAWAL_PATH}?zamowienie=${token}`} prefetch={false}>
                 {WITHDRAWAL_LABEL}
               </Link>

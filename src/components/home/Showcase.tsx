@@ -33,15 +33,19 @@ type Props = {
 export function CategoryTiles({ content, tiles, fabricTile }: Props) {
   if (tiles.length === 0) return null
   const count = tiles.length + (fabricTile ? 1 : 0)
+  // Cztery kafelki: dwa rzędy po dwa, a na szerokim ekranie jeden rząd — bez samotnego kafelka w drugim.
+  const four = count === 4
+  const shape = four ? 'aspect-[5/4] md:aspect-[4/5] lg:aspect-square xl:aspect-[3/4]' : 'aspect-[5/4] md:aspect-[4/5]'
+  const padding = four ? 'p-5 md:p-7 xl:p-6' : 'p-5 md:p-7'
 
   return (
     <section className="shell pt-16 md:pt-24">
       <SectionHeading eyebrow={content?.eyebrow} text={content?.text} title={content?.title || 'Czego szukasz?'} />
-      <ul className={cn('mt-10 grid gap-4 md:mt-12', count >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
+      <ul className={cn('mt-10 grid gap-4 md:mt-12', four ? 'md:grid-cols-2 xl:grid-cols-4' : count >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
         {tiles.map((tile, index) => (
           <li key={tile.href}>
             <Reveal index={index}>
-              <Link className="group stage flex aspect-[5/4] flex-col justify-between p-5 md:aspect-[4/5] md:p-7" href={tile.href}>
+              <Link className={cn('group stage flex flex-col justify-between', shape, padding)} href={tile.href}>
                 <div className="relative z-10 flex items-start justify-between gap-4">
                   <div>
                     <h3 className="display-3">{tile.title}</h3>
@@ -55,7 +59,7 @@ export function CategoryTiles({ content, tiles, fabricTile }: Props) {
                   </span>
                 </div>
                 <div className="relative -mx-2 aspect-[4/3] transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.03] md:-mx-4">
-                  <ProductImage alt={tile.imageAlt} media={tile.image} sizes="(min-width: 768px) 30vw, 90vw" />
+                  <ProductImage alt={tile.imageAlt} media={tile.image} sizes={four ? '(min-width: 1280px) 23vw, (min-width: 768px) 46vw, 90vw' : '(min-width: 768px) 30vw, 90vw'} />
                 </div>
               </Link>
             </Reveal>
@@ -66,7 +70,7 @@ export function CategoryTiles({ content, tiles, fabricTile }: Props) {
           <li>
             <Reveal index={tiles.length}>
               <Link
-                className="group relative flex aspect-[5/4] flex-col justify-between overflow-hidden rounded-[var(--radius-panel)] bg-brand p-5 text-paper md:aspect-[4/5] md:p-7"
+                className={cn('group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-panel)] bg-brand text-paper', shape, padding)}
                 href="/tkaniny"
               >
                 <div className="relative z-10 flex items-start justify-between gap-4">
@@ -116,7 +120,7 @@ export function Steps({ content }: { content: Homepage['steps'] }) {
           {content.text && <p className="mt-5 max-w-[42ch] text-[1.0625rem] text-paper/70">{noOrphans(content.text)}</p>}
           <div className="mt-9 flex flex-wrap gap-3">
             <ButtonLink href="/sklep" size="lg" variant="light">
-              Skonfiguruj sofę
+              Zobacz meble
             </ButtonLink>
             <ButtonLink href="/tkaniny" size="lg" variant="outline-light">
               Zamów próbki

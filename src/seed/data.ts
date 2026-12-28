@@ -432,92 +432,87 @@ export const FABRICS: SeedFabric[] = TOPTEXTIL_FABRICS
 /** Przykładowe tkaniny z pierwszej wersji konfiguratora — zastępowane tkaninami Toptextil przy wdrożeniu. */
 export const LEGACY_SAMPLE_FABRICS = ['Welur hydrofobowy', 'Szenil', 'Bouclé', 'Sztruks', 'Plecionka']
 
-type SeedSize = {
-  label: string
-  priceDelta: number
-  width: number
-  depth: number
-  height: number
-  sleepWidth: number
-  sleepLength: number
-  bodyDepth?: number
-  chaiseWidth?: number
-}
-
 export type SeedConfigurator = {
-  sizes: SeedSize[]
+  /** Jeden, standardowy wymiar modelu (cm). */
+  dimensions: {
+    width: number
+    depth: number
+    height: number
+    sleepWidth: number
+    sleepLength: number
+    bodyDepth?: number
+    chaiseWidth?: number
+  }
   /** Nazwy tkanin z FABRICS, w kolejności wyświetlania. */
   fabrics: string[]
-  legs: Array<{ name: string; swatchColor: string; priceDelta: number }>
   sideChoice?: boolean
   defaultSide?: 'left' | 'right'
-  /** Tkanina i kolor, w których mebel jest na zdjęciach. */
+  /** Tkanina i kolor, w których mebel jest na zdjęciach — wersja standardowa. */
   photo: { fabric: string; color: string }
   /** Kategoria inna niż domyślna (slug). */
   category?: string
 }
 
-const LEGS_BLACK = [
-  { name: 'Czarny metal', swatchColor: '#1E1E1E', priceDelta: 0 },
-  { name: 'Dąb naturalny', swatchColor: '#B88A58', priceDelta: 190 },
-  { name: 'Złoty mosiądz', swatchColor: '#B4925A', priceDelta: 290 },
-]
-
 export const CONFIGURATORS: Record<string, SeedConfigurator> = {
   'sofa-rozkladana-bergen': {
-    sizes: [
-      { label: '2-osobowa', priceDelta: -600, width: 182, depth: 98, height: 92, sleepWidth: 120, sleepLength: 195 },
-      { label: '3-osobowa', priceDelta: 0, width: 222, depth: 98, height: 92, sleepWidth: 150, sleepLength: 195 },
-      { label: '3-osobowa XL', priceDelta: 500, width: 246, depth: 98, height: 92, sleepWidth: 170, sleepLength: 195 },
-    ],
+    dimensions: { width: 222, depth: 98, height: 92, sleepWidth: 150, sleepLength: 195 },
     fabrics: ['Greta', 'Rugia', 'Magic Velvet', 'Hygge', 'Baloo'],
-    legs: [],
     photo: { fabric: 'Greta', color: '884' },
   },
   'sofa-rozkladana-lund': {
-    sizes: [
-      { label: '2-osobowa', priceDelta: -500, width: 176, depth: 96, height: 88, sleepWidth: 125, sleepLength: 195 },
-      { label: '3-osobowa', priceDelta: 0, width: 214, depth: 96, height: 88, sleepWidth: 155, sleepLength: 195 },
-      { label: '3-osobowa XL', priceDelta: 450, width: 236, depth: 96, height: 88, sleepWidth: 175, sleepLength: 195 },
-    ],
+    dimensions: { width: 214, depth: 96, height: 88, sleepWidth: 155, sleepLength: 195 },
     fabrics: ['Magic Velvet', 'Rugia', 'Baloo', 'Cord', 'Hygge', 'Greta'],
-    legs: LEGS_BLACK,
     photo: { fabric: 'Magic Velvet', color: '2297' },
   },
   'sofa-rozkladana-visby': {
-    sizes: [
-      { label: '2-osobowa', priceDelta: -400, width: 172, depth: 92, height: 86, sleepWidth: 120, sleepLength: 190 },
-      { label: '3-osobowa', priceDelta: 0, width: 208, depth: 92, height: 86, sleepWidth: 145, sleepLength: 190 },
-      { label: '3-osobowa XL', priceDelta: 400, width: 228, depth: 92, height: 86, sleepWidth: 165, sleepLength: 190 },
-    ],
+    dimensions: { width: 208, depth: 92, height: 86, sleepWidth: 145, sleepLength: 190 },
     fabrics: ['Magic Velvet', 'Rugia', 'Baloo', 'Cord', 'Hygge', 'Greta'],
-    legs: [
-      { name: 'Jasny buk', swatchColor: '#D3B48C', priceDelta: 0 },
-      { name: 'Czarny metal', swatchColor: '#1E1E1E', priceDelta: 0 },
-      { name: 'Orzech', swatchColor: '#6A4A34', priceDelta: 190 },
-    ],
     photo: { fabric: 'Magic Velvet', color: '2226' },
   },
   'naroznik-rozkladany-oslo': {
-    sizes: [
-      { label: 'Narożnik 250', priceDelta: -400, width: 250, depth: 160, height: 88, sleepWidth: 145, sleepLength: 200, bodyDepth: 95, chaiseWidth: 90 },
-      { label: 'Narożnik 275', priceDelta: 0, width: 275, depth: 170, height: 88, sleepWidth: 155, sleepLength: 210, bodyDepth: 95, chaiseWidth: 95 },
-      { label: 'Narożnik 300', priceDelta: 600, width: 300, depth: 180, height: 88, sleepWidth: 165, sleepLength: 220, bodyDepth: 98, chaiseWidth: 100 },
-    ],
+    dimensions: { width: 275, depth: 170, height: 88, sleepWidth: 155, sleepLength: 210, bodyDepth: 95, chaiseWidth: 95 },
     fabrics: ['Hygge', 'Magic Velvet', 'Rugia', 'Baloo', 'Cord', 'Greta'],
-    legs: LEGS_BLACK,
     sideChoice: true,
     defaultSide: 'right',
     photo: { fabric: 'Hygge', color: '2554' },
     category: 'narozniki',
+  },
+  'lozko-tapicerowane-molde-160x200': {
+    dimensions: { width: 174, depth: 220, height: 115, sleepWidth: 160, sleepLength: 200 },
+    fabrics: ['Magic Velvet', 'Rugia', 'Hygge', 'Cord', 'Baloo', 'Greta'],
+    photo: { fabric: 'Magic Velvet', color: '2225' },
+    category: 'lozka',
+  },
+  'lozko-tapicerowane-kiruna-160x200': {
+    dimensions: { width: 190, depth: 230, height: 105, sleepWidth: 160, sleepLength: 200 },
+    fabrics: ['Baloo', 'Hygge', 'Magic Velvet', 'Rugia', 'Cord', 'Greta'],
+    photo: { fabric: 'Baloo', color: '2074' },
+    category: 'lozka',
+  },
+  'lozko-tapicerowane-ribe-140x200': {
+    dimensions: { width: 154, depth: 220, height: 110, sleepWidth: 140, sleepLength: 200 },
+    fabrics: ['Rugia', 'Magic Velvet', 'Hygge', 'Greta', 'Cord', 'Baloo'],
+    photo: { fabric: 'Rugia', color: '218.16' },
+    category: 'lozka',
+  },
+  'lozko-tapicerowane-odense-180x200': {
+    dimensions: { width: 196, depth: 221, height: 128, sleepWidth: 180, sleepLength: 200 },
+    fabrics: ['Magic Velvet', 'Hygge', 'Rugia', 'Cord', 'Baloo', 'Greta'],
+    photo: { fabric: 'Magic Velvet', color: '2263' },
+    category: 'lozka',
   },
 }
 
 export const CORNER_CATEGORY = {
   title: 'Narożniki',
   slug: 'narozniki',
-  description:
-    'Narożniki rozkładane z szezlongiem i pojemnikami na pościel. Stronę szezlonga, wymiar i tkaninę wybierasz przy zamówieniu.',
+  description: 'Narożniki rozkładane z szezlongiem i pojemnikami na pościel. Stronę szezlonga i tkaninę wybierasz przy zamówieniu.',
+}
+
+export const BED_CATEGORY = {
+  title: 'Łóżka tapicerowane',
+  slug: 'lozka',
+  description: 'Łóżka z miękkim zagłówkiem pod standardowe materace 140, 160 i 180 × 200 cm. Tkaninę wybierasz z próbnika.',
 }
 
 /** Nowe sekcje strony głównej i odświeżone teksty — wgrywane, dopóki teksty są oznaczone „do sprawdzenia”. */
@@ -671,4 +666,179 @@ export const HOMEPAGE_V4 = {
     title: 'Pomożemy wybrać *sofę*',
     text: 'Podpowiemy wymiar i tkaninę, sprawdzimy termin dostawy. Zadzwoń albo napisz — chętnie pomożemy.',
   },
+}
+
+/* ---------- Standardowe wymiary i łóżka (dane przykładowe — do sprawdzenia w panelu) ---------- */
+
+/** Numer ostatniej jednorazowej aktualizacji danych startowych (Ustawienia → pole ukryte `seedVersion`). */
+export const SEED_VERSION = 5
+
+/** Wspólne dane techniczne łóżek; zdjęcia to wizualizacje, więc mówimy o tym wprost. */
+const BED_SPECS = [
+  { label: 'Stelaż pod materac', value: 'w zestawie' },
+  { label: 'Materac', value: 'nie wchodzi w skład zestawu' },
+  { label: 'Zdjęcia', value: 'wizualizacje modelu' },
+]
+
+const bedImages = (file: string, name: string, color: string): SeedImage[] => [
+  { file: `${file}-01`, alt: `Łóżko ${name} w kolorze ${color}, widok pod kątem z prawej strony` },
+  { file: `${file}-02`, alt: `Łóżko ${name} w kolorze ${color}, widok z przodu` },
+  { file: `${file}-03`, alt: `Łóżko ${name} w kolorze ${color}, widok pod kątem z lewej strony` },
+  { file: `${file}-04`, alt: `Zbliżenie zagłówka łóżka ${name}` },
+]
+
+export const BEDS: SeedProduct[] = [
+  {
+    title: 'Łóżko tapicerowane Molde 160×200',
+    slug: 'lozko-tapicerowane-molde-160x200',
+    shortDescription: 'Zagłówek z pionowymi przeszyciami i proste, smukłe boki. Do materaca 160 × 200 cm.',
+    price: 2290,
+    leadTime: 'Realizacja zamówienia: 3–5 tygodni',
+    sortOrder: 50,
+    variant: { name: 'Butelkowa zieleń', swatchColor: '#0A4A3C', images: bedImages('molde', 'Molde', 'butelkowej zieleni') },
+    functionViews: [],
+    features: [
+      { title: 'Pionowe przeszycia', text: 'Równe, wypukłe pasy dodają wnętrzu wysokości i są miękkie pod plecami.' },
+      { title: 'Smukłe boki', text: 'Rama jest tylko o kilka centymetrów szersza od materaca, więc łóżko zmieści się w mniejszej sypialni.' },
+      { title: 'Standardowy materac', text: 'Pasuje do każdego materaca 160 × 200 cm.' },
+    ],
+    description: `Molde ma prostą ramę i zagłówek przeszyty w pionowe pasy. Wygląda elegancko w welurze, ale dobrze wypada też w spokojnych, jasnych tkaninach.
+
+Wysoki, miękki zagłówek to wygodne oparcie, gdy czytasz albo pijesz kawę w łóżku.`,
+    specs: [{ label: 'Pojemnik na pościel', value: 'nie' }, { label: 'Nóżki', value: 'niskie, czarne' }, ...BED_SPECS],
+    care: CARE,
+  },
+  {
+    title: 'Łóżko tapicerowane Kiruna 160×200',
+    slug: 'lozko-tapicerowane-kiruna-160x200',
+    shortDescription: 'Zaokrąglony zagłówek i miękka, obła rama w kremowym bouclé. Do materaca 160 × 200 cm.',
+    price: 2590,
+    leadTime: 'Realizacja zamówienia: 3–5 tygodni',
+    sortOrder: 60,
+    variant: { name: 'Kremowy', swatchColor: '#E6D9C6', images: bedImages('kiruna', 'Kiruna', 'kremowym') },
+    functionViews: [],
+    features: [
+      { title: 'Obłe kształty', text: 'Zaokrąglone narożniki i grubo wyściełana rama — bez ostrych krawędzi.' },
+      { title: 'Tkanina bouclé', text: 'Pętelkowa faktura jest ciepła w dotyku i ociepla całą sypialnię.' },
+      { title: 'Drewniane nóżki', text: 'Lekko unoszą ramę, dzięki czemu łatwiej odkurzyć pod łóżkiem.' },
+    ],
+    description: `Kiruna to łóżko o łagodnych liniach: szeroki, zaokrąglony zagłówek i gruba, miękka rama. W kremowym bouclé pasuje do jasnych, spokojnych sypialni.
+
+Grubo wyściełane boki są przyjemne w dotyku i nie mają ostrych krawędzi, o które można się uderzyć w nocy.`,
+    specs: [{ label: 'Pojemnik na pościel', value: 'nie' }, { label: 'Nóżki', value: 'drewniane, okrągłe' }, ...BED_SPECS],
+    care: CARE,
+  },
+  {
+    title: 'Łóżko tapicerowane Ribe 140×200 z pojemnikiem',
+    slug: 'lozko-tapicerowane-ribe-140x200',
+    shortDescription: 'Zagłówek z dużych, miękkich kwadratów i pojemnik na pościel pod materacem. Do materaca 140 × 200 cm.',
+    price: 2190,
+    leadTime: 'Realizacja zamówienia: 3–5 tygodni',
+    sortOrder: 70,
+    variant: {
+      name: 'Beżowoszary',
+      swatchColor: '#B9AFA3',
+      images: [...bedImages('ribe', 'Ribe', 'beżowoszarym'), { file: 'ribe-05', alt: 'Łóżko Ribe z podniesionym stelażem i otwartym pojemnikiem na pościel' }],
+    },
+    functionViews: [
+      { label: 'Łóżko', caption: 'Zwarta bryła, która zmieści się także w mniejszej sypialni.', file: 'ribe-01' },
+      { label: 'Pojemnik', caption: 'Stelaż z materacem podnosi się na siłownikach, a pod spodem jest miejsce na pościel i koce.', file: 'ribe-05' },
+    ],
+    features: [
+      { title: 'Pojemnik na pościel', text: 'Całe miejsce pod materacem to schowek na kołdry, koce i poduszki.' },
+      { title: 'Łatwe otwieranie', text: 'Siłowniki pomagają unieść stelaż razem z materacem i utrzymują go w górze.' },
+      { title: 'Do mniejszych sypialni', text: 'Łóżko ma 154 cm szerokości i zastępuje dodatkową komodę.' },
+    ],
+    description: `Ribe łączy łóżko ze schowkiem. Pod materacem 140 × 200 cm jest duży pojemnik na pościel, do którego sięgasz, unosząc stelaż na siłownikach.
+
+Zagłówek z dużych, miękko wypełnionych kwadratów to wygodne oparcie, gdy czytasz albo oglądasz film.`,
+    specs: [{ label: 'Pojemnik na pościel', value: 'tak, na całej powierzchni łóżka' }, { label: 'Otwieranie', value: 'od strony nóg, na siłownikach' }, ...BED_SPECS],
+    care: CARE,
+  },
+  {
+    title: 'Łóżko tapicerowane Odense 180×200',
+    slug: 'lozko-tapicerowane-odense-180x200',
+    shortDescription: 'Wysoki, pikowany guzikami zagłówek z bocznymi skrzydłami. Do materaca 180 × 200 cm.',
+    price: 2890,
+    leadTime: 'Realizacja zamówienia: 3–5 tygodni',
+    sortOrder: 80,
+    variant: { name: 'Zgaszony róż', swatchColor: '#A9756A', images: bedImages('odense', 'Odense', 'zgaszonego różu') },
+    functionViews: [],
+    features: [
+      { title: 'Zagłówek ze skrzydłami', text: 'Boczne „uszy” osłaniają poduszki i sprawiają, że łóżko jest bardziej przytulne.' },
+      { title: 'Pikowanie guzikami', text: 'Guziki układają tkaninę w miękkie fałdy na całej wysokości zagłówka.' },
+      { title: 'Dużo miejsca', text: 'Materac 180 × 200 cm to wygoda dla dwojga.' },
+    ],
+    description: `Odense to największe łóżko w naszej ofercie. Wysoki zagłówek z guzikami i bocznymi skrzydłami jest ozdobą sypialni i wygodnym oparciem.
+
+Krawędzie ramy podkreśla cienka wypustka z tej samej tkaniny.`,
+    specs: [{ label: 'Pojemnik na pościel', value: 'nie' }, { label: 'Nóżki', value: 'niskie, czarne' }, ...BED_SPECS],
+    care: CARE,
+  },
+]
+
+export const SETTINGS_V5 = {
+  announcement: 'Darmowa dostawa · Płatność przy odbiorze · Bezpłatne próbki tkanin',
+  headerNav: [
+    { label: 'Sofy', url: '/sklep/sofy' },
+    { label: 'Narożniki', url: '/sklep/narozniki' },
+    { label: 'Łóżka', url: '/sklep/lozka' },
+    { label: 'Promocje', url: '/sklep?filtr=promocje' },
+    { label: 'Tkaniny', url: '/tkaniny' },
+    { label: 'O nas', url: '/o-nas' },
+    { label: 'Kontakt', url: '/kontakt' },
+  ],
+  seo: {
+    title: 'VELURO — sofy, narożniki i łóżka tapicerowane',
+    description:
+      'Sofy i narożniki z funkcją spania oraz łóżka tapicerowane w dobrych cenach. Wybierz tkaninę z próbnika, zamów bezpłatne próbki. Darmowa dostawa w całej Polsce.',
+  },
+}
+
+export const HOMEPAGE_V5 = {
+  hero: {
+    eyebrow: 'Sofy, narożniki i łóżka tapicerowane',
+    title: 'Wygodne meble w *dobrej* cenie',
+    text: 'Wybierz model i tkaninę — cenę widzisz od razu. Dostawa jest darmowa, a za zamówienie możesz zapłacić przy odbiorze.',
+    primaryLabel: 'Zobacz promocje',
+    primaryUrl: '/sklep?filtr=promocje',
+    secondaryLabel: 'Zobacz łóżka',
+    secondaryUrl: '/sklep/lozka',
+  },
+  usps: [
+    { title: 'Darmowa dostawa', text: 'Na każde zamówienie, w całej Polsce' },
+    { title: 'Płatność przy odbiorze', text: 'Albo szybki przelew — jak wolisz' },
+    { title: 'Bezpłatne próbki tkanin', text: 'Zobacz kolor na żywo, zanim zamówisz' },
+    { title: '14 dni na zwrot', text: 'Dla mebli w kolorach ze zdjęć' },
+  ],
+  collection: {
+    eyebrow: 'Polecane',
+    title: 'Polecane *modele*',
+    text: 'Standardowe wymiary i duży wybór kolorów. Cenę w wybranej tkaninie widzisz od razu.',
+  },
+  steps: {
+    eyebrow: 'Jak to działa',
+    title: 'Twój mebel w *trzech* krokach',
+    text: 'Wszystko wybierasz na stronie, a cenę widzisz od razu — bez wizyty w salonie i bez czekania na wycenę.',
+    items: [
+      { title: 'Wybierz model', text: 'Każdy ma jeden, standardowy wymiar. Rysunek pomoże sprawdzić, czy mebel zmieści się w Twoim wnętrzu.' },
+      {
+        title: 'Dobierz tkaninę i kolor',
+        text: 'Weź kolor ze zdjęć albo wybierz inny z próbnika Toptextil. Bezpłatne próbki pokażą, jak wygląda u Ciebie.',
+      },
+      { title: 'Szyjemy i dostarczamy', text: 'Mebel powstaje po złożeniu zamówienia. Termin dostawy potwierdzimy telefonicznie.' },
+    ],
+  },
+  contact: {
+    title: 'Pomożemy wybrać *mebel*',
+    text: 'Podpowiemy tkaninę, sprawdzimy wymiary i termin dostawy. Zadzwoń albo napisz — chętnie pomożemy.',
+  },
+}
+
+/** Skróty (sha256) treści stron wgranych przez poprzednie wersje — taką stronę wolno podmienić, bo nikt jej nie zmieniał. */
+export const SHIPPED_PAGES: Record<string, string[]> = {
+  regulamin: ['f7099cf273a3b0549220e23159cd039886e9533e742b45f0fd04dc38c84e95ef'],
+  'zwroty-i-reklamacje': ['327a1d725d1272411fc871328d6bc804bac46d4773a90a0fb397dca3d7c3a5fb'],
+  'dostawa-i-platnosci': ['32f7fa3477fffcfe36acc82640031b89aa4b6d9e78ed4fd2b3b75050d05cc7cf'],
+  'polityka-prywatnosci': ['05da86836798e3fa38db709ea6d7187417d4bb7cb0da956c0be5ea3088e0a9d1'],
 }

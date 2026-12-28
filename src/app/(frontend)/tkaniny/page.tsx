@@ -13,7 +13,7 @@ const TITLE = 'Tkaniny i kolory'
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: 'Próbnik tkanin',
-    description: 'Tkaniny, w których szyjemy nasze sofy i narożniki: welur, szenil, bouclé i inne. Zamów bezpłatne próbki i zobacz kolor w swoim wnętrzu.',
+    description: 'Tkaniny, w których szyjemy nasze meble: welur, szenil, bouclé i inne. Zamów bezpłatne próbki i zobacz kolor w swoim wnętrzu.',
     path: '/tkaniny',
   })
 }

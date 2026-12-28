@@ -5,7 +5,7 @@ import { amountField } from '@/fields/amount'
 import { polishSlugField } from '@/fields/slug'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
 import { AVAILABILITY, SIDES } from '@/lib/constants'
-import { effectivePrice, isValidAmount } from '@/lib/money'
+import { effectivePrice } from '@/lib/money'
 import { appendPriceHistory, type PriceHistoryEntry } from '@/lib/priceHistory'
 
 /**
@@ -348,88 +348,8 @@ export const Products: CollectionConfig = {
         {
           label: 'Konfiguracja',
           description:
-            'Co klient dopasowuje sam: wymiar, tkaninę z kolorem, nóżki i stronę szezlonga. Cena w sklepie przelicza się na bieżąco, a ostateczną kwotę zawsze liczy serwer.',
+            'Co klient wybiera sam: tkaninę z kolorem i — przy narożniku — stronę szezlonga. Wymiar jest stały (zakładka „Opis i wymiary”). Chcesz sprzedawać ten sam model w innym wymiarze? Powiel produkt.',
           fields: [
-            {
-              name: 'sizes',
-              type: 'array',
-              label: 'Wymiary do wyboru',
-              labels: { singular: 'Wymiar', plural: 'Wymiary' },
-              maxRows: 6,
-              admin: {
-                description:
-                  'Każdy wymiar ma własne wymiary i dopłatę do ceny podstawowej (ujemna = taniej). Na start zaznaczony jest wymiar z dopłatą 0. Bez wymiarów sklep pokaże dane z zakładki „Opis i wymiary”.',
-                initCollapsed: true,
-                components: { RowLabel: '@/components/admin/RowLabels#SizeRowLabel' },
-              },
-              fields: [
-                {
-                  type: 'row',
-                  fields: [
-                    {
-                      name: 'label',
-                      type: 'text',
-                      label: 'Nazwa wymiaru',
-                      required: true,
-                      maxLength: 40,
-                      admin: { placeholder: 'np. 3-osobowa', width: '60%' },
-                    },
-                    {
-                      name: 'priceDelta',
-                      type: 'number',
-                      label: 'Dopłata (zł)',
-                      required: true,
-                      defaultValue: 0,
-                      admin: { width: '40%', step: 10, description: 'Np. 400 albo −300.' },
-                      validate: (value: unknown, { data }: { data: unknown }) => {
-                        if (typeof value !== 'number' || !Number.isFinite(value) || !isValidAmount(Math.abs(value))) {
-                          return 'Podaj kwotę w złotych, np. 400 albo −300.'
-                        }
-                        const price = (data as { price?: unknown })?.price
-                        if (typeof price === 'number' && price + value <= 0) {
-                          return 'Po odjęciu tej kwoty cena byłaby ujemna albo zerowa.'
-                        }
-                        return true
-                      },
-                    },
-                  ],
-                },
-                {
-                  type: 'row',
-                  fields: [
-                    { name: 'width', type: 'number', label: 'Szerokość (cm)', required: true, min: 1, admin: { width: '33%' } },
-                    { name: 'depth', type: 'number', label: 'Głębokość (cm)', required: true, min: 1, admin: { width: '33%' } },
-                    { name: 'height', type: 'number', label: 'Wysokość (cm)', min: 1, admin: { width: '33%' } },
-                  ],
-                },
-                {
-                  type: 'row',
-                  fields: [
-                    { name: 'sleepWidth', type: 'number', label: 'Spanie — szerokość (cm)', min: 1, admin: { width: '50%' } },
-                    { name: 'sleepLength', type: 'number', label: 'Spanie — długość (cm)', min: 1, admin: { width: '50%' } },
-                  ],
-                },
-                {
-                  type: 'row',
-                  fields: [
-                    {
-                      name: 'bodyDepth',
-                      type: 'number',
-                      label: 'Narożnik: głębokość siedziska (cm)',
-                      min: 1,
-                      admin: { width: '50%', description: 'Tylko narożniki — głębokość części bez szezlonga.' },
-                    },
-                    {
-                      name: 'chaiseWidth',
-                      type: 'number',
-                      label: 'Narożnik: szerokość szezlonga (cm)',
-                      min: 1,
-                      admin: { width: '50%' },
-                    },
-                  ],
-                },
-              ],
-            },
             {
               name: 'fabrics',
               type: 'relationship',
@@ -438,7 +358,7 @@ export const Products: CollectionConfig = {
               label: 'Tkaniny do wyboru',
               admin: {
                 description:
-                  'Tkaniny z próbnika (Sklep → Tkaniny), w których szyjesz ten model. Zostaw puste, a klient wybierze tylko spośród kolorów z zakładki „Zdjęcia i kolory”.',
+                  'Tkaniny z próbnika (Sklep → Tkaniny), w których szyjesz ten model. Kolor ze zdjęć (zakładka „Zdjęcia i kolory”) to wersja standardowa z 14-dniowym zwrotem; każdy inny szyjesz na zamówienie, bez prawa do zwrotu — sklep sam o tym informuje. Zostaw puste, a klient wybierze tylko spośród kolorów ze zdjęć.',
               },
             },
             {
@@ -448,7 +368,7 @@ export const Products: CollectionConfig = {
               labels: { singular: 'Rodzaj nóżek', plural: 'Rodzaje nóżek' },
               maxRows: 6,
               admin: {
-                description: 'Pierwsza pozycja jest wybrana na start — najlepiej ta ze zdjęć. Bez pozycji wybór nóżek się nie pojawia.',
+                description: 'Opcjonalnie. Najprościej zostawić puste: mebel ma wtedy nóżki ze zdjęć. Pierwsza pozycja jest wybrana na start.',
                 initCollapsed: true,
                 components: { RowLabel: '@/components/admin/RowLabels#OptionRowLabel' },
               },
@@ -553,6 +473,19 @@ export const Products: CollectionConfig = {
                   fields: [
                     { name: 'sleepWidth', type: 'number', label: 'Powierzchnia spania — szerokość', min: 0, admin: { width: '50%' } },
                     { name: 'sleepLength', type: 'number', label: 'Powierzchnia spania — długość', min: 0, admin: { width: '50%' } },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'bodyDepth',
+                      type: 'number',
+                      label: 'Narożnik: głębokość bez szezlonga',
+                      min: 0,
+                      admin: { width: '50%', description: 'Tylko narożniki — do rysunku z wymiarami.' },
+                    },
+                    { name: 'chaiseWidth', type: 'number', label: 'Narożnik: szerokość szezlonga', min: 0, admin: { width: '50%' } },
                   ],
                 },
               ],

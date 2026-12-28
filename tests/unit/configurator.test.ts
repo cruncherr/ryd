@@ -7,6 +7,7 @@ import {
   configSummary,
   configuredPrice,
   fabricSurcharge,
+  isCustomMade,
   lowestConfiguredPrice,
   matchingVariantIndex,
   priceVaries,
@@ -16,11 +17,6 @@ import {
 } from '@/lib/configurator'
 
 const options: ConfigOptions = {
-  sizes: [
-    { id: 's2', label: '2-osobowa', priceDelta: -500, width: 176, depth: 96, height: 88, sleepWidth: 125, sleepLength: 195, bodyDepth: null, chaiseWidth: null },
-    { id: 's3', label: '3-osobowa', priceDelta: 0, width: 214, depth: 96, height: 88, sleepWidth: 155, sleepLength: 195, bodyDepth: null, chaiseWidth: null },
-    { id: 'sxl', label: '3-osobowa XL', priceDelta: 450, width: 236, depth: 96, height: 88, sleepWidth: 175, sleepLength: 195, bodyDepth: null, chaiseWidth: null },
-  ],
   fabrics: [
     {
       id: 1,
@@ -67,7 +63,6 @@ const options: ConfigOptions = {
 describe('konfigurator: wybór klienta', () => {
   it('uzupełnia brakujące pola wartościami domyślnymi', () => {
     const resolved = resolveConfig(options, {})
-    expect(resolved?.size?.id).toBe('s3')
     expect(resolved?.fabric?.id).toBe(1)
     expect(resolved?.color?.id).toBe('granat')
     expect(resolved?.legs?.id).toBe('czarne')
@@ -75,7 +70,6 @@ describe('konfigurator: wybór klienta', () => {
   })
 
   it('odrzuca wybór czegoś, czego nie ma albo jest niedostępne', () => {
-    expect(resolveConfig(options, { size: 'nie-ma' })).toBeNull()
     expect(resolveConfig(options, { fabric: 99 })).toBeNull()
     expect(resolveConfig(options, { fabric: 1, color: 'roz' })).toBeNull()
     expect(resolveConfig(options, { fabric: 1, color: 'mleczny' })).toBeNull()
@@ -83,20 +77,19 @@ describe('konfigurator: wybór klienta', () => {
   })
 
   it('ma stały zapis — ta sama konfiguracja to ta sama pozycja koszyka', () => {
-    const a = toLineConfig(resolveConfig(options, { size: 'sxl', side: 'left' })!)
-    const b = toLineConfig(resolveConfig(options, { side: 'left', size: 'sxl', fabric: 1, color: 'granat', legs: 'czarne' })!)
+    const a = toLineConfig(resolveConfig(options, { side: 'left' })!)
+    const b = toLineConfig(resolveConfig(options, { side: 'left', fabric: 1, color: 'granat', legs: 'czarne' })!)
     expect(configKey(a)).toBe(configKey(b))
     expect(configKey(a)).not.toBe(configKey(toLineConfig(resolveConfig(options, {})!)))
   })
 })
 
 describe('konfigurator: cena', () => {
-  it('dolicza wymiar, procent za tkaninę od ceny wymiaru i nóżki', () => {
+  it('dolicza procent za tkaninę i nóżki', () => {
     const base = 3690
     expect(configuredPrice(base, resolveConfig(options, {}))).toBe(3690)
-    expect(configuredPrice(base, resolveConfig(options, { size: 's2' }))).toBe(3190)
-    // 12% od (3690 + 450) = 496,80 → 500 zł (pełne 10 zł); + 190 zł za nóżki
-    expect(configuredPrice(base, resolveConfig(options, { size: 'sxl', fabric: 2, legs: 'dab' }))).toBe(3690 + 450 + 500 + 190)
+    // 12% od 3690 = 442,80 → 440 zł (pełne 10 zł); + 190 zł za nóżki
+    expect(configuredPrice(base, resolveConfig(options, { fabric: 2, legs: 'dab' }))).toBe(3690 + 440 + 190)
   })
 
   it('zaokrągla dopłatę za tkaninę do pełnych złotych', () => {
@@ -105,21 +98,21 @@ describe('konfigurator: cena', () => {
   })
 
   it('podaje najniższą możliwą cenę do napisu „od”', () => {
-    expect(lowestConfiguredPrice(3690, options)).toBe(3190)
+    expect(lowestConfiguredPrice(3690, options)).toBe(3690)
+    expect(lowestConfiguredPrice(3690, { ...options, fabrics: [options.fabrics[1]!] })).toBe(4130)
     expect(priceVaries(options)).toBe(true)
-    expect(priceVaries({ ...options, sizes: [options.sizes[1]!], fabrics: [options.fabrics[0]!], legs: [options.legs[0]!] })).toBe(false)
+    expect(priceVaries({ ...options, fabrics: [options.fabrics[0]!], legs: [options.legs[0]!] })).toBe(false)
   })
 
   it('opisuje konfigurację słowami do koszyka i zamówienia', () => {
-    const resolved = resolveConfig(options, { size: 'sxl', fabric: 2, legs: 'dab', side: 'left' })
+    const resolved = resolveConfig(options, { fabric: 2, legs: 'dab', side: 'left' })
     expect(configSummary(resolved)).toEqual([
-      { label: 'Wymiar', value: '3-osobowa XL, 236 × 96 cm' },
       { label: 'Tkanina', value: 'Bouclé (bouclé)' },
       { label: 'Kolor', value: 'Mleczny' },
       { label: 'Nóżki', value: 'Dąb naturalny' },
       { label: 'Szezlong', value: 'po lewej stronie' },
     ])
-    expect(configLine(resolved)).toBe('3-osobowa XL (236 × 96 cm) · Bouclé, Mleczny · nóżki: dąb naturalny · szezlong po lewej')
+    expect(configLine(resolved)).toBe('Bouclé, Mleczny · nóżki: dąb naturalny · szezlong po lewej')
   })
 })
 
@@ -134,11 +127,20 @@ describe('konfigurator: zdjęcia i koszyk', () => {
     expect(matchingVariantIndex(variants, null, 'Granat')).toBe(-1)
   })
 
+  it('kolor ze zdjęć to wersja standardowa, każdy inny — szycie na zamówienie', () => {
+    const variants = [{ fabricLinkId: 1, name: 'Granat' }]
+    expect(isCustomMade(resolveConfig(options, { fabric: 1, color: 'granat', side: 'left' }), variants)).toBe(false)
+    expect(isCustomMade(resolveConfig(options, { fabric: 2, color: 'mleczny' }), variants)).toBe(true)
+    // Produkt bez próbnika ma tylko kolory ze zdjęć.
+    expect(isCustomMade(resolveConfig({ ...options, fabrics: [] }, {}), variants)).toBe(false)
+  })
+
   it('przyjmuje konfigurację w koszyku i rozróżnia pozycje z innym wyborem', () => {
     const lines = parseCartInput([
-      { productId: 2, variantId: 'v', quantity: 1, config: { size: 's3', fabric: 1, color: 'granat' } },
+      { productId: 2, variantId: 'v', quantity: 1, config: { fabric: 1, color: 'granat' } },
+      // Pole ze starego koszyka (sprzed stałych wymiarów) jest pomijane.
       { productId: 2, variantId: 'v', quantity: 2, config: { size: 's3', fabric: 1, color: 'granat' } },
-      { productId: 2, variantId: 'v', quantity: 1, config: { size: 'sxl', fabric: 1, color: 'granat' } },
+      { productId: 2, variantId: 'v', quantity: 1, config: { fabric: 2, color: 'mleczny' } },
     ])
     expect(lines).toHaveLength(2)
     expect(lines[0]?.quantity).toBe(3)

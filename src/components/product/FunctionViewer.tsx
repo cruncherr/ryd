@@ -109,7 +109,7 @@ export function FunctionViewer({ views, sizes, className }: Props) {
       <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8">
         <Tabs.List
           aria-label="Ustawienia mebla"
-          className="relative isolate flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-stage p-1 [scrollbar-width:none]"
+          className="relative isolate flex w-fit max-w-full gap-1 md:shrink-0 overflow-x-auto rounded-full bg-stage p-1 [scrollbar-width:none]"
         >
           {views.map((view) => (
             <Tabs.Tab

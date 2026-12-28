@@ -9,7 +9,7 @@ type Props = {
   /** `card` — zwięźle na liście produktów; `full` — na stronie produktu, z informacją o najniższej cenie. */
   mode?: 'card' | 'full'
   note?: string | null
-  /** Np. „od” — gdy cena zależy od wybranego wymiaru lub tkaniny. */
+  /** Np. „od” — gdy cena zależy od wybranej tkaniny. */
   prefix?: string
   className?: string
 }

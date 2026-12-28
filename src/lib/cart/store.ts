@@ -17,7 +17,7 @@ export type CartLine = {
   productId: number
   /** Identyfikator koloru (wiersza wariantu) produktu. */
   variantId: string
-  /** Wybór z konfiguratora: wymiar, tkanina, kolor, nóżki, strona. */
+  /** Wybór z konfiguratora: tkanina, kolor, nóżki, strona. */
   config?: LineConfig
   quantity: number
   title: string
@@ -25,6 +25,8 @@ export type CartLine = {
   slug: string
   unitPrice: number
   imageUrl: string | null
+  /** Szyty na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
+  customMade?: boolean
   /** Ustawiane po sprawdzeniu na serwerze: produkt wycofany lub kolor niedostępny. */
   unavailable?: boolean
 }

@@ -12,7 +12,6 @@ const id = z.string().min(1).max(64)
 
 const configSchema = z
   .object({
-    size: id.optional(),
     fabric: z.number().int().positive().optional(),
     color: id.optional(),
     legs: id.optional(),

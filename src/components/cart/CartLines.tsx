@@ -7,7 +7,7 @@ import { useState } from 'react'
 
 import { useCart, type CartLine } from '@/lib/cart/store'
 import { cn } from '@/lib/cn'
-import { CART_LIMITS } from '@/lib/constants'
+import { CART_LIMITS, CUSTOM_MADE_NOTE } from '@/lib/constants'
 import { formatPLN } from '@/lib/money'
 
 type Props = {
@@ -59,6 +59,7 @@ function Line({ line, onNavigate }: { line: CartLine; onNavigate?: () => void })
                   {line.title}
                 </Link>
                 {line.variantName && <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{line.variantName}</p>}
+                {line.customMade && !line.unavailable && <p className="mt-0.5 text-sm text-ink-soft">{CUSTOM_MADE_NOTE}</p>}
               </div>
               <p className="tabular shrink-0 font-medium">
                 {line.unavailable ? '—' : formatPLN(line.unitPrice * line.quantity)}

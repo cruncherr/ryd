@@ -8,7 +8,7 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 
 /**
  * Próbnik tkanin: jedna biblioteka dla całego sklepu. Produkt wskazuje, które tkaniny można
- * do niego zamówić, a dopłata za tkaninę liczy się sama od ceny wybranego wymiaru.
+ * do niego zamówić, a dopłata za tkaninę liczy się sama od ceny mebla.
  */
 export const Fabrics: CollectionConfig = {
   slug: 'fabrics',

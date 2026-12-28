@@ -216,34 +216,11 @@ export interface Product {
       }[]
     | null;
   /**
-   * Każdy wymiar ma własne wymiary i dopłatę do ceny podstawowej (ujemna = taniej). Na start zaznaczony jest wymiar z dopłatą 0. Bez wymiarów sklep pokaże dane z zakładki „Opis i wymiary”.
-   */
-  sizes?:
-    | {
-        label: string;
-        /**
-         * Np. 400 albo −300.
-         */
-        priceDelta: number;
-        width: number;
-        depth: number;
-        height?: number | null;
-        sleepWidth?: number | null;
-        sleepLength?: number | null;
-        /**
-         * Tylko narożniki — głębokość części bez szezlonga.
-         */
-        bodyDepth?: number | null;
-        chaiseWidth?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Tkaniny z próbnika (Sklep → Tkaniny), w których szyjesz ten model. Zostaw puste, a klient wybierze tylko spośród kolorów z zakładki „Zdjęcia i kolory”.
+   * Tkaniny z próbnika (Sklep → Tkaniny), w których szyjesz ten model. Kolor ze zdjęć (zakładka „Zdjęcia i kolory”) to wersja standardowa z 14-dniowym zwrotem; każdy inny szyjesz na zamówienie, bez prawa do zwrotu — sklep sam o tym informuje. Zostaw puste, a klient wybierze tylko spośród kolorów ze zdjęć.
    */
   fabrics?: (number | Fabric)[] | null;
   /**
-   * Pierwsza pozycja jest wybrana na start — najlepiej ta ze zdjęć. Bez pozycji wybór nóżek się nie pojawia.
+   * Opcjonalnie. Najprościej zostawić puste: mebel ma wtedy nóżki ze zdjęć. Pierwsza pozycja jest wybrana na start.
    */
   legs?:
     | {
@@ -294,6 +271,11 @@ export interface Product {
     seatDepth?: number | null;
     sleepWidth?: number | null;
     sleepLength?: number | null;
+    /**
+     * Tylko narożniki — do rysunku z wymiarami.
+     */
+    bodyDepth?: number | null;
+    chaiseWidth?: number | null;
   };
   /**
    * Dowolne pary „nazwa — wartość”, np. Wypełnienie siedziska — pianka wysokoelastyczna; Stelaż — drewno i płyta; Funkcja spania — tak.
@@ -549,8 +531,9 @@ export interface Order {
     unitPrice: number;
     quantity: number;
     lineTotal: number;
+    customMade?: boolean | null;
     /**
-     * Wymiar, tkanina, kolor, nóżki i strona — dokładnie tak, jak klient je wybrał.
+     * Tkanina, kolor i strona szezlonga — dokładnie tak, jak klient je wybrał.
      */
     configuration?:
       | {
@@ -606,6 +589,10 @@ export interface Order {
   isTest?: boolean | null;
   shippingMethod?: (number | null) | ShippingMethod;
   termsAcceptedAt?: string | null;
+  /**
+   * Klient potwierdził przed zakupem, że nie może odstąpić od umowy na te meble.
+   */
+  customMadeAcceptedAt?: string | null;
   customerName?: string | null;
   accessToken?: string | null;
   stripeSessionId?: string | null;
@@ -959,20 +946,6 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         id?: T;
       };
-  sizes?:
-    | T
-    | {
-        label?: T;
-        priceDelta?: T;
-        width?: T;
-        depth?: T;
-        height?: T;
-        sleepWidth?: T;
-        sleepLength?: T;
-        bodyDepth?: T;
-        chaiseWidth?: T;
-        id?: T;
-      };
   fabrics?: T;
   legs?:
     | T
@@ -1002,6 +975,8 @@ export interface ProductsSelect<T extends boolean = true> {
         seatDepth?: T;
         sleepWidth?: T;
         sleepLength?: T;
+        bodyDepth?: T;
+        chaiseWidth?: T;
       };
   specs?:
     | T
@@ -1117,6 +1092,7 @@ export interface OrdersSelect<T extends boolean = true> {
         unitPrice?: T;
         quantity?: T;
         lineTotal?: T;
+        customMade?: T;
         configuration?:
           | T
           | {
@@ -1160,6 +1136,7 @@ export interface OrdersSelect<T extends boolean = true> {
   isTest?: T;
   shippingMethod?: T;
   termsAcceptedAt?: T;
+  customMadeAcceptedAt?: T;
   customerName?: T;
   accessToken?: T;
   stripeSessionId?: T;
@@ -1665,6 +1642,7 @@ export interface Setting {
     metaPixelId?: string | null;
   };
   seededAt?: string | null;
+  seedVersion?: number | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1880,6 +1858,7 @@ export interface SettingsSelect<T extends boolean = true> {
         metaPixelId?: T;
       };
   seededAt?: T;
+  seedVersion?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

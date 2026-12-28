@@ -11,7 +11,8 @@ Ten plik ma dwie części: [dla właściciela sklepu](#dla-właściciela-sklepu)
 ### Co dostajesz
 
 - **Witryna**: strona główna, lista produktów, strona produktu z galerią, konfiguratorem i pokazem funkcji, próbnik tkanin z zamawianiem bezpłatnych próbek, koszyk, formularz zamówienia, strona potwierdzenia (działa też jako „stan zamówienia”), kontakt, strony informacyjne.
-- **Konfigurator**: klient wybiera wymiar (z rysunkiem i wymiarami), tkaninę i kolor, nóżki oraz stronę szezlonga; cena przelicza się na bieżąco, a pełna konfiguracja trafia do zamówienia, e-maili i panelu.
+- **Wybór tkaniny**: każdy model ma jeden, standardowy wymiar (z rysunkiem). Klient wybiera tkaninę i kolor, a przy narożniku także stronę szezlonga; cena przelicza się na bieżąco, a wybór trafia do zamówienia, e-maili i panelu.
+- **Zwroty**: mebel w kolorze ze zdjęć można zwrócić w 14 dni. Mebel w tkaninie wybranej z próbnika jest szyty na zamówienie i nie podlega zwrotowi — sklep mówi o tym na stronie produktu, w koszyku i w zamówieniu, a klient potwierdza to przed zakupem.
 - **Opinie z gwiazdkami**: tylko od osób, które kupiły produkt; publikujesz je w panelu po sprawdzeniu.
 - **Zamówienia**: przelew tradycyjny, płatność przy odbiorze, opcjonalnie płatność online (BLIK, szybki przelew, karta — przez Stripe). Ceny zawsze liczy serwer, nigdy przeglądarka klienta.
 - **E-maile**: potwierdzenie dla klienta (z regulaminem i zasadami zwrotów w załączniku), powiadomienie dla Ciebie, „płatność zaksięgowana”, „zamówienie wysłane”.
@@ -63,7 +64,7 @@ Pulpit panelu pokazuje, co zostało do zrobienia. Sklepu **nie da się uruchomi�
 
 1. **Dane sprzedawcy** — *Ustawienia sklepu → Firma*: pełna nazwa, adres, NIP. Trafiają do regulaminu, stopki i e-maili.
 2. **Kontakt dla klientów** — *Ustawienia sklepu → Sklep*: e-mail i telefon.
-3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. Zdjęcia pochodzą z Twoich materiałów; nazwy modeli (Bergen, Lund, Visby), ceny i opisy są wymyślone na potrzeby prezentacji.
+3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. Zdjęcia pochodzą z Twoich materiałów; nazwy modeli, ceny i opisy są wymyślone na potrzeby prezentacji. **Łóżka** (Molde, Kiruna, Ribe, Odense) to modele przykładowe, a ich zdjęcia są wizualizacjami — podmień je na zdjęcia mebli, które naprawdę sprzedajesz, albo usuń te produkty.
 4. **Metody dostawy** — *Sklep → Metody dostawy*: prawdziwe ceny i opis, potem odznacz „Dane przykładowe”.
 5. **Płatności** — *Ustawienia sklepu → Zamówienia i płatności*: numer rachunku do przelewów, ewentualna dopłata za pobranie.
 6. **Regulamin i strony informacyjne** — *Treści → Strony*: szkice mają miejsca oznaczone `[UZUPEŁNIJ: …]` (na stronie podświetlone na żółto). Uzupełnij je, a następnie odznacz „Treść przykładowa”. **Regulamin, politykę prywatności i zasady zwrotów pokaż prawnikowi** — szkice są punktem wyjścia, nie poradą prawną.
@@ -97,9 +98,11 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 **Konfigurator i tkaniny**
 
 - *Sklep → Tkaniny* to próbnik: tkanina, jej kolory, właściwości i **dopłata w procentach** ceny mebla (0 = w cenie). Dane startowe są przykładowe — wpisz tkaniny, które naprawdę oferujesz, i odznacz „Dane przykładowe”.
-- W produkcie, w zakładce *Konfiguracja*: wymiary (każdy z dopłatą, także ujemną), tkaniny do wyboru, nóżki z dopłatą i wybór strony szezlonga. Na start zaznaczony jest wymiar z dopłatą 0 i kolor ze zdjęć.
+- W produkcie, w zakładce *Konfiguracja*: tkaniny do wyboru i — przy narożniku — strona szezlonga. Nóżki są nieobowiązkowe: gdy lista jest pusta, klient nic nie wybiera. Na start zaznaczony jest kolor ze zdjęć.
+- Wymiar wpisujesz raz, w zakładce *Opis i wymiary*. Ten sam model w innym wymiarze to osobny produkt: otwórz go i wybierz *Powiel*, a potem zmień nazwę, wymiary i cenę.
+- **Zwroty liczą się same**: kolor, który ma zdjęcia w *Zdjęcia i kolory*, jest wersją standardową z 14-dniowym zwrotem. Każda inna tkanina to szycie na zamówienie, bez zwrotu. Tę zasadę potwierdź z prawnikiem: przepisy wyłączają zwrot rzeczy wykonanych na zamówienie, ale przy tkaninie wybieranej z gotowej listy bywa to sporne. Reklamacja przysługuje zawsze.
 - Masz zdjęcia mebla w innym kolorze? Dodaj je w *Zdjęcia i kolory* jako nowy kolor, wskaż tkaninę z próbnika i nazwij kolor tak samo jak w Tkaninach — sklep pokaże je po wybraniu tego koloru.
-- Ceny konfiguracji liczy serwer: wymiar + procent za tkaninę (od ceny wymiaru, zaokrąglony do pełnych 10 zł) + nóżki.
+- Cenę liczy serwer: cena mebla + procent za tkaninę (zaokrąglony do pełnych 10 zł) + ewentualna dopłata za nóżki.
 
 **Opinie klientów** (*Sprzedaż → Opinie klientów*)
 

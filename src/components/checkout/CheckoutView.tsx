@@ -21,7 +21,7 @@ import { Checkbox, FieldError, OptionCard, TextArea, TextField } from '@/compone
 import { trackBeginCheckout } from '@/lib/analytics'
 import { cartSubtotal, useCart, type CartLine } from '@/lib/cart/store'
 import { orderTotal, shippingCostFor, type PaymentOption } from '@/lib/cart/totals'
-import type { PaymentMethod } from '@/lib/constants'
+import { CUSTOM_MADE_NOTE, type PaymentMethod } from '@/lib/constants'
 import { useCartSync } from '@/lib/hooks'
 import { formatPLN } from '@/lib/money'
 import { placeOrder } from '@/lib/orders/actions'
@@ -34,6 +34,7 @@ import {
   validateCheckout,
   type CheckoutErrors,
   type CheckoutField,
+  CUSTOM_MADE_REQUIRED,
 } from '@/lib/validation'
 
 import { clearDraft, markOrderPlaced, readDraft, saveDraftFromForm, TEXT_FIELDS, type CheckoutDraft, type TextFieldName } from './draft'
@@ -81,6 +82,7 @@ function readForm(form: HTMLFormElement) {
     paymentMethod: text('paymentMethod'),
     wantsInvoice: data.get('wantsInvoice') === 'on',
     acceptTerms: data.get('acceptTerms') === 'on',
+    acceptCustomMade: data.get('acceptCustomMade') === 'on',
     honeypot: text('adres_www'),
   }
 }
@@ -128,6 +130,7 @@ function SummaryLines({ lines }: { lines: CartLine[] }) {
             <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">
               {[line.variantName, `${line.quantity} szt.`].filter(Boolean).join(' · ')}
             </p>
+            {line.customMade && !line.unavailable && <p className="mt-0.5 text-sm text-ink-soft">{CUSTOM_MADE_NOTE}</p>}
             {line.unavailable && <p className="mt-1 text-sm text-danger">Produkt niedostępny</p>}
           </div>
           <p className="tabular shrink-0 font-medium">{line.unavailable ? '—' : formatPLN(line.unitPrice * line.quantity)}</p>
@@ -165,6 +168,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
   const { shippingMethods, paymentOptions, links } = config
   const subtotal = cartSubtotal(lines)
   const hasUnavailable = lines.some((line) => line.unavailable)
+  const customMade = lines.filter((line) => line.customMade && !line.unavailable)
 
   // Domyślnie zaznaczona jest najtańsza dostawa; klient może ją zmienić jednym kliknięciem.
   const cheapestShipping = shippingMethods.reduce<CheckoutShippingMethod | null>(
@@ -215,9 +219,15 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
     }
   }, [])
 
+  /** Zgoda na brak zwrotu jest potrzebna tylko wtedy, gdy w koszyku jest mebel szyty na zamówienie. */
+  const findErrors = (values: Omit<ReturnType<typeof readForm>, 'honeypot'>): CheckoutErrors => ({
+    ...(customMade.length > 0 && !values.acceptCustomMade ? { acceptCustomMade: CUSTOM_MADE_REQUIRED } : {}),
+    ...validateCheckout(values).errors,
+  })
+
   /** Sprawdza jedno pole i aktualizuje tylko jego komunikat. */
   const revalidateField = (form: HTMLFormElement, name: CheckoutField) => {
-    const found = validateCheckout(readForm(form)).errors[name]
+    const found = findErrors(readForm(form))[name]
     setErrors((current) => {
       if (current[name] === found) return current
       const next = { ...current }
@@ -253,7 +263,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
 
     const form = event.currentTarget
     const { honeypot, ...values } = readForm(form)
-    const found = validateCheckout(values).errors
+    const found = findErrors(values)
     setErrors(found)
     setFormError(null)
 
@@ -572,6 +582,14 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
           {config.priceNote && <p className="mt-1 text-right text-sm text-ink-soft">{config.priceNote}</p>}
 
           <div className="mt-7 border-t border-line pt-6">
+            {customMade.length > 0 && (
+              <div className="mb-5">
+                <Checkbox error={errors.acceptCustomMade} name="acceptCustomMade" required>
+                  Wiem, że mebli w tkaninie wybranej z próbnika nie można zwrócić bez podania przyczyny, bo powstają na moje zamówienie. Dotyczy:{' '}
+                  <strong className="font-medium">{customMade.map((line) => line.title).join(', ')}</strong>.
+                </Checkbox>
+              </div>
+            )}
             <Checkbox error={errors.acceptTerms} name="acceptTerms" required>
               Akceptuję{' '}
               {links.terms ? (

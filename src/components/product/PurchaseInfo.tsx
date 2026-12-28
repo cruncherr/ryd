@@ -26,10 +26,12 @@ type Props = {
   shippingMethods: ShippingMethod[]
   /** Końcówka adresu produktu — formularz kontaktowy dopisze, którego mebla dotyczy pytanie. */
   productSlug?: string
+  /** Mebel można zamówić w tkaninie z próbnika — wtedy zwrot dotyczy tylko koloru ze zdjęć. */
+  customFabrics?: boolean
 }
 
 /** Krótkie odpowiedzi na pytania przed zakupem: dostawa, zwrot, płatność, kontakt. */
-export function PurchaseInfo({ settings, shippingMethods, productSlug }: Props) {
+export function PurchaseInfo({ settings, shippingMethods, productSlug, customFabrics = false }: Props) {
   const cheapest = shippingMethods.reduce<number | null>(
     (lowest, method) => (lowest === null || method.price < lowest ? method.price : lowest),
     null,
@@ -56,7 +58,7 @@ export function PurchaseInfo({ settings, shippingMethods, productSlug }: Props) 
             Zasady zwrotów i reklamacji
           </Link>
         }
-        title="14 dni na zwrot"
+        title={customFabrics ? '14 dni na zwrot mebla w kolorze ze zdjęć' : '14 dni na zwrot'}
       />
       {payments.length > 0 && (
         <Row icon={<CreditCard size={19} strokeWidth={1.5} />} title={`Płatność: ${payments.join(', ')}`} />

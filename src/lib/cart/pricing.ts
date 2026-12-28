@@ -5,8 +5,10 @@ import {
   configSummary,
   configuredPrice,
   hasConfigurator,
+  isCustomMade,
   lineKey,
   matchingVariantIndex,
+  photoVariants,
   resolveConfig,
   toLineConfig,
   type LineConfig,
@@ -41,6 +43,8 @@ export type PricedLine = {
   lineTotal: number
   imageUrl: string | null
   imageId: number | null
+  /** Szyty na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
+  customMade: boolean
   /** Produkt wycofany, niedostępny albo kolor wyłączony ze sprzedaży. */
   unavailable: boolean
 }
@@ -79,19 +83,14 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
         lineTotal: 0,
         imageUrl: null,
         imageId: null,
+        customMade: false,
         unavailable: true,
       }
     }
 
     // Zdjęcie w kolorze wybranym w konfiguratorze, jeśli sprzedawca je dodał; inaczej zdjęcie wariantu.
-    const matched = matchingVariantIndex(
-      variants.map((item) => ({
-        fabricLinkId: typeof item.fabricLink === 'object' ? (item.fabricLink?.id ?? null) : (item.fabricLink ?? null),
-        name: item.name,
-      })),
-      resolved.fabric?.id,
-      resolved.color?.name,
-    )
+    const photos = photoVariants(product)
+    const matched = matchingVariantIndex(photos, resolved.fabric?.id, resolved.color?.name)
     const photoVariant = matched >= 0 ? variants[matched] : variant
     const image = variantImages(photoVariant)[0] ?? variantImages(variant)[0] ?? null
 
@@ -115,6 +114,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       lineTotal: unavailable ? 0 : lineTotal(unitPrice, line.quantity),
       imageUrl: asMedia(image)?.sizes?.thumbnail?.url ?? image?.url ?? null,
       imageId: image?.id ?? null,
+      customMade: isCustomMade(resolved, photos),
       unavailable,
     }
   })
@@ -142,6 +142,7 @@ export function toCartLines(priced: PricedCart): CartLine[] {
     slug: line.slug,
     unitPrice: line.unitPrice,
     imageUrl: line.imageUrl,
+    customMade: line.customMade || undefined,
     unavailable: line.unavailable || undefined,
   }))
 }

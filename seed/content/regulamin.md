@@ -23,7 +23,7 @@
 
 1. Zamówienia można składać przez całą dobę za pośrednictwem formularza zamówienia w sklepie. Założenie konta nie jest wymagane.
 2. Aby złożyć zamówienie, Klient kolejno:
-   - wybiera Towar, a jeśli jest to możliwe — także jego wymiar, tkaninę, kolor i inne opcje, po czym dodaje go do koszyka;
+   - wybiera Towar, a jeśli jest to możliwe — także tkaninę, kolor i stronę szezlonga, po czym dodaje go do koszyka;
    - podaje dane potrzebne do realizacji zamówienia: imię i nazwisko, adres dostawy, adres e-mail i numer telefonu, a jeśli chce otrzymać fakturę na firmę — również dane firmy i NIP;
    - wybiera sposób dostawy i sposób płatności;
    - zapoznaje się z regulaminem i polityką prywatności oraz potwierdza to w formularzu;
@@ -61,7 +61,10 @@
 4. Bezpośredni koszt zwrotu Towaru ponosi Klient. Ze względu na rozmiary mebli Towar zwykle nie może zostać odesłany zwykłą pocztą; szacunkowy koszt jego odesłania firmą transportową wynosi od 200 do 400 zł, zależnie od wymiarów Towaru i miejsca odbioru.
 5. Sprzedawca zwraca wszystkie otrzymane płatności, w tym koszt najtańszego oferowanego sposobu dostawy, niezwłocznie, nie później niż 14 dni od dnia otrzymania oświadczenia o odstąpieniu. Zwrot następuje przy użyciu takiego samego sposobu płatności, jakiego użył Klient, chyba że Klient zgodzi się na inny sposób, który nie wiąże się dla niego z kosztami. Sprzedawca może wstrzymać się ze zwrotem do chwili otrzymania Towaru lub dowodu jego odesłania.
 6. Klient odpowiada za zmniejszenie wartości Towaru będące wynikiem korzystania z niego w sposób wykraczający poza konieczny do stwierdzenia charakteru, cech i funkcjonowania Towaru.
-7. Prawo odstąpienia nie przysługuje w przypadkach wskazanych w art. 38 ustawy o prawach konsumenta, w szczególności gdy przedmiotem Umowy jest rzecz nieprefabrykowana, wyprodukowana według specyfikacji Klienta lub służąca zaspokojeniu jego zindywidualizowanych potrzeb. Wybór wymiaru, tkaniny, koloru lub innych opcji spośród dostępnych w sklepie nie pozbawia Klienta prawa odstąpienia. Wyłączenie może dotyczyć tylko Towarów wykonanych na indywidualne zamówienie spoza oferty sklepu, o czym Sprzedawca informuje Klienta przed zawarciem Umowy.
+7. Prawo odstąpienia nie przysługuje w przypadkach wskazanych w art. 38 ustawy o prawach konsumenta, w szczególności gdy przedmiotem Umowy jest rzecz nieprefabrykowana, wyprodukowana według specyfikacji Klienta lub służąca zaspokojeniu jego zindywidualizowanych potrzeb. W sklepie dotyczy to Towaru zamówionego w tkaninie lub kolorze wybranych z próbnika, innych niż pokazane na zdjęciach Towaru. Sprzedawca zaczyna szyć taki Towar dopiero po złożeniu zamówienia, dla konkretnego Klienta.
+8. O braku prawa odstąpienia Sprzedawca informuje na stronie Towaru, w koszyku i w formularzu zamówienia. Klient potwierdza, że zna tę informację, zanim złoży zamówienie.
+9. Towar w kolorze pokazanym na zdjęciach jest wersją standardową i można od Umowy na jego zakup odstąpić na zasadach opisanych w ust. 1–6. Wybór strony szezlonga tego nie zmienia.
+10. Brak prawa odstąpienia nie ogranicza prawa do reklamacji opisanego w §7.
 
 ## §7. Reklamacje
 

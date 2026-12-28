@@ -12,7 +12,7 @@ import { formatPhone } from '@/lib/validation'
 
 const DEFAULT_TITLE = 'Kontakt'
 const DEFAULT_LEAD =
-  'Pomożemy dobrać sofę do wnętrza, podamy dokładne wymiary i opowiemy o tkaninach. Napisz albo zadzwoń — chętnie odpowiemy na każde pytanie.'
+  'Pomożemy dobrać mebel do wnętrza, podamy dokładne wymiary i opowiemy o tkaninach. Napisz albo zadzwoń — chętnie odpowiemy na każde pytanie.'
 
 /**
  * Tytuł, wstęp i dodatkową treść tej strony można zmienić w panelu: wystarczy utworzyć

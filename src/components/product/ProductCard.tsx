@@ -40,7 +40,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
   const basePrice = priceView(product)
   const options = configOptions(product)
   const varies = priceVaries(options)
-  // Gdy cena zależy od wymiaru lub tkaniny, karta pokazuje najniższą możliwą — „od … zł”.
+  // Gdy cena zależy od tkaniny, karta pokazuje najniższą możliwą — „od … zł”.
   const price = varies
     ? {
         current: lowestConfiguredPrice(basePrice.current, options),
@@ -111,7 +111,6 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
               </span>
               <span className="truncate">
                 {fabricColors.length} {plural(fabricColors.length, 'kolor', 'kolory', 'kolorów')}
-                {options.sizes.length > 1 ? ` · ${options.sizes.length} ${plural(options.sizes.length, 'wymiar', 'wymiary', 'wymiarów')}` : ''}
               </span>
             </div>
           ) : (

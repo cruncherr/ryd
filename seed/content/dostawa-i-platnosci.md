@@ -10,7 +10,7 @@ Dostarczamy meble na terenie całej Polski. Dostępne sposoby dostawy i ich ceny
 
 ## Przed dostawą
 
-Zmierz drzwi wejściowe, klatkę schodową i windę. Wymiary mebla znajdziesz na stronie produktu. Jeżeli nie masz pewności, czy sofa się zmieści — napisz lub zadzwoń, pomożemy to sprawdzić.
+Zmierz drzwi wejściowe, klatkę schodową i windę. Wymiary mebla znajdziesz na stronie produktu. Jeżeli nie masz pewności, czy mebel się zmieści — napisz lub zadzwoń, pomożemy to sprawdzić.
 
 ## Przy odbiorze
 
