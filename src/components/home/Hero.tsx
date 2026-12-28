@@ -38,19 +38,19 @@ export function Hero({ hero, swatches, colorCount, fabricCount, spotlight }: Pro
 
   return (
     <section className="shell pt-2 md:pt-3">
-      <div className="stage grid items-center gap-x-6 gap-y-6 px-6 pt-10 pb-6 md:min-h-[min(46rem,calc(100svh-10rem))] md:grid-cols-12 md:px-12 md:py-14 lg:px-16">
-        <div className="relative z-10 md:[grid-area:1/1/2/8] lg:[grid-area:1/1/2/7]">
+      <div className="stage grid items-center gap-x-6 gap-y-6 px-6 pt-10 pb-6 md:px-12 md:py-14 lg:min-h-[min(46rem,calc(100svh-10rem))] lg:grid-cols-12 lg:px-16">
+        <div className="relative z-10 lg:[grid-area:1/1/2/7]">
           {hero.eyebrow && (
             <p className="eyebrow enter-rise flex items-center gap-2.5 text-brand" style={step(0)}>
               <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
               {hero.eyebrow}
             </p>
           )}
-          <h1 className="display-1 enter-rise mt-5 max-w-[11em]" style={step(1)}>
+          <h1 className="display-1 enter-rise mt-5 max-w-[11em] lg:text-[clamp(3.5rem,0.9rem+4.4vw,5rem)]" style={step(1)}>
             <Emphasis text={hero.title} />
           </h1>
           {hero.text && (
-            <p className="lead enter-rise mt-6 max-w-[38ch]" style={step(2)}>
+            <p className="lead enter-rise mt-6 max-w-[38ch] lg:max-xl:max-w-[30ch]" style={step(2)}>
               {noOrphans(hero.text)}
             </p>
           )}
@@ -94,7 +94,7 @@ export function Hero({ hero, swatches, colorCount, fabricCount, spotlight }: Pro
 
         {image && (
           // Tło sceny także tutaj: animowany element tworzy własną warstwę i bez tła zdjęcie nie miałoby się z czym stopić.
-          <div className="enter-settle relative aspect-[4/3] bg-stage max-md:mb-20 md:-mr-14 md:[grid-area:1/5/2/13] lg:-mr-20 lg:[grid-area:1/6/2/13]">
+          <div className="enter-settle relative aspect-[4/3] bg-stage max-md:-mr-6 max-lg:mb-20 md:max-lg:-mr-12 lg:-mr-20 lg:[grid-area:1/6/2/13]">
             <ProductImage
               alt={image.alt?.trim() || plainTitle(hero.title)}
               eager
@@ -103,7 +103,7 @@ export function Hero({ hero, swatches, colorCount, fabricCount, spotlight }: Pro
             />
             {spotlight && (
               <Link
-                className="group absolute -bottom-20 left-0 flex items-center gap-4 rounded-2xl bg-paper/90 py-3 pr-3 pl-4 shadow-[0_10px_30px_-12px_rgb(28_26_24/0.35)] backdrop-blur-md transition-transform duration-200 ease-out active:scale-[0.98] md:bottom-8 md:left-6"
+                className="group absolute -bottom-20 left-0 flex items-center gap-4 rounded-2xl bg-paper/90 py-3 pr-3 pl-4 shadow-[0_10px_30px_-12px_rgb(28_26_24/0.35)] backdrop-blur-md transition-transform duration-200 ease-out active:scale-[0.98] lg:bottom-8 lg:left-6"
                 href={spotlight.href}
               >
                 <span className="min-w-0">
