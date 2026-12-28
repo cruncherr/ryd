@@ -6,6 +6,7 @@ import { ProductCard } from '@/components/product/ProductCard'
 import { ProductDetails } from '@/components/product/ProductDetails'
 import { ProductHero, type ProductHeroData } from '@/components/product/ProductHero'
 import { PurchaseInfo } from '@/components/product/PurchaseInfo'
+import { ReviewsSection } from '@/components/reviews/ReviewsSection'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { SectionHeading } from '@/components/ui/SectionHeading'
@@ -23,6 +24,8 @@ import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
+import { getProductReviews, getRatingSummaries } from '@/lib/reviewData'
+import { EMPTY_SUMMARY } from '@/lib/reviews'
 import { breadcrumbJsonLd, productJsonLd } from '@/lib/seo'
 import { noOrphans } from '@/lib/typography'
 
@@ -49,11 +52,14 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
   const product = await getProductBySlug(slug)
   if (!product) notFound()
 
-  const [settings, shippingMethods, allProducts] = await Promise.all([
+  const [settings, shippingMethods, allProducts, ratings, reviews] = await Promise.all([
     getSettings(),
     getShippingMethods(),
     getProducts(),
+    getRatingSummaries(),
+    getProductReviews(product.id),
   ])
+  const rating = ratings.get(product.id) ?? EMPTY_SUMMARY
 
   const category = asCategory(product.category)
   const views = functionViews(product)
@@ -91,13 +97,14 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     options,
     configurable: hasConfigurator(options),
     samplesEnabled: settings.samples?.enabled !== false,
+    rating,
   }
 
   return (
     <>
       <JsonLd
         data={[
-          productJsonLd(product, settings, shippingMethods),
+          productJsonLd(product, settings, shippingMethods, rating, reviews),
           breadcrumbJsonLd([
             { name: 'Sklep', path: '/sklep' },
             ...(category ? [{ name: category.title, path: categoryPath(category) }] : []),
@@ -165,12 +172,14 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
         </div>
       </section>
 
+      <ReviewsSection reviews={reviews} storeName={settings.storeName?.trim() || 'VELURO'} summary={rating} />
+
       {related.length > 0 && (
         <section className="shell section-y">
           <SectionHeading title="Zobacz także" />
           <div className="mt-10 grid gap-x-6 gap-y-12 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
             {related.map((item) => (
-              <ProductCard key={item.id} product={item} sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw" />
+              <ProductCard key={item.id} product={item} rating={ratings.get(item.id)} sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw" />
             ))}
           </div>
         </section>

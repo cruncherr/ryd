@@ -14,6 +14,7 @@ const EMAIL_LABELS: Record<string, string> = {
   owner: 'Powiadomienie dla sklepu',
   paid: 'Płatność zaksięgowana',
   shipped: 'Informacja o wysyłce',
+  review: 'Prośba o opinię',
 }
 
 const STATUS_LABELS: Record<string, { text: string; tone: 'ok' | 'warn' | 'error' }> = {

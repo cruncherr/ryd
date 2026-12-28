@@ -12,6 +12,7 @@ Ten plik ma dwie części: [dla właściciela sklepu](#dla-właściciela-sklepu)
 
 - **Witryna**: strona główna, lista produktów, strona produktu z galerią, konfiguratorem i pokazem funkcji, próbnik tkanin z zamawianiem bezpłatnych próbek, koszyk, formularz zamówienia, strona potwierdzenia (działa też jako „stan zamówienia”), kontakt, strony informacyjne.
 - **Konfigurator**: klient wybiera wymiar (z rysunkiem i wymiarami), tkaninę i kolor, nóżki oraz stronę szezlonga; cena przelicza się na bieżąco, a pełna konfiguracja trafia do zamówienia, e-maili i panelu.
+- **Opinie z gwiazdkami**: tylko od osób, które kupiły produkt; publikujesz je w panelu po sprawdzeniu.
 - **Zamówienia**: przelew tradycyjny, płatność przy odbiorze, opcjonalnie płatność online (BLIK, szybki przelew, karta — przez Stripe). Ceny zawsze liczy serwer, nigdy przeglądarka klienta.
 - **E-maile**: potwierdzenie dla klienta (z regulaminem i zasadami zwrotów w załączniku), powiadomienie dla Ciebie, „płatność zaksięgowana”, „zamówienie wysłane”.
 - **Panel administracyjny** (`/admin`): produkty, zdjęcia, zamówienia, wiadomości od klientów, strony, ustawienia. Pulpit pokazuje listę kontrolną — co jeszcze trzeba zrobić przed startem.
@@ -97,6 +98,14 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - W produkcie, w zakładce *Konfiguracja*: wymiary (każdy z dopłatą, także ujemną), tkaniny do wyboru, nóżki z dopłatą i wybór strony szezlonga. Na start zaznaczony jest wymiar z dopłatą 0 i kolor ze zdjęć.
 - Masz zdjęcia mebla w innym kolorze? Dodaj je w *Zdjęcia i kolory* jako nowy kolor, wskaż tkaninę z próbnika i nazwij kolor tak samo jak w Tkaninach — sklep pokaże je po wybraniu tego koloru.
 - Ceny konfiguracji liczy serwer: wymiar + procent za tkaninę (od ceny wymiaru, zaokrąglony do pełnych 10 zł) + nóżki.
+
+**Opinie klientów** (*Sprzedaż → Opinie klientów*)
+
+- Opinię wystawia tylko osoba, która kupiła produkt: formularz jest na stronie jej zamówienia i pojawia się, gdy ustawisz status „Wysłane” albo „Zrealizowane”. Po ustawieniu „Zrealizowane” klient dostaje e-mail z prośbą o opinię (raz na zamówienie).
+- Nowa opinia ma stan „Do sprawdzenia” i nie jest widoczna w sklepie, dopóki nie ustawisz „Opublikowana”. Liczbę czekających opinii widać na pulpicie, przychodzi też e-mail.
+- **Publikuj także opinie krytyczne** — ukrywanie negatywnych i dodawanie zmyślonych opinii jest zakazane (dyrektywa Omnibus). Odrzucaj tylko spam, obraźliwe treści i dane osobowe. Na każdą opinię możesz odpowiedzieć w polu *Odpowiedź sklepu*.
+- Gwiazdki pojawiają się same: przy nazwie produktu, na kartach, na stronie głównej i w danych dla Google. Produkt bez opinii nie pokazuje gwiazdek.
+- Opinie z zamówień testowych znikają ze sklepu, gdy uruchomisz sprzedaż.
 
 **Wiadomości** (*Sprzedaż → Wiadomości*) — zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin (rodzaj „Próbki tkanin”, z listą kolorów i adresem), zapisy do newslettera i prośby o powiadomienie, gdy niedostępny produkt wróci do sprzedaży (rodzaj „Newsletter / powiadomienie”; przy prośbie widać produkt). Ustawienia próbek (włączenie, limit, tekst dla klienta) są w *Ustawieniach sklepu*. Odpowiadasz zwykłym e-mailem (odpowiedź na powiadomienie trafia prosto do klienta).
 

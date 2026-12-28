@@ -492,3 +492,68 @@ export function contactMessageEmail(
     ].join('\n\n'),
   }
 }
+
+/* ---------- Opinie ---------- */
+
+/** Prośba o opinię — gdy zamówienie zostało zrealizowane. Odnośnik prowadzi do formularza na stronie zamówienia. */
+export function reviewRequestEmail(order: Order, context: EmailContext): EmailContent {
+  const { settings, siteUrl } = context
+  const storeName = storeNameOf(settings)
+  const subject = `${order.isTest ? '[TEST] ' : ''}Jak oceniasz zamówienie ${order.orderNumber}?`
+  const url = `${orderPageUrl(order, siteUrl)}#opinie`
+  const titles = [...new Set(order.items.map((item) => item.title))]
+  const intro =
+    'Mamy nadzieję, że mebel dobrze się sprawdza. Napisz w kilku zdaniach, jak Ci się z niego korzysta — Twoja opinia pomoże innym w wyborze, a nam w pracy nad ofertą.'
+
+  const content = [
+    order.isTest ? testNoticeHtml : '',
+    heading('Jak się sprawuje Twój mebel?'),
+    paragraph(escapeHtml(intro)),
+    panel(titles.map((title) => `<strong>${escapeHtml(title)}</strong>`).join('<br>')),
+    button('Wystaw opinię', url),
+    paragraph(escapeHtml('Opinia zajmie minutę. Publikujemy wszystkie opinie zgodne z regulaminem — pozytywne i krytyczne.'), { soft: true }),
+  ].join('\n')
+
+  return {
+    subject,
+    html: renderLayout({ subject, preheader: 'Twoja opinia pomoże innym w wyborze.', storeName, siteUrl, content, footerLines: customerFooter(context) }),
+    text: [order.isTest ? testNoticeText.trim() : '', 'Jak się sprawuje Twój mebel?', intro, titles.join('\n'), `Wystaw opinię: ${url}`]
+      .filter(Boolean)
+      .join('\n\n'),
+  }
+}
+
+/** Powiadomienie dla sklepu o nowej opinii do sprawdzenia. */
+export function reviewNotificationEmail(
+  review: { id: number; rating: number; title?: string | null; body: string; authorName: string },
+  productTitle: string,
+  context: EmailContext,
+): EmailContent {
+  const { settings, siteUrl } = context
+  const storeName = storeNameOf(settings)
+  const stars = `${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}`
+  const subject = `Nowa opinia do sprawdzenia: ${stars} ${productTitle}`
+  const adminUrl = `${siteUrl}/admin/collections/reviews/${review.id}`
+
+  const content = [
+    heading('Nowa opinia do sprawdzenia'),
+    keyValues([
+      ['Produkt', escapeHtml(productTitle)],
+      ['Ocena', `${stars} (${review.rating}/5)`],
+      ['Podpis', escapeHtml(review.authorName)],
+      ['Tytuł', escapeHtml(review.title ?? '')],
+    ]),
+    subheading('Treść'),
+    panel(escapeMultiline(review.body)),
+    button('Otwórz w panelu', adminUrl),
+    paragraph(escapeHtml('Opublikuj każdą opinię zgodną z regulaminem, także krytyczną. Odrzucaj tylko spam, obraźliwe treści albo dane osobowe.'), {
+      soft: true,
+    }),
+  ].join('\n')
+
+  return {
+    subject,
+    html: renderLayout({ subject, preheader: review.body.slice(0, 120), storeName, siteUrl, content, footerLines: [`Powiadomienie ze sklepu ${storeName}.`] }),
+    text: [subject, `Podpis: ${review.authorName}`, review.title ?? '', review.body, `Panel: ${adminUrl}`].filter(Boolean).join('\n\n'),
+  }
+}

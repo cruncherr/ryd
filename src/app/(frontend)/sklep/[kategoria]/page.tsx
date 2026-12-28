@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation'
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { categoryPath } from '@/lib/catalog'
-import { applyFilter, filterCounts, parseFilter, sortByPrice } from '@/lib/listing'
+import { applyFilter, filterCounts, parseFilter, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
+import { getRatingSummaries } from '@/lib/reviewData'
 import { getCategories, getCategoryBySlug, getProducts, getSwatches, parseSort } from '@/lib/queries'
 import { breadcrumbJsonLd, productListJsonLd } from '@/lib/seo'
 
@@ -26,7 +27,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
   const sort = parseSort(query.sortuj)
   const filter = parseFilter(query.filtr)
   const [all, categories, swatches] = await Promise.all([getProducts({ categoryId: category.id, sort }), getCategories(), getSwatches()])
-  const products = sortByPrice(applyFilter(all, filter), sort)
+  const ratings = await getRatingSummaries()
+  const products = sortProducts(applyFilter(all, filter), sort, ratings)
 
   return (
     <>
@@ -45,6 +47,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
         counts={filterCounts(all)}
         description={category.description}
         filter={filter}
+        ratings={ratings}
         path={categoryPath(category)}
         products={products}
         sort={sort}

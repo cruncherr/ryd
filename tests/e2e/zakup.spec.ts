@@ -36,14 +36,14 @@ test.describe('zakup', () => {
 
     await page.getByRole('radio', { name: /Przelew tradycyjny/ }).check({ force: true })
     await page.getByLabel('Uwagi do zamówienia').fill('Zamówienie z testu automatycznego.')
-    await page.getByRole('checkbox', { name: /Akceptuję/ }).check({ force: true })
+    await page.getByRole('checkbox', { name: /Akceptuję/ }).check()
     await expect(page.locator('.field-message.text-danger')).toHaveCount(0)
 
     // Wpisane dane przetrwają odświeżenie strony (poza zgodą, którą trzeba zaznaczyć ponownie).
     await page.reload()
     await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue(customer.email)
     await expect(page.getByLabel('Miejscowość')).toHaveValue(customer.city)
-    await page.getByRole('checkbox', { name: /Akceptuję/ }).check({ force: true })
+    await page.getByRole('checkbox', { name: /Akceptuję/ }).check()
 
     await page.getByRole('button', { name: 'Zamawiam z obowiązkiem zapłaty' }).click()
     await page.waitForURL('**/zamowienie/potwierdzenie/**')

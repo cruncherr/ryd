@@ -3,6 +3,7 @@ import * as migration_20261126_220512_konfigurator from './20261126_220512_konfi
 import * as migration_20261126_235533_toptextil from './20261126_235533_toptextil';
 import * as migration_20261128_041758_edycje from './20261128_041758_edycje';
 import * as migration_20261228_001631_sklep from './20261228_001631_sklep';
+import * as migration_20261228_041957_opinie from './20261228_041957_opinie';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261228_001631_sklep.up,
     down: migration_20261228_001631_sklep.down,
-    name: '20261228_001631_sklep'
+    name: '20261228_001631_sklep',
+  },
+  {
+    up: migration_20261228_041957_opinie.up,
+    down: migration_20261228_041957_opinie.down,
+    name: '20261228_041957_opinie'
   },
 ];

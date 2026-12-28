@@ -19,12 +19,14 @@ export const getHomepage = cache(async (): Promise<Homepage> => {
   return payload.findGlobal({ slug: 'homepage', depth: 2, overrideAccess: false })
 })
 
-export type ProductSort = 'domyslnie' | 'cena-rosnaco' | 'cena-malejaco' | 'nazwa'
+export type ProductSort = 'domyslnie' | 'cena-rosnaco' | 'cena-malejaco' | 'ocena' | 'nazwa'
 
 const SORTS: Record<ProductSort, string[]> = {
   domyslnie: ['sortOrder', 'title'],
   'cena-rosnaco': ['price', 'title'],
   'cena-malejaco': ['-price', 'title'],
+  // Ocenę liczy sklep z opinii (patrz lib/listing.ts) — baza sortuje tylko wstępnie.
+  ocena: ['sortOrder', 'title'],
   nazwa: ['title'],
 }
 

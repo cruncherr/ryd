@@ -94,3 +94,12 @@ export const SIDES = [
 ] as const
 
 export type Side = (typeof SIDES)[number]['value']
+
+/** Stan opinii klienta. W sklepie widać tylko opublikowane. */
+export const REVIEW_STATUSES = [
+  { value: 'pending', label: 'Do sprawdzenia' },
+  { value: 'published', label: 'Opublikowana' },
+  { value: 'rejected', label: 'Odrzucona' },
+] as const
+
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number]['value']

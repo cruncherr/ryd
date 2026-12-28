@@ -9,6 +9,7 @@ const OPTIONS: Array<{ value: ProductSort; label: string }> = [
   { value: 'domyslnie', label: 'Polecane' },
   { value: 'cena-rosnaco', label: 'Cena: od najniższej' },
   { value: 'cena-malejaco', label: 'Cena: od najwyższej' },
+  { value: 'ocena', label: 'Najlepiej oceniane' },
   { value: 'nazwa', label: 'Nazwa: A–Z' },
 ]
 

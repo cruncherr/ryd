@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { CopyButton, OrderPlacedEffects, PaymentStatusPoller, PayOnlineButton } from '@/components/checkout/OrderClient'
+import { ReviewForm } from '@/components/reviews/ReviewForm'
 import { buttonClass } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { labelOf, ORDER_STATUSES, PAYMENT_METHODS } from '@/lib/constants'
@@ -27,8 +28,10 @@ import {
 import { refreshPaymentStatus } from '@/lib/payments/stripe'
 import { getPayloadClient } from '@/lib/payload'
 import { getSettings } from '@/lib/queries'
+import { getOrderReviews } from '@/lib/reviewData'
+import { canReview, defaultAuthorName } from '@/lib/reviews'
 import { formatPhone } from '@/lib/validation'
-import type { Order, Setting } from '@/payload-types'
+import type { Order, Review, Setting } from '@/payload-types'
 
 // Strona pokazuje dane jednego klienta i aktualny stan płatności — nigdy nie jest zapisywana na zapas.
 export const dynamic = 'force-dynamic'
@@ -232,6 +235,54 @@ function ItemList({ order }: { order: Order }) {
   )
 }
 
+const REVIEW_STATE: Record<Review['status'], string> = {
+  pending: 'Dziękujemy! Opinia czeka na sprawdzenie — pojawi się przy produkcie po publikacji.',
+  published: 'Dziękujemy! Opinia jest już opublikowana przy produkcie.',
+  rejected: 'Opinia nie została opublikowana, bo nie spełnia regulaminu. Napisz do nas, jeśli chcesz ją poprawić.',
+}
+
+/** Opinie o produktach z zamówienia: formularz dla nieocenionych, stan dla już wystawionych. */
+function OrderReviews({ order, token, reviewed }: { order: Order; token: string; reviewed: Map<number, Review['status']> }) {
+  // Ten sam produkt w dwóch konfiguracjach to nadal jedna opinia.
+  const products = new Map<number, string>()
+  for (const item of order.items) {
+    const id = typeof item.product === 'object' ? item.product?.id : item.product
+    if (id) products.set(id, item.title)
+  }
+  if (products.size === 0) return null
+
+  return (
+    <section aria-labelledby="opinie-naglowek" className="scroll-mt-28 border-t border-line pt-8" id="opinie">
+      <h2 className="display-4" id="opinie-naglowek">
+        Jak oceniasz zakup?
+      </h2>
+      <p className="mt-3 max-w-xl text-ink-soft">Twoja opinia pomoże innym w wyborze. Publikujemy wszystkie opinie zgodne z regulaminem.</p>
+      <ul className="mt-7 grid gap-6">
+        {[...products].map(([productId, title]) => {
+          const state = reviewed.get(productId)
+          return (
+            <li className="rounded-[var(--radius-panel)] border border-line-strong p-6 md:p-7" key={productId}>
+              <h3 className="font-medium">{title}</h3>
+              <div className="mt-4">
+                {state ? (
+                  <p className="text-[0.9375rem] text-ink-soft">{REVIEW_STATE[state]}</p>
+                ) : (
+                  <ReviewForm
+                    defaultAuthor={defaultAuthorName(order.firstName, order.lastName)}
+                    productId={productId}
+                    productTitle={title}
+                    token={token}
+                  />
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 function DetailBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
@@ -254,7 +305,11 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
     if (outcome === 'paid') order = (await findOrderByToken(payload, token)) ?? order
   }
 
-  const settings = await getSettings()
+  const reviewable = canReview(order)
+  const [settings, reviewed] = await Promise.all([
+    getSettings(),
+    reviewable ? getOrderReviews(order.id) : Promise.resolve(new Map<number, Review['status']>()),
+  ])
   const age = orderAgeMs(order)
   const detailed = age < DETAILS_VISIBLE_FOR
   const fresh = age < FRESH_FOR
@@ -352,6 +407,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
               )}
             </section>
           )}
+
+          {reviewable && <OrderReviews order={order} reviewed={reviewed} token={token} />}
 
           <section aria-labelledby="pomoc" className="border-t border-line pt-8">
             <h2 className="display-4" id="pomoc">

@@ -34,7 +34,7 @@ test.describe('konfigurator', () => {
     await page.waitForURL('**/zamowienie')
     await fillCheckout(page, testCustomer(`konfigurator-${testInfo.project.name}`))
     await page.getByRole('radio', { name: /Przelew tradycyjny/ }).check({ force: true })
-    await page.getByRole('checkbox', { name: /Akceptuję/ }).check({ force: true })
+    await page.getByRole('checkbox', { name: /Akceptuję/ }).check()
     await page.getByRole('button', { name: 'Zamawiam z obowiązkiem zapłaty' }).click()
     await page.waitForURL('**/zamowienie/potwierdzenie/**')
 

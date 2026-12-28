@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
-import { applyFilter, filterCounts, parseFilter, sortByPrice } from '@/lib/listing'
+import { applyFilter, filterCounts, parseFilter, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
+import { getRatingSummaries } from '@/lib/reviewData'
 import { getCategories, getProducts, getSettings, getSwatches, parseSort } from '@/lib/queries'
 import { breadcrumbJsonLd, productListJsonLd } from '@/lib/seo'
 
@@ -24,7 +25,8 @@ export default async function ShopPage({ searchParams }: PageProps<'/sklep'>) {
   const sort = parseSort(query.sortuj)
   const filter = parseFilter(query.filtr)
   const [all, categories, settings, swatches] = await Promise.all([getProducts({ sort }), getCategories(), getSettings(), getSwatches()])
-  const products = sortByPrice(applyFilter(all, filter), sort)
+  const ratings = await getRatingSummaries()
+  const products = sortProducts(applyFilter(all, filter), sort, ratings)
 
   return (
     <>
@@ -34,6 +36,7 @@ export default async function ShopPage({ searchParams }: PageProps<'/sklep'>) {
         counts={filterCounts(all)}
         description={settings.seo?.description || DEFAULT_DESCRIPTION}
         filter={filter}
+        ratings={ratings}
         path="/sklep"
         products={products}
         sort={sort}

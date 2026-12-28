@@ -2,13 +2,15 @@ import type { Metadata } from 'next'
 
 import { FabricShowcase } from '@/components/home/FabricShowcase'
 import { Hero, type HeroSwatch } from '@/components/home/Hero'
-import { Collection, ContactBand, Functions, NewsletterBand, Promotions, Quality, Story, Usps } from '@/components/home/Sections'
+import { Collection, ContactBand, Functions, LatestReviews, NewsletterBand, Promotions, Quality, Story, Usps } from '@/components/home/Sections'
 import { CategoryTiles, Steps, type CategoryTile } from '@/components/home/Showcase'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { asCategory, imageAlt, primaryImage, priceView, productPath } from '@/lib/catalog'
 import { discountPercent, isOnSale } from '@/lib/money'
 import { configOptions, fabricOption, lowestConfiguredPrice, priceVaries } from '@/lib/configurator'
 import { getCategories, getFabrics, getHomepage, getProducts, getSettings } from '@/lib/queries'
+import { getLatestReviews, getRatingSummaries } from '@/lib/reviewData'
+import { mergeSummaries } from '@/lib/reviews'
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo'
 import type { Product } from '@/payload-types'
 
@@ -25,13 +27,15 @@ function fromPrice(product: Product): { price: number; from: boolean } {
 }
 
 export default async function HomePage() {
-  const [homepage, settings, featured, allProducts, categories, fabricDocs] = await Promise.all([
+  const [homepage, settings, featured, allProducts, categories, fabricDocs, ratings, latestReviews] = await Promise.all([
     getHomepage(),
     getSettings(),
     getProducts({ featuredOnly: true }),
     getProducts(),
     getCategories(),
     getFabrics(),
+    getRatingSummaries(),
+    getLatestReviews(3),
   ])
   // Gdy żaden produkt nie jest oznaczony „Pokaż na stronie głównej”, pokazujemy całą ofertę.
   const products = featured.length > 0 ? featured : allProducts
@@ -97,13 +101,14 @@ export default async function HomePage() {
       <JsonLd data={[organizationJsonLd(settings), websiteJsonLd(settings)]} />
       <Hero colorCount={swatches.length} fabricCount={fabrics.length} hero={homepage.hero} spotlight={spotlight} swatches={heroSwatches.slice(0, 7)} />
       <Usps items={homepage.usps} />
-      <Promotions content={homepage.promotions} products={onSale} />
+      <Promotions content={homepage.promotions} products={onSale} ratings={ratings} />
       <CategoryTiles
         content={homepage.categories}
         fabricTile={fabrics.length > 0 ? { swatches, colorCount: swatches.length } : null}
         tiles={tiles}
       />
-      <Collection content={homepage.collection} products={products} />
+      <Collection content={homepage.collection} products={products} ratings={ratings} />
+      <LatestReviews overall={mergeSummaries([...ratings.values()])} reviews={latestReviews} />
       <Steps content={homepage.steps} />
       {fabrics.length > 0 && <FabricShowcase content={homepage.fabrics} fabrics={fabrics} samplesEnabled={samplesEnabled} />}
       <Functions content={homepage.functions} />

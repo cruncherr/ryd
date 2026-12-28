@@ -6,6 +6,7 @@ import type { FabricType } from '@/lib/constants'
 import { categoryPath } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
 import { LISTING_FILTERS, listingHref, type ListingFilter } from '@/lib/listing'
+import type { RatingSummary } from '@/lib/reviews'
 import type { ProductSort } from '@/lib/queries'
 import { noOrphans, plural } from '@/lib/typography'
 import type { Category, Product } from '@/payload-types'
@@ -26,6 +27,8 @@ type Props = {
   filter: ListingFilter
   /** Ile produktów pasuje do każdego filtra (przed filtrowaniem). */
   counts: Record<NonNullable<ListingFilter>, number>
+  /** Średnie ocen klientów (gwiazdki na kartach). */
+  ratings?: Map<number, RatingSummary>
 }
 
 // Kafelek próbnika domyka ostatni rząd siatki: zajmuje wolne kolumny (pełne nazwy klas — Tailwind ich szuka).
@@ -65,7 +68,7 @@ function SamplesPromo({ swatches, count }: { swatches: NonNullable<Props['swatch
 }
 
 /** Lista produktów: wspólna dla całego sklepu i pojedynczej kategorii. */
-export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, filter, counts }: Props) {
+export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, filter, counts, ratings }: Props) {
   const filterChip = (active: boolean) =>
     cn(
       'btn h-9 gap-2 px-3.5 text-[0.8125rem]',
@@ -169,6 +172,7 @@ export function ProductListing({ title, description, products, categories, activ
               headingLevel="h2"
               key={product.id}
               product={product}
+              rating={ratings?.get(product.id)}
               sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw"
             />
           ))}

@@ -72,6 +72,7 @@ export interface Config {
     categories: Category;
     'shipping-methods': ShippingMethod;
     orders: Order;
+    reviews: Review;
     messages: Message;
     pages: Page;
     media: Media;
@@ -89,6 +90,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'shipping-methods': ShippingMethodsSelect<false> | ShippingMethodsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -619,6 +621,39 @@ export interface Order {
   createdAt: string;
 }
 /**
+ * Opinie od klientów, którzy kupili produkt w sklepie. Opublikuj każdą zgodną z regulaminem — także krytyczną. Odrzucaj tylko spam, obraźliwe treści albo dane osobowe. Ukrywanie negatywnych opinii jest zakazane.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  status: 'pending' | 'published' | 'rejected';
+  rating: number;
+  /**
+   * Tak widzą go klienci, np. „Anna T.”.
+   */
+  authorName: string;
+  title?: string | null;
+  body: string;
+  /**
+   * Opcjonalnie. Widoczna pod opinią jako odpowiedź sklepu.
+   */
+  reply?: string | null;
+  product: number | Product;
+  /**
+   * Dowód zakupu — opinia jest zweryfikowana.
+   */
+  order: number | Order;
+  /**
+   * Po uruchomieniu sprzedaży takie opinie przestają być widoczne w sklepie.
+   */
+  isTest?: boolean | null;
+  summary?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin, zapisy do newslettera i prośby o powiadomienie o dostępności.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -781,6 +816,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'reviews';
+        value: number | Review;
       } | null)
     | ({
         relationTo: 'messages';
@@ -1085,6 +1124,24 @@ export interface OrdersSelect<T extends boolean = true> {
   stripeSessionId?: T;
   requestId?: T;
   emailsSent?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  status?: T;
+  rating?: T;
+  authorName?: T;
+  title?: T;
+  body?: T;
+  reply?: T;
+  product?: T;
+  order?: T;
+  isTest?: T;
+  summary?: T;
   updatedAt?: T;
   createdAt?: T;
 }

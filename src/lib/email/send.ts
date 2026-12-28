@@ -14,6 +14,8 @@ import {
   orderConfirmationEmail,
   ownerNotificationEmail,
   paymentReceivedEmail,
+  reviewNotificationEmail,
+  reviewRequestEmail,
   shippedEmail,
   type EmailContent,
   type EmailContext,
@@ -289,5 +291,38 @@ export async function sendContactNotification(
     to,
     replyTo: message.email,
     label: `kontakt-${message.id}`,
+  })
+}
+
+/* ---------- Opinie ---------- */
+
+/** Prośba o opinię po zrealizowaniu zamówienia — wysyłana raz. */
+export async function sendReviewRequestEmail(payload: Payload, orderId: number): Promise<void> {
+  const order = await loadOrder(payload, orderId)
+  if (!order || order.status === 'cancelled' || wasEmailSent(order, 'review')) return
+  const context = await loadContext(payload)
+
+  const outcome = await deliver(payload, context.settings, {
+    ...reviewRequestEmail(order, context),
+    to: order.email,
+    replyTo: context.settings.contact?.email || undefined,
+    label: `opinia-${order.orderNumber}`,
+  })
+  await recordOutcomes(payload, order.id, { review: outcome })
+}
+
+/** Powiadomienie dla sklepu: nowa opinia czeka na sprawdzenie w panelu. */
+export async function sendReviewNotification(payload: Payload, reviewId: number): Promise<EmailOutcome> {
+  const review = await payload.findByID({ collection: 'reviews', id: reviewId, depth: 1, overrideAccess: true }).catch(() => null)
+  if (!review) return 'skipped'
+  const context = await loadContext(payload)
+  const to = context.settings.orders?.notificationEmail || context.settings.contact?.email
+  if (!to) return 'skipped'
+  const productTitle = typeof review.product === 'object' && review.product ? review.product.title : 'produkt'
+
+  return deliver(payload, context.settings, {
+    ...reviewNotificationEmail(review, productTitle, context),
+    to,
+    label: `nowa-opinia-${review.id}`,
   })
 }

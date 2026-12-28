@@ -2,6 +2,7 @@ import { priceView } from '@/lib/catalog'
 import { configOptions, lowestConfiguredPrice } from '@/lib/configurator'
 import { isOnSale } from '@/lib/money'
 import type { ProductSort } from '@/lib/queries'
+import type { RatingSummary } from '@/lib/reviews'
 import type { Product } from '@/payload-types'
 
 /** Szybkie filtry listy produktów (parametr `filtr` w adresie). */
@@ -50,4 +51,14 @@ export function listingHref(path: string, params: { sort?: ProductSort; filter?:
   if (params.sort && params.sort !== 'domyslnie') search.set('sortuj', params.sort)
   const query = search.toString()
   return query ? `${path}?${query}` : path
+}
+
+/**
+ * Sortowanie wybrane przez klienta, które liczy sklep (cena po obniżce, ocena klientów).
+ * Przy „najlepiej ocenianych” liczy się średnia, a przy równej — liczba opinii; produkty bez opinii są na końcu.
+ */
+export function sortProducts(products: Product[], sort: ProductSort, ratings: Map<number, RatingSummary>): Product[] {
+  if (sort !== 'ocena') return sortByPrice(products, sort)
+  const score = (product: Product) => ratings.get(product.id) ?? { average: 0, count: 0 }
+  return [...products].sort((a, b) => score(b).average - score(a).average || score(b).count - score(a).count)
 }

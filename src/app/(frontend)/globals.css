@@ -62,6 +62,8 @@
   --color-line: rgb(28 26 24 / 0.12);
   --color-line-strong: rgb(28 26 24 / 0.28);
   --color-accent: #a34e2b;
+  /* Gwiazdki ocen — bursztyn z kontrastem co najmniej 3:1 na tle papieru. */
+  --color-star: #b5790f;
   --color-success: #2c6648;
   --color-danger: #b3261e;
   --color-notice: #f1e2b8;

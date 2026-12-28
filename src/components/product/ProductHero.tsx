@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice'
 import { SignupForm } from '@/components/forms/SignupForm'
+import { RatingInline } from '@/components/reviews/RatingInline'
 import { Price, SaleDetails } from '@/components/ui/Price'
 import { buttonClass } from '@/components/ui/Button'
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
@@ -24,6 +25,7 @@ import {
 } from '@/lib/configurator'
 import { CART_LIMITS } from '@/lib/constants'
 import { discountPercent, formatPLN } from '@/lib/money'
+import type { RatingSummary } from '@/lib/reviews'
 import { noOrphans } from '@/lib/typography'
 
 import { Configurator } from './Configurator'
@@ -56,6 +58,8 @@ export type ProductHeroData = {
   options: ConfigOptions
   configurable: boolean
   samplesEnabled: boolean
+  /** Średnia ocen klientów — gwiazdki pod nazwą z odnośnikiem do opinii. */
+  rating?: RatingSummary
 }
 
 type Props = {
@@ -216,6 +220,7 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
             >
               {noOrphans(product.title)}
             </h1>
+            {product.rating && product.rating.count > 0 && <RatingInline className="mt-3" href="#opinie" summary={product.rating} />}
             {product.shortDescription && (
               <p className="mt-4 max-w-[46ch] text-[1.0625rem] text-ink-soft">{noOrphans(product.shortDescription)}</p>
             )}

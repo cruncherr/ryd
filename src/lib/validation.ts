@@ -352,3 +352,39 @@ export function validateSignup(raw: unknown): { values: SignupValues; errors: Si
 
   return { values: { name, email, phone: phone || rawPhone }, errors }
 }
+
+/* ---------- Opinia o produkcie ---------- */
+
+export type ReviewValues = {
+  rating: number
+  title: string
+  body: string
+  authorName: string
+}
+
+export type ReviewField = keyof ReviewValues
+export type ReviewErrors = Partial<Record<ReviewField, string>>
+
+export const REVIEW_FIELD_ORDER: ReviewField[] = ['rating', 'body', 'title', 'authorName']
+export const REVIEW_BODY_MIN = 20
+export const REVIEW_BODY_MAX = 2000
+
+export function validateReview(raw: unknown): { values: ReviewValues; errors: ReviewErrors } {
+  const input = isRecord(raw) ? raw : {}
+  const errors: ReviewErrors = {}
+
+  const rating = Number(input.rating)
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) errors.rating = 'Zaznacz ocenę — od 1 do 5 gwiazdek.'
+
+  const title = collapse(input.title, 80)
+
+  const rawBody = typeof input.body === 'string' ? input.body : ''
+  const body = multiline(rawBody, REVIEW_BODY_MAX)
+  if (body.length < REVIEW_BODY_MIN) errors.body = `Napisz kilka zdań o produkcie (co najmniej ${REVIEW_BODY_MIN} znaków).`
+  else if (rawBody.trim().length > REVIEW_BODY_MAX) errors.body = `Opinia może mieć najwyżej ${REVIEW_BODY_MAX} znaków.`
+
+  const authorName = collapse(input.authorName, 40)
+  if (authorName.length < 2) errors.authorName = 'Podaj podpis, np. imię i pierwszą literę nazwiska.'
+
+  return { values: { rating: Number.isInteger(rating) ? rating : 0, title, body, authorName }, errors }
+}

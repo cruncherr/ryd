@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { RatingInline } from '@/components/reviews/RatingInline'
 import { Price } from '@/components/ui/Price'
 import { SaleCountdown } from '@/components/ui/SaleCountdown'
 import { ProductImage } from '@/components/ui/ProductImage'
@@ -15,6 +16,7 @@ import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import { cn } from '@/lib/cn'
 import { configOptions, lowestConfiguredPrice, priceVaries } from '@/lib/configurator'
 import { discountPercent } from '@/lib/money'
+import type { RatingSummary } from '@/lib/reviews'
 import { plural } from '@/lib/typography'
 import { noOrphans } from '@/lib/typography'
 import type { Product } from '@/payload-types'
@@ -28,9 +30,11 @@ type Props = {
   className?: string
   /** Pod ceną: termin końca promocji (sekcja „Promocje”). */
   showSaleEnd?: boolean
+  /** Średnia ocen klientów — gwiazdki pod nazwą, gdy produkt ma opinie. */
+  rating?: RatingSummary
 }
 
-export function ProductCard({ product, sizes, eager = false, headingLevel: Heading = 'h3', className, showSaleEnd = false }: Props) {
+export function ProductCard({ product, sizes, eager = false, headingLevel: Heading = 'h3', className, showSaleEnd = false, rating }: Props) {
   const first = primaryImage(product)
   const second = secondaryImage(product)
   const basePrice = priceView(product)
@@ -131,6 +135,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
         </div>
         <Price className="shrink-0 pt-0.5 text-[1.0625rem]" prefix={varies ? 'od' : undefined} price={price} />
       </div>
+      {rating && rating.count > 0 && <RatingInline className="mt-2" size={14} summary={rating} />}
       {showSaleEnd && price.regular !== null && price.saleEndsAt && <SaleCountdown className="mt-2" compact endsAt={price.saleEndsAt} />}
     </article>
   )

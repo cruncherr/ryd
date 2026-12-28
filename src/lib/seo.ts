@@ -2,6 +2,8 @@ import { asCategory, productPath, variantImages } from '@/lib/catalog'
 import { shippingCostFor } from '@/lib/cart/totals'
 import { effectivePrice, isOnSale } from '@/lib/money'
 import { absoluteUrl, getSiteUrl } from '@/lib/site'
+import type { PublicReview } from '@/lib/reviewData'
+import type { RatingSummary } from '@/lib/reviews'
 import type { Product, Setting, ShippingMethod } from '@/payload-types'
 
 /**
@@ -86,7 +88,13 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[]): JsonLdData {
   }
 }
 
-export function productJsonLd(product: Product, settings: Setting, shippingMethods: ShippingMethod[]): JsonLdData {
+export function productJsonLd(
+  product: Product,
+  settings: Setting,
+  shippingMethods: ShippingMethod[],
+  rating?: RatingSummary,
+  reviews: PublicReview[] = [],
+): JsonLdData {
   const variants = product.variants ?? []
   const images = variants.flatMap((variant) => variantImages(variant)).map((image) => (image.url ? absoluteUrl(image.url) : null))
   const uniqueImages = [...new Set(images.filter((url): url is string => Boolean(url)))].slice(0, 8)
@@ -118,6 +126,24 @@ export function productJsonLd(product: Product, settings: Setting, shippingMetho
     depth: dimension(depth),
     height: dimension(height),
     brand: settings.storeName ? { '@type': 'Brand', name: settings.storeName } : undefined,
+    // Tylko prawdziwe, opublikowane opinie — Google karze za oceny, których klient nie zobaczy na stronie.
+    aggregateRating:
+      rating && rating.count > 0
+        ? { '@type': 'AggregateRating', ratingValue: rating.average, reviewCount: rating.count, bestRating: 5, worstRating: 1 }
+        : undefined,
+    review:
+      reviews.length > 0
+        ? reviews.slice(0, 5).map((review) =>
+            clean({
+              '@type': 'Review',
+              reviewRating: { '@type': 'Rating', ratingValue: review.rating, bestRating: 5, worstRating: 1 },
+              author: { '@type': 'Person', name: review.authorName },
+              datePublished: review.createdAt.slice(0, 10),
+              name: review.title ?? undefined,
+              reviewBody: review.body.slice(0, 500),
+            }),
+          )
+        : undefined,
     offers: clean({
       '@type': 'Offer',
       url: absoluteUrl(productPath(product)),

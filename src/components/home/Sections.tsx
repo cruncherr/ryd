@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { SignupForm } from '@/components/forms/SignupForm'
 import { FunctionViewer } from '@/components/product/FunctionViewer'
 import { ProductCard } from '@/components/product/ProductCard'
+import { Stars } from '@/components/reviews/Stars'
 import { ButtonLink } from '@/components/ui/Button'
 import { Emphasis } from '@/components/ui/Emphasis'
 import { ProductImage } from '@/components/ui/ProductImage'
@@ -11,6 +12,8 @@ import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { asMedia, functionViews, productPath } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
+import type { LatestReview } from '@/lib/reviewData'
+import { formatAverage, reviewsLabel, type RatingSummary } from '@/lib/reviews'
 import { noOrphans } from '@/lib/typography'
 import type { Homepage, Product, Setting } from '@/payload-types'
 
@@ -68,7 +71,7 @@ function ArrowLink({ href, children }: { href: string; children: string }) {
   )
 }
 
-export function Collection({ content, products }: { content: Homepage['collection']; products: Product[] }) {
+export function Collection({ content, products, ratings }: { content: Homepage['collection']; products: Product[]; ratings?: Map<number, RatingSummary> }) {
   if (products.length === 0) return null
 
   return (
@@ -94,6 +97,7 @@ export function Collection({ content, products }: { content: Homepage['collectio
           <Reveal index={index % 4} key={product.id}>
             <ProductCard
               product={product}
+              rating={ratings?.get(product.id)}
               sizes={
                 products.length === 1
                   ? '(min-width: 1360px) 1250px, 92vw'
@@ -234,7 +238,7 @@ export function ContactBand({ content, settings }: { content: Homepage['contact'
 }
 
 /** Promocje: produkty z trwającą obniżką, od największej — z terminem końca promocji pod ceną. */
-export function Promotions({ content, products }: { content: Homepage['promotions']; products: Product[] }) {
+export function Promotions({ content, products, ratings }: { content: Homepage['promotions']; products: Product[]; ratings?: Map<number, RatingSummary> }) {
   if (products.length === 0) return null
 
   return (
@@ -250,6 +254,7 @@ export function Promotions({ content, products }: { content: Homepage['promotion
           <Reveal index={index % 3} key={product.id}>
             <ProductCard
               product={product}
+              rating={ratings?.get(product.id)}
               showSaleEnd
               sizes={products.length >= 3 ? '(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw' : '(min-width: 768px) 46vw, 92vw'}
             />
@@ -278,6 +283,48 @@ export function NewsletterBand({ content }: { content: Homepage['newsletter'] })
           <SignupForm submitLabel="Zapisz mnie" successText="Dziękujemy! Damy znać o kolejnych promocjach." tone="dark" />
           {content.note && <p className="mt-6 text-[0.8125rem] text-paper/50">{content.note}</p>}
         </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Najnowsze opinie z całego sklepu, bez wybierania samych dobrych, ze średnią ze wszystkich ocen.
+ * Sekcja pojawia się dopiero z pierwszą opublikowaną opinią.
+ */
+export function LatestReviews({ reviews, overall }: { reviews: LatestReview[]; overall: RatingSummary }) {
+  if (reviews.length === 0 || overall.count === 0) return null
+
+  return (
+    <section className="shell" id="opinie">
+      <div className="section-y border-t border-line">
+        <SectionHeading
+          eyebrow="Opinie"
+          text={`Średnia ${formatAverage(overall.average)} na 5 — ${reviewsLabel(overall.count)} od osób, które kupiły meble w naszym sklepie.`}
+          title="Co mówią *klienci*"
+        />
+        <ul className="mt-12 grid gap-4 md:mt-16 md:grid-cols-3">
+          {reviews.map((review, index) => (
+            <li key={review.id}>
+              <Reveal className="h-full" index={index}>
+                <figure className="flex h-full flex-col rounded-[var(--radius-panel)] bg-surface p-6 md:p-7">
+                  <Stars value={review.rating} />
+                  <span className="sr-only">Ocena {review.rating} na 5</span>
+                  <blockquote className="mt-4 flex-1">
+                    {review.title && <p className="mb-2 font-medium">{review.title}</p>}
+                    <p className="line-clamp-6 text-[0.9375rem] text-ink-soft">{review.body}</p>
+                  </blockquote>
+                  <figcaption className="mt-6 text-sm">
+                    <span className="font-medium">{review.authorName}</span>
+                    <Link className="link-line mt-0.5 block w-fit text-ink-soft" href={`/produkt/${review.productSlug}#opinie`}>
+                      {review.productTitle}
+                    </Link>
+                  </figcaption>
+                </figure>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )
