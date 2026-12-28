@@ -2,5 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm deploy:build"
+  "buildCommand": "echo 'Publikacja wstrzymana do czasu dodania zdjec' && exit 1",
+  "git": {
+    "deploymentEnabled": {
+      "claude/emilkowalski-ogrngp": false
+    }
+  }
 }
