@@ -4,7 +4,7 @@ import { runAfterResponse } from '@/lib/afterResponse'
 import { sendContactNotification } from '@/lib/email/send'
 import { getPayloadClient } from '@/lib/payload'
 import { clientFingerprint, rateLimit } from '@/lib/rateLimit'
-import { validateSignup, type SignupErrors } from '@/lib/validation'
+import { NEWSLETTER_CONSENT, validateSignup, type SignupErrors } from '@/lib/validation'
 
 export type SignupResult = { ok: true } | { ok: false; message: string; fieldErrors?: SignupErrors }
 
@@ -41,6 +41,8 @@ export async function subscribe(input: unknown): Promise<SignupResult> {
     if (typeof body.website === 'string' && body.website.trim() !== '') return { ok: true }
 
     const { values, errors } = validateSignup(body.form)
+    const newsletter = body.productId === undefined || body.productId === null
+    if (newsletter && body.consent !== true) errors.consent = 'Zaznacz zgodę, żebyśmy mogli wysyłać Ci newsletter.'
     if (Object.keys(errors).length > 0) {
       return { ok: false, message: 'Sprawdź zaznaczone pola i spróbuj ponownie.', fieldErrors: errors }
     }
@@ -77,7 +79,7 @@ export async function subscribe(input: unknown): Promise<SignupResult> {
         product: product?.id ?? null,
         message: product
           ? `Prośba o powiadomienie, gdy „${product.title}” znów będzie dostępny.`
-          : 'Zapis do newslettera — promocje i nowości.',
+          : `Zapis do newslettera. Udzielona zgoda: „${NEWSLETTER_CONSENT}”`,
         source: product ? `Strona produktu: ${product.title}` : 'Newsletter',
       },
     })

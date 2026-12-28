@@ -20,6 +20,7 @@ import { Products } from './collections/Products'
 import { Reviews } from './collections/Reviews'
 import { ShippingMethods } from './collections/ShippingMethods'
 import { Users } from './collections/Users'
+import { Withdrawals } from './collections/Withdrawals'
 import { Homepage } from './globals/Homepage'
 import { Settings } from './globals/Settings'
 
@@ -53,7 +54,7 @@ export default buildConfig({
       beforeDashboard: ['@/components/admin/BeforeDashboard'],
     },
   },
-  collections: [Products, Fabrics, Categories, ShippingMethods, Orders, Reviews, Messages, Pages, Media, Users, Counters],
+  collections: [Products, Fabrics, Categories, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, Users, Counters],
   globals: [Homepage, Settings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

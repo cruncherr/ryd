@@ -15,8 +15,11 @@ import {
   ownerNotificationEmail,
   paymentReceivedEmail,
   reviewNotificationEmail,
+  reviewRejectedEmail,
   reviewRequestEmail,
   shippedEmail,
+  withdrawalNotificationEmail,
+  withdrawalReceiptEmail,
   type EmailContent,
   type EmailContext,
 } from './templates'
@@ -324,5 +327,48 @@ export async function sendReviewNotification(payload: Payload, reviewId: number)
     ...reviewNotificationEmail(review, productTitle, context),
     to,
     label: `nowa-opinia-${review.id}`,
+  })
+}
+
+/** Odrzucona opinia — klient dostaje powód i informację, jak się odwołać. */
+export async function sendReviewRejectedEmail(payload: Payload, reviewId: number): Promise<EmailOutcome> {
+  const review = await payload.findByID({ collection: 'reviews', id: reviewId, depth: 1, overrideAccess: true }).catch(() => null)
+  const order = review && typeof review.order === 'object' ? review.order : null
+  if (!review || !order) return 'skipped'
+  const context = await loadContext(payload)
+  const productTitle = typeof review.product === 'object' && review.product ? review.product.title : 'z Twojego zamówienia'
+
+  return deliver(payload, context.settings, {
+    ...reviewRejectedEmail(review, productTitle, order, context),
+    to: order.email,
+    replyTo: context.settings.contact?.email || undefined,
+    label: `opinia-odrzucona-${review.id}`,
+  })
+}
+
+/* ---------- Odstąpienie od umowy ---------- */
+
+/** Potwierdzenie dla klienta (wynik widać przy zgłoszeniu w panelu) i powiadomienie dla sklepu. */
+export async function sendWithdrawalEmails(payload: Payload, withdrawalId: number): Promise<void> {
+  const withdrawal = await payload.findByID({ collection: 'withdrawals', id: withdrawalId, depth: 0, overrideAccess: true }).catch(() => null)
+  if (!withdrawal) return
+  const context = await loadContext(payload)
+  const { settings } = context
+
+  const confirmation = await deliver(payload, settings, {
+    ...withdrawalReceiptEmail(withdrawal, context),
+    to: withdrawal.email,
+    replyTo: settings.contact?.email || undefined,
+    label: `odstapienie-${withdrawal.id}`,
+  })
+  await payload.update({ collection: 'withdrawals', id: withdrawal.id, data: { confirmation }, depth: 0, overrideAccess: true })
+
+  const to = settings.orders?.notificationEmail || settings.contact?.email
+  if (!to) return
+  await deliver(payload, settings, {
+    ...withdrawalNotificationEmail(withdrawal, Boolean(withdrawal.order), context),
+    to,
+    replyTo: withdrawal.email,
+    label: `odstapienie-sklep-${withdrawal.id}`,
   })
 }

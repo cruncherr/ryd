@@ -9,7 +9,7 @@ import { CopyButton, OrderPlacedEffects, PaymentStatusPoller, PayOnlineButton } 
 import { ReviewForm } from '@/components/reviews/ReviewForm'
 import { buttonClass } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
-import { labelOf, ORDER_STATUSES, PAYMENT_METHODS } from '@/lib/constants'
+import { labelOf, ORDER_STATUSES, PAYMENT_METHODS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
 import { safeTrackingUrl } from '@/lib/email/templates'
 import { isOnlinePaymentConfigured } from '@/lib/launch'
 import { formatPLN } from '@/lib/money'
@@ -28,7 +28,7 @@ import {
 import { refreshPaymentStatus } from '@/lib/payments/stripe'
 import { getPayloadClient } from '@/lib/payload'
 import { getSettings } from '@/lib/queries'
-import { getOrderReviews } from '@/lib/reviewData'
+import { getOrderReviews, type OrderReviewState } from '@/lib/reviewData'
 import { canReview, defaultAuthorName } from '@/lib/reviews'
 import { formatPhone } from '@/lib/validation'
 import type { Order, Review, Setting } from '@/payload-types'
@@ -238,11 +238,11 @@ function ItemList({ order }: { order: Order }) {
 const REVIEW_STATE: Record<Review['status'], string> = {
   pending: 'Dziękujemy! Opinia czeka na sprawdzenie — pojawi się przy produkcie po publikacji.',
   published: 'Dziękujemy! Opinia jest już opublikowana przy produkcie.',
-  rejected: 'Opinia nie została opublikowana, bo nie spełnia regulaminu. Napisz do nas, jeśli chcesz ją poprawić.',
+  rejected: 'Opinia nie została opublikowana. Jeśli nie zgadzasz się z tą decyzją, napisz do nas w ciągu 14 dni.',
 }
 
 /** Opinie o produktach z zamówienia: formularz dla nieocenionych, stan dla już wystawionych. */
-function OrderReviews({ order, token, reviewed }: { order: Order; token: string; reviewed: Map<number, Review['status']> }) {
+function OrderReviews({ order, token, reviewed }: { order: Order; token: string; reviewed: Map<number, OrderReviewState> }) {
   // Ten sam produkt w dwóch konfiguracjach to nadal jedna opinia.
   const products = new Map<number, string>()
   for (const item of order.items) {
@@ -265,7 +265,15 @@ function OrderReviews({ order, token, reviewed }: { order: Order; token: string;
               <h3 className="font-medium">{title}</h3>
               <div className="mt-4">
                 {state ? (
-                  <p className="text-[0.9375rem] text-ink-soft">{REVIEW_STATE[state]}</p>
+                  <>
+                    <p className="text-[0.9375rem] text-ink-soft">{REVIEW_STATE[state.status]}</p>
+                    {state.status === 'rejected' && state.reason && (
+                      <p className="mt-3 text-[0.9375rem] whitespace-pre-line">
+                        <span className="text-ink-soft">Powód: </span>
+                        {state.reason}
+                      </p>
+                    )}
+                  </>
                 ) : (
                   <ReviewForm
                     defaultAuthor={defaultAuthorName(order.firstName, order.lastName)}
@@ -308,7 +316,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const reviewable = canReview(order)
   const [settings, reviewed] = await Promise.all([
     getSettings(),
-    reviewable ? getOrderReviews(order.id) : Promise.resolve(new Map<number, Review['status']>()),
+    reviewable ? getOrderReviews(order.id) : Promise.resolve(new Map<number, OrderReviewState>()),
   ])
   const age = orderAgeMs(order)
   const detailed = age < DETAILS_VISIBLE_FOR
@@ -433,6 +441,18 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
               </Link>
             </div>
           </section>
+
+          {!cancelled && (
+            <section aria-labelledby="odstapienie" className="border-t border-line pt-8">
+              <h2 className="display-4" id="odstapienie">
+                Zmieniasz zdanie?
+              </h2>
+              <p className="mt-3 max-w-xl text-ink-soft">Masz 14 dni od odebrania mebla, żeby odstąpić od umowy bez podawania powodu.</p>
+              <Link className={buttonClass({ variant: 'secondary', className: 'mt-5' })} href={`${WITHDRAWAL_PATH}?zamowienie=${token}`} prefetch={false}>
+                {WITHDRAWAL_LABEL}
+              </Link>
+            </section>
+          )}
         </div>
 
         <aside aria-label="Podsumowanie zamówienia" className="lg:col-span-5">

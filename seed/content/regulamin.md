@@ -1,6 +1,6 @@
 ## §1. Postanowienia ogólne
 
-1. Regulamin określa zasady korzystania ze sklepu internetowego, składania zamówień, płatności, dostawy, odstąpienia od umowy oraz reklamacji.
+1. Regulamin określa zasady korzystania ze sklepu internetowego, składania zamówień, płatności, dostawy, odstąpienia od umowy, reklamacji oraz wystawiania opinii o Towarach.
 2. Sklep prowadzi Sprzedawca, którego pełne dane (nazwa, adres, NIP oraz dane kontaktowe) znajdują się w ramce „Dane sprzedawcy” na tej stronie.
 3. Kontakt ze Sprzedawcą jest możliwy pocztą elektroniczną, telefonicznie oraz przez formularz kontaktowy w sklepie.
 4. Użyte w regulaminie pojęcia oznaczają:
@@ -14,15 +14,16 @@
 ## §2. Wymagania techniczne
 
 1. Do korzystania ze sklepu potrzebne są: urządzenie z dostępem do internetu, aktualna przeglądarka internetowa oraz aktywny adres e-mail.
-2. Sprzedawca świadczy drogą elektroniczną nieodpłatne usługi: przeglądanie oferty, koszyk, formularz zamówienia oraz formularz kontaktowy. Umowa o świadczenie tych usług jest zawierana z chwilą rozpoczęcia korzystania z nich i może zostać rozwiązana w każdej chwili przez zaprzestanie korzystania.
+2. Sprzedawca świadczy drogą elektroniczną nieodpłatne usługi: przeglądanie oferty, koszyk, formularz zamówienia, formularz kontaktowy, formularz odstąpienia od umowy, formularz opinii, zamawianie próbek tkanin, powiadomienia o dostępności Towaru oraz newsletter. Umowa o świadczenie tych usług jest zawierana z chwilą rozpoczęcia korzystania z nich i może zostać rozwiązana w każdej chwili przez zaprzestanie korzystania.
 3. Klient zobowiązany jest korzystać ze sklepu zgodnie z prawem i dobrymi obyczajami, w szczególności nie dostarczać treści o charakterze bezprawnym.
-4. Reklamacje dotyczące działania sklepu można zgłaszać na adres e-mail Sprzedawcy. Sprzedawca odpowiada na nie w terminie 14 dni.
+4. Newsletter jest wysyłany wyłącznie osobom, które wyraziły na to zgodę. Zgodę można w każdej chwili wycofać, pisząc na adres e-mail Sprzedawcy.
+5. Reklamacje dotyczące działania sklepu można zgłaszać na adres e-mail Sprzedawcy. Sprzedawca odpowiada na nie w terminie 14 dni.
 
 ## §3. Składanie zamówień
 
 1. Zamówienia można składać przez całą dobę za pośrednictwem formularza zamówienia w sklepie. Założenie konta nie jest wymagane.
 2. Aby złożyć zamówienie, Klient kolejno:
-   - dodaje wybrany Towar do koszyka, wybierając dostępny kolor lub wariant;
+   - wybiera Towar, a jeśli jest to możliwe — także jego wymiar, tkaninę, kolor i inne opcje, po czym dodaje go do koszyka;
    - podaje dane potrzebne do realizacji zamówienia: imię i nazwisko, adres dostawy, adres e-mail i numer telefonu, a jeśli chce otrzymać fakturę na firmę — również dane firmy i NIP;
    - wybiera sposób dostawy i sposób płatności;
    - zapoznaje się z regulaminem i polityką prywatności oraz potwierdza to w formularzu;
@@ -34,12 +35,12 @@
 ## §4. Ceny i płatności
 
 1. Ceny Towarów są podane w złotych polskich i są cenami brutto (zawierają podatek VAT), o ile przy cenie nie wskazano inaczej. Ceny nie zawierają kosztów dostawy, które są podawane w formularzu zamówienia przed jego zatwierdzeniem.
-2. Przy każdej informacji o obniżeniu ceny Sprzedawca podaje również najniższą cenę Towaru, jaka obowiązywała w okresie 30 dni przed wprowadzeniem obniżki.
+2. Przy każdej informacji o obniżeniu ceny Sprzedawca podaje również najniższą cenę Towaru, jaka obowiązywała w okresie 30 dni przed wprowadzeniem obniżki. Cena promocyjna z podanym terminem obowiązuje zamówienia złożone przed jego upływem.
 3. Dostępne sposoby płatności są wskazane w formularzu zamówienia. Mogą nimi być:
    - przelew tradycyjny na rachunek bankowy Sprzedawcy;
    - płatność przy odbiorze;
    - płatność elektroniczna (np. BLIK, szybki przelew, karta płatnicza) za pośrednictwem operatora płatności wskazanego w formularzu zamówienia.
-4. W przypadku przelewu tradycyjnego płatność powinna zostać dokonana w terminie [UZUPEŁNIJ: np. 7] dni od złożenia zamówienia. Brak płatności w tym terminie może spowodować anulowanie zamówienia, o czym Sprzedawca poinformuje Klienta.
+4. W przypadku przelewu tradycyjnego płatność powinna zostać dokonana w terminie 7 dni od złożenia zamówienia. Brak płatności w tym terminie może spowodować anulowanie zamówienia, o czym Sprzedawca poinformuje Klienta.
 5. Do każdego zamówienia Sprzedawca wystawia dowód zakupu. Faktura jest wystawiana na życzenie Klienta zgłoszone w formularzu zamówienia.
 
 ## §5. Dostawa
@@ -53,12 +54,14 @@
 ## §6. Prawo odstąpienia od umowy
 
 1. Konsument oraz Przedsiębiorca na prawach konsumenta może odstąpić od Umowy bez podania przyczyny w terminie 14 dni od dnia, w którym wszedł w posiadanie Towaru (on sam lub wskazana przez niego osoba inna niż przewoźnik).
-2. Aby skorzystać z prawa odstąpienia, należy przed upływem terminu przesłać Sprzedawcy jednoznaczne oświadczenie — pocztą elektroniczną lub listownie. Można skorzystać z wzoru formularza zamieszczonego na końcu regulaminu, ale nie jest to obowiązkowe.
+2. Aby skorzystać z prawa odstąpienia, należy przed upływem terminu złożyć Sprzedawcy jednoznaczne oświadczenie. Można to zrobić:
+   - w sklepie, za pomocą funkcji [Odstąp od umowy tutaj](/odstapienie), dostępnej w stopce każdej strony i na stronie zamówienia — Sprzedawca niezwłocznie potwierdza wtedy e-mailem otrzymanie oświadczenia, podając jego treść oraz datę i godzinę złożenia;
+   - pocztą elektroniczną lub listownie, także z użyciem wzoru formularza zamieszczonego na końcu regulaminu, co nie jest obowiązkowe.
 3. Towar należy odesłać lub przekazać Sprzedawcy niezwłocznie, nie później niż 14 dni od dnia odstąpienia od Umowy.
-4. Bezpośredni koszt zwrotu Towaru ponosi Klient. Ze względu na rozmiary mebli Towar zwykle nie może zostać odesłany zwykłą pocztą; szacunkowy koszt jego odesłania wynosi około [UZUPEŁNIJ: kwota] zł.
+4. Bezpośredni koszt zwrotu Towaru ponosi Klient. Ze względu na rozmiary mebli Towar zwykle nie może zostać odesłany zwykłą pocztą; szacunkowy koszt jego odesłania firmą transportową wynosi od 200 do 400 zł, zależnie od wymiarów Towaru i miejsca odbioru.
 5. Sprzedawca zwraca wszystkie otrzymane płatności, w tym koszt najtańszego oferowanego sposobu dostawy, niezwłocznie, nie później niż 14 dni od dnia otrzymania oświadczenia o odstąpieniu. Zwrot następuje przy użyciu takiego samego sposobu płatności, jakiego użył Klient, chyba że Klient zgodzi się na inny sposób, który nie wiąże się dla niego z kosztami. Sprzedawca może wstrzymać się ze zwrotem do chwili otrzymania Towaru lub dowodu jego odesłania.
 6. Klient odpowiada za zmniejszenie wartości Towaru będące wynikiem korzystania z niego w sposób wykraczający poza konieczny do stwierdzenia charakteru, cech i funkcjonowania Towaru.
-7. Prawo odstąpienia nie przysługuje w przypadkach wskazanych w art. 38 ustawy o prawach konsumenta, w szczególności gdy przedmiotem Umowy jest rzecz nieprefabrykowana, wyprodukowana według specyfikacji Klienta lub służąca zaspokojeniu jego zindywidualizowanych potrzeb. [UZUPEŁNIJ: jeśli wykonujesz meble na indywidualne zamówienie spoza standardowej oferty, opisz tutaj, których zamówień to dotyczy; jeśli nie — usuń to zdanie.]
+7. Prawo odstąpienia nie przysługuje w przypadkach wskazanych w art. 38 ustawy o prawach konsumenta, w szczególności gdy przedmiotem Umowy jest rzecz nieprefabrykowana, wyprodukowana według specyfikacji Klienta lub służąca zaspokojeniu jego zindywidualizowanych potrzeb. Wybór wymiaru, tkaniny, koloru lub innych opcji spośród dostępnych w sklepie nie pozbawia Klienta prawa odstąpienia. Wyłączenie może dotyczyć tylko Towarów wykonanych na indywidualne zamówienie spoza oferty sklepu, o czym Sprzedawca informuje Klienta przed zawarciem Umowy.
 
 ## §7. Reklamacje
 
@@ -79,15 +82,35 @@
 2. Szczegółowe informacje o tych procedurach są dostępne na stronie Urzędu Ochrony Konkurencji i Konsumentów.
 3. Skorzystanie z pozasądowych sposobów rozpatrywania sporów jest dobrowolne dla obu stron.
 
-## §9. Dane osobowe
+## §9. Opinie o Towarach
+
+1. Opinię o Towarze może wystawić wyłącznie Klient, który kupił ten Towar w sklepie. Wystawienie opinii jest dobrowolne i bezpłatne.
+2. Sprzedawca sprawdza, czy opinia pochodzi od osoby, która kupiła Towar: formularz opinii jest dostępny tylko na stronie zamówienia Klienta, do której prowadzi indywidualny odnośnik, i dopiero po wysłaniu zamówienia. Takie opinie są oznaczone jako „Zweryfikowany zakup”.
+3. Do każdego Towaru z zamówienia można wystawić jedną opinię. Zawiera ona ocenę od 1 do 5 gwiazdek, treść i podpis wybrany przez Klienta oraz, opcjonalnie, tytuł.
+4. Opinia powinna być zgodna z prawdą i opierać się na własnych doświadczeniach Klienta. Nie może zawierać:
+   - treści bezprawnych, wulgarnych, obraźliwych lub nawołujących do nienawiści;
+   - danych osobowych, w szczególności adresów i numerów telefonu;
+   - reklam, odnośników do innych stron i spamu;
+   - treści naruszających prawa innych osób, w tym prawa autorskie;
+   - treści niezwiązanych z Towarem lub przebiegiem zakupu.
+5. Przed publikacją Sprzedawca sprawdza opinię wyłącznie pod kątem zgodności z ust. 4, w terminie 7 dni od jej otrzymania. Publikuje wszystkie opinie, które spełniają te wymagania, zarówno pozytywne, jak i negatywne. Ocena nie ma wpływu na decyzję o publikacji.
+6. Sprzedawca nie zmienia treści opinii, nie zamieszcza ani nie zleca zamieszczania nieprawdziwych opinii i nie oferuje korzyści w zamian za ich wystawienie. Może publicznie odpowiedzieć na opinię.
+7. Opinie są wyświetlane od najnowszej. Średnia ocena Towaru to średnia arytmetyczna ocen ze wszystkich opublikowanych opinii, zaokrąglona do jednego miejsca po przecinku.
+8. Jeżeli Sprzedawca odmówi publikacji opinii lub ją wycofa, informuje o tym Klienta e-mailem i podaje powód. Klient może w ciągu 14 dni odwołać się od tej decyzji e-mailem. Sprzedawca rozpatruje odwołanie w terminie 14 dni.
+9. Klient może w każdej chwili zażądać usunięcia swojej opinii, pisząc na adres e-mail Sprzedawcy. Po jej usunięciu może wystawić nową.
+10. Każdy może zgłosić e-mailem lub przez formularz kontaktowy, że opinia jest bezprawna lub narusza regulamin. W zgłoszeniu należy wskazać opinię i uzasadnić zastrzeżenia. Sprzedawca rozpatruje zgłoszenie bez zbędnej zwłoki i informuje zgłaszającego o decyzji.
+11. Wysyłając opinię, Klient zgadza się na jej nieodpłatną publikację w sklepie wraz z podpisem, oceną i datą, a także na jej wyświetlanie w wynikach wyszukiwarek internetowych. Zgoda obowiązuje do czasu usunięcia opinii.
+12. Wystawienie opinii nie jest reklamacją. Reklamacje składa się w sposób opisany w §7.
+
+## §10. Dane osobowe
 
 Administratorem danych osobowych Klientów jest Sprzedawca. Zasady przetwarzania danych oraz informacje o plikach cookie opisuje Polityka prywatności dostępna w sklepie.
 
-## §10. Postanowienia końcowe
+## §11. Postanowienia końcowe
 
 1. Umowy zawierane są w języku polskim i podlegają prawu polskiemu. Postanowienia regulaminu nie wyłączają ani nie ograniczają praw Konsumentów wynikających z bezwzględnie obowiązujących przepisów.
 2. Sprzedawca może zmienić regulamin z ważnych powodów, takich jak zmiana przepisów, sposobów płatności lub dostawy. Do zamówień złożonych przed zmianą stosuje się regulamin obowiązujący w chwili złożenia zamówienia.
-3. Regulamin obowiązuje od dnia [UZUPEŁNIJ: data].
+3. Regulamin obowiązuje od 1 stycznia 2027 r.
 
 ## Wzór formularza odstąpienia od umowy
 

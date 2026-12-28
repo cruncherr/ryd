@@ -101,7 +101,9 @@ export const getLatestReviews = cache(async (limit: number): Promise<LatestRevie
 })
 
 /** Opinie wystawione w ramach zamówienia (z ich stanem) — do strony zamówienia klienta. */
-export async function getOrderReviews(orderId: number): Promise<Map<number, Review['status']>> {
+export type OrderReviewState = { status: Review['status']; reason: string | null }
+
+export async function getOrderReviews(orderId: number): Promise<Map<number, OrderReviewState>> {
   const payload = await getPayloadClient()
   const result = await payload.find({
     collection: 'reviews',
@@ -109,13 +111,13 @@ export async function getOrderReviews(orderId: number): Promise<Map<number, Revi
     limit: 50,
     pagination: false,
     overrideAccess: true,
-    select: { product: true, status: true },
+    select: { product: true, status: true, rejectionReason: true },
     where: { order: { equals: orderId } },
   })
-  const map = new Map<number, Review['status']>()
+  const map = new Map<number, OrderReviewState>()
   for (const review of result.docs) {
     const productId = relationId(review.product)
-    if (productId !== null) map.set(productId, review.status)
+    if (productId !== null) map.set(productId, { status: review.status, reason: review.rejectionReason?.trim() || null })
   }
   return map
 }

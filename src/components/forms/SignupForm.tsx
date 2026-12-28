@@ -8,7 +8,7 @@ import { buttonClass } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { LEGAL_SLUGS } from '@/lib/constants'
 import { subscribe } from '@/lib/signup/actions'
-import { SIGNUP_FIELD_ORDER, type SignupErrors } from '@/lib/validation'
+import { NEWSLETTER_CONSENT, SIGNUP_FIELD_ORDER, type SignupErrors } from '@/lib/validation'
 
 type Props = {
   /** Produkt, o którego dostępności powiadomić; bez niego — zapis do newslettera. */
@@ -35,6 +35,7 @@ export function SignupForm({
 }: Props) {
   const uid = useId()
   const [values, setValues] = useState<Values>({ name: '', email: '', phone: '' })
+  const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('')
   const [errors, setErrors] = useState<SignupErrors>({})
   const [message, setMessage] = useState<string | null>(null)
@@ -46,7 +47,7 @@ export function SignupForm({
     if (status === 'sending') return
     setStatus('sending')
     setMessage(null)
-    const result = await subscribe({ form: values, website, productId }).catch(() => null)
+    const result = await subscribe({ form: values, consent, website, productId }).catch(() => null)
     if (result?.ok) {
       setStatus('done')
       return
@@ -109,6 +110,28 @@ export function SignupForm({
         {field('email', 'E-mail', { type: 'email', autoComplete: 'email', inputMode: 'email' })}
       </div>
       {withPhone && field('phone', 'Telefon', { type: 'tel', autoComplete: 'tel', inputMode: 'tel' })}
+      {/* Newsletter to marketing — potrzebna jest osobna, niezaznaczona z góry zgoda. Powiadomienie o produkcie to odpowiedź na prośbę klienta. */}
+      {!productId && (
+        <div>
+          <label className={cn('flex cursor-pointer items-start gap-3 text-[0.9375rem]', dark && 'text-paper/80')}>
+            <input
+              aria-describedby={errors.consent ? `${uid}-consent-blad` : undefined}
+              aria-invalid={errors.consent ? true : undefined}
+              checked={consent}
+              className={cn('mt-0.5 size-5 shrink-0', dark ? 'accent-paper' : 'accent-ink')}
+              id={`${uid}-consent`}
+              onChange={(event) => setConsent(event.target.checked)}
+              type="checkbox"
+            />
+            <span>{NEWSLETTER_CONSENT}</span>
+          </label>
+          {errors.consent && (
+            <p className={cn('field-message', dark ? 'text-[#f3b9a9]' : 'text-danger')} id={`${uid}-consent-blad`}>
+              {errors.consent}
+            </p>
+          )}
+        </div>
+      )}
       {/* Pole-pułapka na automaty — niewidoczne dla ludzi i czytników ekranu. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor={`${uid}-www`}>Strona internetowa</label>

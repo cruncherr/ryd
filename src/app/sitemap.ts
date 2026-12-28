@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 
 import { categoryPath, primaryImage, productPath } from '@/lib/catalog'
+import { WITHDRAWAL_PATH } from '@/lib/constants'
 import { getCategories, getProducts, getPublishedPageSlugs, getSettings } from '@/lib/queries'
 import { absoluteUrl } from '@/lib/site'
 
@@ -38,6 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }),
     { url: absoluteUrl('/kontakt'), changeFrequency: 'yearly', priority: 0.4 },
+    { url: absoluteUrl(WITHDRAWAL_PATH), changeFrequency: 'yearly', priority: 0.2 },
     ...pages
       .filter((page) => page.slug !== 'kontakt')
       .map((page) => ({

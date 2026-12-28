@@ -11,5 +11,3 @@ Sofa to mebel, z którego korzysta się codziennie: rano z kawą, wieczorem przy
 ## Porozmawiajmy
 
 Nie masz pewności, która sofa będzie pasować do Twojego wnętrza albo czy zmieści się w salonie? Napisz lub zadzwoń — podamy wymiary, opowiemy o tkaninach i pomożemy wybrać.
-
-[UZUPEŁNIJ: dopisz kilka zdań o swojej firmie — skąd jesteście, od kiedy działacie, gdzie powstają meble. Prawdziwa historia sprzedaje lepiej niż ogólne hasła.]

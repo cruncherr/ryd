@@ -1,17 +1,11 @@
 import 'dotenv/config'
 
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
-import { collectPageErrors, expectAccessible, fillCheckout, testCustomer } from './helpers'
+import { adminHeaders, collectPageErrors, expectAccessible, placeOrder, testCustomer } from './helpers'
 
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
 const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)/.test(process.env.E2E_BASE_URL || 'http://localhost:3000')
-
-async function adminHeaders(request: APIRequestContext): Promise<Record<string, string>> {
-  const response = await request.post('/api/users/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })
-  expect(response.ok()).toBe(true)
-  return { Authorization: `JWT ${((await response.json()) as { token: string }).token}` }
-}
 
 /** Wypełnienie gwiazdek zgadza się z oceną wszędzie na stronie: ocena 4 nie może wyglądać jak 5. */
 async function expectHonestStars(page: Page): Promise<void> {
@@ -37,18 +31,7 @@ test.describe('opinie klientów', () => {
     const productPath = '/produkt/sofa-rozkladana-visby'
     const text = `Wygodna do siedzenia i do spania, tkanina miła w dotyku. Test ${testInfo.project.name} ${Date.now()}.`
 
-    // Zakup.
-    await page.goto(productPath)
-    await page.getByRole('button', { name: 'Dodaj do koszyka' }).first().click()
-    await page.getByRole('dialog').getByRole('link', { name: 'Przejdź do zamówienia' }).click()
-    await page.waitForURL('**/zamowienie')
-    await fillCheckout(page, testCustomer(`opinia-${testInfo.project.name}`))
-    await page.getByRole('radio', { name: /Przelew tradycyjny/ }).check({ force: true })
-    await page.getByRole('checkbox', { name: /Akceptuję/ }).check()
-    await page.getByRole('button', { name: 'Zamawiam z obowiązkiem zapłaty' }).click()
-    await page.waitForURL('**/zamowienie/potwierdzenie/**')
-    const orderUrl = page.url()
-    const token = new URL(orderUrl).pathname.split('/').pop() ?? ''
+    const { url: orderUrl, token } = await placeOrder(page, productPath, testCustomer(`opinia-${testInfo.project.name}`))
 
     // Przed wysyłką nie ma czego oceniać.
     await expect(page.getByRole('heading', { name: 'Jak oceniasz zakup?' })).toHaveCount(0)
@@ -103,6 +86,14 @@ test.describe('opinie klientów', () => {
     await page.goto('/')
     await expect(page.locator('#opinie').getByRole('heading', { name: /Co mówią/ })).toBeVisible()
     await expectHonestStars(page)
+
+    // Wycofanie opinii wymaga powodu, a klient widzi go na stronie zamówienia.
+    const withoutReason = await request.patch(`/api/reviews/${reviewId}`, { headers, data: { status: 'rejected' } })
+    expect(withoutReason.status()).toBe(400)
+    const reason = 'Opinia zawiera dane osobowe (§9 ust. 4 regulaminu).'
+    expect((await request.patch(`/api/reviews/${reviewId}`, { headers, data: { status: 'rejected', rejectionReason: reason } })).ok()).toBe(true)
+    await page.goto(orderUrl)
+    await expect(page.getByText(reason)).toBeVisible()
     expect(errors).toEqual([])
   })
 })

@@ -1,4 +1,4 @@
-import { labelOf, LEGAL_SLUGS, PAYMENT_METHODS } from '@/lib/constants'
+import { labelOf, LEGAL_SLUGS, PAYMENT_METHODS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
 import { formatPLN } from '@/lib/money'
 import {
   addressLines,
@@ -56,6 +56,11 @@ const absolute = (siteUrl: string, path: string | null): string | null => {
 
 export function orderPageUrl(order: Pick<Order, 'accessToken'>, siteUrl: string): string {
   return `${siteUrl}/zamowienie/potwierdzenie/${order.accessToken ?? ''}`
+}
+
+/** Funkcja odstąpienia od umowy z danymi tego zamówienia. */
+function withdrawalUrl(order: Pick<Order, 'accessToken'>, siteUrl: string): string {
+  return `${siteUrl}${WITHDRAWAL_PATH}?zamowienie=${order.accessToken ?? ''}`
 }
 
 function emailItems(order: Order, siteUrl: string): EmailItem[] {
@@ -179,6 +184,7 @@ export function orderConfirmationEmail(order: Order, context: EmailContext, atta
   const legalLinks: Array<[string, string]> = [
     ['Regulamin sklepu', `${siteUrl}/${LEGAL_SLUGS.terms}`],
     ['Zwroty i reklamacje', `${siteUrl}/${LEGAL_SLUGS.returns}`],
+    [WITHDRAWAL_LABEL, withdrawalUrl(order, siteUrl)],
   ]
   const attachmentNote =
     attachments.length > 0
@@ -404,7 +410,7 @@ export function shippedEmail(order: Order, context: EmailContext): EmailContent 
     paragraph([`<strong>${escapeHtml(customerFullName(order))}</strong>`, ...addressLines(order).map((line) => escapeHtml(line))].join('<br>')),
     divider(),
     paragraph(escapeHtml(checkNote), { soft: true }),
-    paragraph(link('Zobacz zamówienie', url), { soft: true }),
+    paragraph(`${link('Zobacz zamówienie', url)} · ${link(WITHDRAWAL_LABEL, withdrawalUrl(order, siteUrl))}`, { soft: true }),
   ].join('\n')
 
   return {
@@ -555,5 +561,126 @@ export function reviewNotificationEmail(
     subject,
     html: renderLayout({ subject, preheader: review.body.slice(0, 120), storeName, siteUrl, content, footerLines: [`Powiadomienie ze sklepu ${storeName}.`] }),
     text: [subject, `Podpis: ${review.authorName}`, review.title ?? '', review.body, `Panel: ${adminUrl}`].filter(Boolean).join('\n\n'),
+  }
+}
+
+/** Odrzucona opinia: powód i droga odwołania (regulamin, zasady opinii). */
+export function reviewRejectedEmail(
+  review: { title?: string | null; body: string; rejectionReason?: string | null },
+  productTitle: string,
+  order: Order,
+  context: EmailContext,
+): EmailContent {
+  const { settings, siteUrl } = context
+  const storeName = storeNameOf(settings)
+  const subject = `Twoja opinia o produkcie ${productTitle} nie została opublikowana`
+  const reason = review.rejectionReason?.trim() || 'Opinia nie spełnia zasad opisanych w regulaminie.'
+  const appeal =
+    'Jeśli nie zgadzasz się z tą decyzją, odpowiedz na tę wiadomość w ciągu 14 dni i napisz dlaczego. Rozpatrzymy odwołanie w ciągu 14 dni. Możesz też poprosić o usunięcie opinii i wystawić nową.'
+
+  return {
+    subject,
+    html: renderLayout({
+      subject,
+      preheader: reason.slice(0, 120),
+      storeName,
+      siteUrl,
+      content: [
+        heading('Nie opublikowaliśmy Twojej opinii'),
+        paragraph(escapeHtml(`Dziękujemy za opinię o produkcie ${productTitle}. Nie możemy jej pokazać w sklepie z tego powodu:`)),
+        panel(escapeMultiline(reason)),
+        paragraph(escapeHtml('Ocena nie miała na to wpływu — publikujemy także krytyczne opinie.')),
+        paragraph(escapeHtml(appeal)),
+        paragraph(link('Regulamin sklepu', `${siteUrl}/${LEGAL_SLUGS.terms}`), { soft: true }),
+        subheading('Twoja opinia'),
+        paragraph(escapeMultiline([review.title, review.body].filter(Boolean).join('\n')), { soft: true }),
+      ].join('\n'),
+      footerLines: customerFooter(context),
+    }),
+    text: [subject, `Powód: ${reason}`, 'Ocena nie miała na to wpływu.', appeal, `Zamówienie: ${order.orderNumber}`, review.body].join('\n\n'),
+  }
+}
+
+/* ---------- Odstąpienie od umowy ---------- */
+
+type WithdrawalData = { id: number; orderNumber: string; name: string; email: string; items: string; note?: string | null; submittedAt: string }
+
+const withdrawalRows = (data: WithdrawalData): Array<[string, string]> => [
+  ['Data i godzina', escapeHtml(formatOrderDateTime(data.submittedAt))],
+  ['Zamówienie', escapeHtml(data.orderNumber)],
+  ['Imię i nazwisko', escapeHtml(data.name)],
+]
+
+/** Potwierdzenie dla klienta: pełna treść oświadczenia z datą i godziną oraz dalsze kroki. */
+export function withdrawalReceiptEmail(data: WithdrawalData, context: EmailContext): EmailContent {
+  const { settings, siteUrl } = context
+  const storeName = storeNameOf(settings)
+  const subject = `Potwierdzenie odstąpienia od umowy — zamówienie ${data.orderNumber}`
+  const intro = 'Otrzymaliśmy Twoje oświadczenie o odstąpieniu od umowy. Zachowaj tę wiadomość — jest potwierdzeniem jego złożenia.'
+  const steps = [
+    'Mebel odeślij lub przekaż nam w ciągu 14 dni od złożenia oświadczenia. Odpowiedz na tę wiadomość, a pomożemy zorganizować transport. Jeśli nie masz jeszcze mebla, nie musisz nic robić.',
+    'Pieniądze, razem z kosztem najtańszej oferowanej dostawy, zwrócimy w ciągu 14 dni od otrzymania oświadczenia. Możemy poczekać ze zwrotem, aż mebel do nas wróci albo potwierdzisz jego nadanie.',
+  ]
+  return {
+    subject,
+    html: renderLayout({
+      subject,
+      preheader: intro,
+      storeName,
+      siteUrl,
+      content: [
+        heading('Potwierdzamy odstąpienie od umowy'),
+        paragraph(escapeHtml(intro)),
+        panel(keyValues(withdrawalRows(data))),
+        subheading('Czego dotyczy'),
+        paragraph(escapeMultiline(data.items)),
+        data.note ? subheading('Uwagi') + paragraph(escapeMultiline(data.note)) : '',
+        subheading('Co dalej'),
+        ...steps.map((step) => paragraph(escapeHtml(step))),
+        paragraph(link('Zasady zwrotów', `${siteUrl}/${LEGAL_SLUGS.returns}`), { soft: true }),
+      ].join('\n'),
+      footerLines: [sellerLine(settings), [settings.contact?.email, formatPhone(settings.contact?.phone)].filter(Boolean).join(' · ')],
+    }),
+    text: [
+      'Potwierdzamy odstąpienie od umowy',
+      intro,
+      `Data i godzina: ${formatOrderDateTime(data.submittedAt)}\nZamówienie: ${data.orderNumber}\nImię i nazwisko: ${data.name}`,
+      `CZEGO DOTYCZY\n${data.items}`,
+      data.note ? `UWAGI\n${data.note}` : '',
+      `CO DALEJ\n${steps.join('\n')}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+  }
+}
+
+/** Powiadomienie dla sklepu o odstąpieniu. */
+export function withdrawalNotificationEmail(data: WithdrawalData, matched: boolean, context: EmailContext): EmailContent {
+  const { settings, siteUrl } = context
+  const storeName = storeNameOf(settings)
+  const subject = `Odstąpienie od umowy: zamówienie ${data.orderNumber}`
+  const adminUrl = `${siteUrl}/admin/collections/withdrawals/${data.id}`
+  const note = matched
+    ? 'Masz 14 dni od daty zgłoszenia na zwrot pieniędzy. Możesz poczekać ze zwrotem, aż mebel wróci albo klient potwierdzi jego nadanie.'
+    : 'Numer zamówienia i e-mail nie pasują do żadnego zamówienia w sklepie. Skontaktuj się z klientem i wskaż zamówienie w panelu.'
+  return {
+    subject,
+    html: renderLayout({
+      subject,
+      preheader: `${data.name}, zamówienie ${data.orderNumber}`,
+      storeName,
+      siteUrl,
+      content: [
+        heading('Klient odstąpił od umowy'),
+        keyValues([...withdrawalRows(data), ['E-mail', link(data.email, `mailto:${data.email}`)]]),
+        subheading('Czego dotyczy'),
+        panel(escapeMultiline(data.items)),
+        data.note ? subheading('Uwagi klienta') + panel(escapeMultiline(data.note)) : '',
+        paragraph(escapeHtml(note)),
+        button('Otwórz w panelu', adminUrl),
+      ].join('\n'),
+      footerLines: [`Powiadomienie ze sklepu ${storeName}.`],
+    }),
+    text: [subject, `${data.name}, ${data.email}`, data.items, data.note ?? '', note, `Panel: ${adminUrl}`].filter(Boolean).join('\n\n'),
   }
 }

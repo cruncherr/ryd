@@ -8,13 +8,21 @@ Administratorem danych osobowych jest Sprzedawca prowadzący sklep. Jego pełne 
 
 **Kontakt.** Gdy piszesz do nas przez formularz kontaktowy, e-mailem lub dzwonisz, przetwarzamy dane, które nam podajesz, aby odpowiedzieć na Twoje pytanie. Podstawą jest nasz prawnie uzasadniony interes polegający na obsłudze zapytań (art. 6 ust. 1 lit. f RODO), a gdy pytanie dotyczy zamówienia — także wykonanie umowy (art. 6 ust. 1 lit. b RODO).
 
+**Próbki tkanin.** Gdy zamawiasz próbki, przetwarzamy imię i nazwisko, adres i e-mail, aby je wysłać i odpowiedzieć na Twoje pytania. Robimy to na Twoje żądanie (art. 6 ust. 1 lit. b RODO).
+
+**Newsletter.** Jeśli wyrazisz zgodę, przetwarzamy Twoje imię i adres e-mail, aby wysyłać informacje o promocjach i nowościach (art. 6 ust. 1 lit. a RODO). Zgodę wycofasz w każdej chwili, odpowiadając na wiadomość lub pisząc na nasz adres e-mail.
+
+**Powiadomienie o dostępności.** Gdy prosisz o wiadomość, że produkt znów jest w sprzedaży, używamy Twojego imienia i adresu e-mail tylko do wysłania tej wiadomości. Podstawą jest nasz prawnie uzasadniony interes polegający na spełnieniu Twojej prośby (art. 6 ust. 1 lit. f RODO).
+
+**Opinie.** Gdy wystawiasz opinię, przetwarzamy jej treść, ocenę, podpis i numer zamówienia, aby potwierdzić zakup i opublikować opinię. Podstawą jest nasz prawnie uzasadniony interes polegający na prezentowaniu rzetelnych opinii o produktach (art. 6 ust. 1 lit. f RODO). W sklepie widać tylko podpis, ocenę, datę i treść.
+
 **Reklamacje i zwroty.** Dane potrzebne do rozpatrzenia reklamacji lub odstąpienia od umowy przetwarzamy na podstawie obowiązków prawnych (art. 6 ust. 1 lit. c RODO).
 
 **Ustalenie i obrona roszczeń.** Dane możemy przechowywać w celu ustalenia, dochodzenia lub obrony przed roszczeniami, co stanowi nasz prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO).
 
 **Statystyka i marketing.** Narzędzia analityczne i marketingowe uruchamiamy wyłącznie wtedy, gdy wyrazisz na to zgodę w banerze plików cookie (art. 6 ust. 1 lit. a RODO). Zgodę możesz w każdej chwili wycofać.
 
-Podanie danych jest dobrowolne, ale niezbędne do złożenia zamówienia lub uzyskania odpowiedzi na zapytanie.
+Podanie danych jest dobrowolne, ale niezbędne do złożenia zamówienia, uzyskania odpowiedzi na zapytanie lub skorzystania z wybranej usługi, np. wysyłki próbek.
 
 ## Komu przekazujemy dane
 
@@ -22,11 +30,9 @@ Dane przekazujemy wyłącznie podmiotom, które pomagają nam prowadzić sklep i
 
 - firmom kurierskim i transportowym dostarczającym zamówienia;
 - operatorowi płatności, jeżeli wybierzesz płatność elektroniczną;
-- dostawcom hostingu, poczty elektronicznej i oprogramowania sklepu;
+- dostawcom hostingu, bazy danych i poczty elektronicznej, w tym Vercel Inc. (strona i zdjęcia) oraz Neon (baza danych);
 - biuru rachunkowemu oraz podmiotom świadczącym nam pomoc prawną;
 - dostawcom narzędzi analitycznych i marketingowych — tylko jeśli wyrazisz na to zgodę.
-
-[UZUPEŁNIJ: wpisz nazwy firm, z których usług faktycznie korzystasz — np. firma kurierska, operator płatności, dostawca hostingu.]
 
 Niektórzy dostawcy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym. W takim przypadku przekazanie odbywa się na podstawie mechanizmów przewidzianych w RODO, w szczególności decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony lub standardowych klauzul umownych.
 
@@ -34,7 +40,8 @@ Niektórzy dostawcy mogą przetwarzać dane poza Europejskim Obszarem Gospodarcz
 
 - dane dotyczące zamówień — przez czas realizacji umowy, a następnie do upływu terminów przedawnienia roszczeń;
 - dokumenty księgowe — przez okres wymagany przepisami podatkowymi i rachunkowymi, co do zasady 5 lat od końca roku, w którym powstał obowiązek podatkowy;
-- korespondencję i zapytania — przez czas potrzebny do udzielenia odpowiedzi, a następnie nie dłużej niż [UZUPEŁNIJ: np. 12 miesięcy];
+- korespondencję i zapytania — przez czas potrzebny do udzielenia odpowiedzi, a następnie nie dłużej niż 12 miesięcy;
+- opinie — do czasu ich usunięcia, którego możesz zażądać w każdej chwili;
 - dane przetwarzane na podstawie zgody — do czasu jej wycofania.
 
 ## Twoje prawa
@@ -47,7 +54,7 @@ Masz prawo do:
 - przenoszenia danych;
 - sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie;
 - wycofania zgody w dowolnym momencie, bez wpływu na zgodność z prawem przetwarzania sprzed jej wycofania;
-- wniesienia skargi do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa).
+- wniesienia skargi do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stanisława Moniuszki 1A, 00-014 Warszawa).
 
 Aby skorzystać ze swoich praw, napisz do nas na adres e-mail podany w ramce „Dane sprzedawcy”.
 
@@ -57,7 +64,7 @@ Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym pr
 
 Sklep korzysta z pamięci przeglądarki oraz plików cookie w następujący sposób:
 
-- **Niezbędne.** Zawartość koszyka oraz Twój wybór dotyczący zgód zapisujemy w pamięci przeglądarki na Twoim urządzeniu. Są one konieczne do działania sklepu i nie wymagają zgody.
+- **Niezbędne.** Zawartość koszyka oraz Twój wybór dotyczący zgód zapisujemy w pamięci przeglądarki na Twoim urządzeniu. Dane wpisane w formularzu zamówienia zostają tam tylko do złożenia zamówienia albo zamknięcia karty. Są one konieczne do działania sklepu i nie wymagają zgody.
 - **Analityczne i marketingowe.** Jeśli korzystamy z narzędzi takich jak Google Analytics lub Meta Pixel, uruchamiamy je dopiero po wyrażeniu przez Ciebie zgody w banerze. Pomagają nam zrozumieć, jak klienci korzystają ze sklepu, i mierzyć skuteczność reklam.
 
 Swoją decyzję możesz zmienić w każdej chwili, klikając „Ustawienia cookies” w stopce sklepu. Pliki cookie możesz też usunąć lub zablokować w ustawieniach przeglądarki.
@@ -66,4 +73,4 @@ Swoją decyzję możesz zmienić w każdej chwili, klikając „Ustawienia cooki
 
 Politykę możemy aktualizować, gdy zmienią się przepisy lub sposób działania sklepu. Aktualna wersja jest zawsze dostępna na tej stronie.
 
-Obowiązuje od dnia [UZUPEŁNIJ: data].
+Obowiązuje od 1 stycznia 2027 r.

@@ -65,6 +65,20 @@ export const Reviews: CollectionConfig = {
     { name: 'title', type: 'text', label: 'Tytuł', maxLength: 80, admin: { readOnly: true } },
     { name: 'body', type: 'textarea', label: 'Treść', required: true, admin: { readOnly: true } },
     {
+      name: 'rejectionReason',
+      type: 'textarea',
+      label: 'Powód odrzucenia',
+      maxLength: 500,
+      admin: {
+        condition: (data) => data?.status === 'rejected',
+        description: 'Klient dostanie go e-mailem i zobaczy na stronie zamówienia. Napisz, który punkt zasad opinii naruszono.',
+      },
+      validate: (value: unknown, { siblingData }: { siblingData: unknown }) => {
+        if ((siblingData as { status?: unknown })?.status !== 'rejected') return true
+        return typeof value === 'string' && value.trim().length >= 10 ? true : 'Podaj powód odrzucenia (co najmniej 10 znaków) — klient ma prawo go znać.'
+      },
+    },
+    {
       name: 'reply',
       type: 'textarea',
       label: 'Odpowiedź sklepu',
@@ -117,7 +131,20 @@ export const Reviews: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [revalidateAfterChange],
+    afterChange: [
+      revalidateAfterChange,
+      async ({ doc, previousDoc, operation, req }) => {
+        // Odrzucenie (także wycofanie już opublikowanej opinii) — klient dostaje e-mail z powodem.
+        if (operation === 'update' && doc.status === 'rejected' && previousDoc?.status !== 'rejected') {
+          const { runAfterResponse } = await import('@/lib/afterResponse')
+          runAfterResponse(req.payload, async () => {
+            const { sendReviewRejectedEmail } = await import('@/lib/email/send')
+            await sendReviewRejectedEmail(req.payload, doc.id)
+          })
+        }
+        return doc
+      },
+    ],
     afterDelete: [revalidateAfterDelete],
   },
 }

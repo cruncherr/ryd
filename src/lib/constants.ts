@@ -103,3 +103,17 @@ export const REVIEW_STATUSES = [
 ] as const
 
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number]['value']
+
+/** Obsługa oświadczenia o odstąpieniu od umowy. */
+export const WITHDRAWAL_STATUSES = [
+  { value: 'new', label: 'Nowe' },
+  { value: 'in_progress', label: 'W trakcie zwrotu' },
+  { value: 'completed', label: 'Rozliczone' },
+] as const
+
+/** Strona z funkcją odstąpienia od umowy — odnośniki w stopce, na stronie zamówienia i w e-mailach. */
+export const WITHDRAWAL_PATH = '/odstapienie'
+export const WITHDRAWAL_LABEL = 'Odstąp od umowy tutaj'
+
+/** Nagłówek zasad wystawiania opinii w regulaminie (musi zgadzać się z treścią strony). */
+export const REVIEW_RULES_HEADING = '§9. Opinie o Towarach'

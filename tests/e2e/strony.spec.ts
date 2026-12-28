@@ -26,6 +26,37 @@ test.describe('witryna', () => {
     }
   })
 
+  test('żaden odnośnik w sklepie nie prowadzi donikąd', async ({ page, request }) => {
+    const starts = ['/', '/sklep', '/tkaniny', '/kontakt', '/odstapienie', '/regulamin', '/zwroty-i-reklamacje', '/dostawa-i-platnosci', '/polityka-prywatnosci', '/o-nas']
+    const links = new Map<string, string>()
+    const anchors = new Map<string, Set<string>>()
+    const visit = async (path: string) => {
+      const response = await request.get(path)
+      const html = await response.text()
+      anchors.set(path, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1] ?? '')))
+      return { status: response.status(), html }
+    }
+    await page.goto('/sklep')
+    const products = await page.locator('main a[href^="/produkt/"]').evaluateAll((items) => items.map((item) => item.getAttribute('href') ?? ''))
+    for (const start of new Set([...starts, ...products])) {
+      const { status, html } = await visit(start)
+      expect(status, start).toBe(200)
+      // Dane firmy wpisuje właściciel w panelu — do tego czasu sklep sam o nich przypomina. Innych luk być nie może.
+      const gaps = [...html.matchAll(/\[UZUPEŁNIJ[^\]]*\]/g)].map((match) => match[0]).filter((gap) => !gap.includes('Dane sprzedawcy'))
+      expect(gaps, `${start} ma niewypełnione miejsce`).toEqual([])
+      for (const match of html.matchAll(/<a[^>]+href="(\/[^"/][^"]*|\/|#[^"]+)"/g)) {
+        const href = (match[1] ?? '').replace(/&amp;/g, '&')
+        links.set(href.startsWith('#') ? `${start}${href}` : href, start)
+      }
+    }
+    expect(links.size).toBeGreaterThan(20)
+    for (const [href, source] of links) {
+      const [path = '/', hash] = href.split('#')
+      if (!anchors.has(path)) expect((await visit(path)).status, `${href} (na stronie ${source})`).toBe(200)
+      if (hash) expect([...(anchors.get(path) ?? [])], `${href} (na stronie ${source})`).toContain(decodeURIComponent(hash))
+    }
+  })
+
   test('nieistniejący adres daje czytelną stronę „nie znaleziono”', async ({ page }) => {
     const response = await page.goto('/tej-strony-nie-ma')
     expect(response?.status()).toBe(404)

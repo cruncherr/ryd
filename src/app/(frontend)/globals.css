@@ -1106,3 +1106,20 @@
     animation: fade-only 150ms ease both;
   }
 }
+
+/* Wydruk (np. potwierdzenia odstąpienia od umowy): sama treść, bez menu, stopki i przycisków. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body > :not(main),
+  .no-print {
+    display: none !important;
+  }
+}

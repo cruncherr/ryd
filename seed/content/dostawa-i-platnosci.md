@@ -6,7 +6,7 @@ Dostarczamy meble na terenie całej Polski. Dostępne sposoby dostawy i ich ceny
 - **Termin dostawy** ustalamy telefonicznie lub e-mailowo, żeby ktoś na pewno był pod wskazanym adresem.
 - **O wysyłce** informujemy wiadomością e-mail.
 
-[UZUPEŁNIJ: opisz, jak wygląda dostawa w Twojej firmie — czy kurier wnosi mebel, czy dostawa jest pod drzwi, czy możliwy jest odbiór osobisty i gdzie.]
+**Dostawa kurierska** jest realizowana pod wskazany adres, bez wnoszenia do mieszkania. Jeśli zależy Ci na tym, żeby mebel trafił prosto do pokoju, wybierz w zamówieniu **dostawę z wniesieniem**.
 
 ## Przed dostawą
 
@@ -24,4 +24,4 @@ Sposób płatności wybierasz w formularzu zamówienia. W zależności od ustawi
 - **Płatność przy odbiorze** — płacisz kurierowi przy dostawie.
 - **Płatność online** — BLIK, szybki przelew lub karta, obsługiwane przez operatora płatności.
 
-Wszystkie ceny w sklepie są cenami brutto. Na życzenie wystawiamy fakturę na firmę — wystarczy zaznaczyć tę opcję w zamówieniu i podać NIP.
+Wszystkie ceny w sklepie są cenami brutto. Przelew prosimy zrobić w ciągu 7 dni od złożenia zamówienia. Na życzenie wystawiamy fakturę na firmę — wystarczy zaznaczyć tę opcję w zamówieniu i podać NIP.

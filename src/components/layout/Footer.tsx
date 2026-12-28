@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { BRAND_NAME, isBrandName, Logo } from '@/components/brand/Logo'
 import { categoryPath } from '@/lib/catalog'
 import { paymentSummary } from '@/lib/payments/labels'
+import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
 import { noOrphans } from '@/lib/typography'
 import type { Category, Setting, ShippingMethod } from '@/payload-types'
 
@@ -57,12 +58,12 @@ export function Footer({ settings, categories, shippingMethods }: Props) {
           )}
         </div>
 
-        <nav aria-label="Kolekcja">
-          <FooterHeading>Kolekcja</FooterHeading>
+        <nav aria-label="Sklep">
+          <FooterHeading>Sklep</FooterHeading>
           <ul className="grid gap-3">
             <li>
               <Link className={linkClass} href="/sklep">
-                Wszystkie modele
+                Wszystkie produkty
               </Link>
             </li>
             {categories.map((category) => (
@@ -93,6 +94,12 @@ export function Footer({ settings, categories, shippingMethods }: Props) {
             <li>
               <Link className={linkClass} href="/kontakt">
                 Kontakt
+              </Link>
+            </li>
+            {/* Stały odnośnik do funkcji odstąpienia od umowy — wymagany prawem, więc nie zależy od menu w panelu. */}
+            <li>
+              <Link className={linkClass} href={WITHDRAWAL_PATH}>
+                {WITHDRAWAL_LABEL}
               </Link>
             </li>
           </ul>

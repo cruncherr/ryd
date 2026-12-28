@@ -72,6 +72,7 @@ export interface Config {
     categories: Category;
     'shipping-methods': ShippingMethod;
     orders: Order;
+    withdrawals: Withdrawal;
     reviews: Review;
     messages: Message;
     pages: Page;
@@ -90,6 +91,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'shipping-methods': ShippingMethodsSelect<false> | ShippingMethodsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    withdrawals: WithdrawalsSelect<false> | WithdrawalsSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -621,6 +623,37 @@ export interface Order {
   createdAt: string;
 }
 /**
+ * Klient odstąpił od umowy na stronie sklepu i dostał potwierdzenie e-mailem. Masz 14 dni od daty zgłoszenia na zwrot pieniędzy (możesz poczekać, aż mebel wróci albo klient potwierdzi nadanie).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "withdrawals".
+ */
+export interface Withdrawal {
+  id: number;
+  status: 'new' | 'in_progress' | 'completed';
+  submittedAt: string;
+  /**
+   * Puste: numer i e-mail nie pasują do żadnego zamówienia. Oświadczenie i tak trzeba rozpatrzyć — wskaż zamówienie ręcznie.
+   */
+  order?: (number | null) | Order;
+  orderNumber: string;
+  name: string;
+  email: string;
+  items: string;
+  note?: string | null;
+  /**
+   * Widoczna tylko w panelu.
+   */
+  internalNote?: string | null;
+  /**
+   * Klient musi dostać potwierdzenie. Jeśli nie wyszło, wyślij je ręcznie.
+   */
+  confirmation?: ('sent' | 'skipped' | 'failed') | null;
+  isTest?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Opinie od klientów, którzy kupili produkt w sklepie. Opublikuj każdą zgodną z regulaminem — także krytyczną. Odrzucaj tylko spam, obraźliwe treści albo dane osobowe. Ukrywanie negatywnych opinii jest zakazane.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -636,6 +669,10 @@ export interface Review {
   authorName: string;
   title?: string | null;
   body: string;
+  /**
+   * Klient dostanie go e-mailem i zobaczy na stronie zamówienia. Napisz, który punkt zasad opinii naruszono.
+   */
+  rejectionReason?: string | null;
   /**
    * Opcjonalnie. Widoczna pod opinią jako odpowiedź sklepu.
    */
@@ -816,6 +853,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'withdrawals';
+        value: number | Withdrawal;
       } | null)
     | ({
         relationTo: 'reviews';
@@ -1129,6 +1170,25 @@ export interface OrdersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "withdrawals_select".
+ */
+export interface WithdrawalsSelect<T extends boolean = true> {
+  status?: T;
+  submittedAt?: T;
+  order?: T;
+  orderNumber?: T;
+  name?: T;
+  email?: T;
+  items?: T;
+  note?: T;
+  internalNote?: T;
+  confirmation?: T;
+  isTest?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
@@ -1137,6 +1197,7 @@ export interface ReviewsSelect<T extends boolean = true> {
   authorName?: T;
   title?: T;
   body?: T;
+  rejectionReason?: T;
   reply?: T;
   product?: T;
   order?: T;

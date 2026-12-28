@@ -26,6 +26,8 @@ import {
   type SeedImage,
 } from './data'
 
+import { richTextToPlainText } from '@/lib/richtext/plaintext'
+
 const SEED_DIR = path.resolve(process.cwd(), 'seed')
 // Każde wywołanie dostaje własną kopię: Payload i wtyczka magazynu zdjęć zapisują w kontekście znaczniki
 // (np. skipCloudStorage po wgraniu pliku), więc wspólny obiekt sprawiłby, że kolejne zdjęcia nie trafią do magazynu.
@@ -582,8 +584,36 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
     done.push('menu, pasek informacji i opis marki')
   }
 
+  // --- Dokumenty i strony informacyjne ------------------------------------------
+  // Podmieniamy tylko szkice, których nikt nie otwierał w panelu (data zmiany = data utworzenia).
+  // „Treść przykładowa” zostaje zaznaczona: właściciel nadal musi je przeczytać przed startem.
+  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  for (const page of PAGES) {
+    const found = await payload.find({ collection: 'pages', where: { slug: { equals: page.slug } }, limit: 1, depth: 0 })
+    const doc = found.docs[0]
+    if (!doc || !doc.needsReview) continue
+    const markdown = await fs.readFile(path.join(SEED_DIR, 'content', page.file), 'utf8')
+    const content = convertMarkdownToLexical({ editorConfig, markdown })
+    const current = richTextToPlainText(doc.content)
+    const untouched = Math.abs(new Date(doc.updatedAt).getTime() - new Date(doc.createdAt).getTime()) < 5000
+    // Strona „O nas” dostała wcześniej nazwę marki — usuwamy z niej tylko niewypełnioną wskazówkę.
+    const onlyHintLeft = page.slug === 'o-nas' && current.includes(ABOUT_HINT)
+    if ((!untouched && !onlyHintLeft) || current === richTextToPlainText(content)) continue
+    if (onlyHintLeft && !untouched && doc.content) {
+      const root = doc.content.root
+      const children = root.children.filter((node) => !JSON.stringify(node).includes(ABOUT_HINT))
+      await payload.update({ collection: 'pages', id: doc.id, data: { content: { ...doc.content, root: { ...root, children } }, _status: 'published' }, context: { ...context } })
+    } else {
+      await payload.update({ collection: 'pages', id: doc.id, data: { content, _status: 'published' }, context: { ...context } })
+    }
+    done.push(`strona: ${page.slug}`)
+  }
+
   return done
 }
+
+/** Początek wskazówki, która została w szkicu strony „O nas”. */
+const ABOUT_HINT = '[UZUPEŁNIJ: dopisz kilka zdań o swojej firmie'
 
 /**
  * Zakłada pierwsze konto administratora z danych podanych w ustawieniach hostingu

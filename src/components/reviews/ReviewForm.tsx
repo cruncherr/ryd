@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { buttonClass } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { submitReview } from '@/lib/review/actions'
+import { REVIEW_RULES_URL } from '@/lib/review/rules'
 import { REVIEW_BODY_MAX, REVIEW_FIELD_ORDER, type ReviewErrors } from '@/lib/validation'
 
 const STAR = 'M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z'
@@ -177,6 +178,13 @@ export function ReviewForm({ token, productId, productTitle, defaultAuthor }: Pr
         <button className={buttonClass({ size: 'lg', variant: 'brand', className: 'px-7' })} disabled={status === 'sending'} type="submit">
           {status === 'sending' ? 'Wysyłam…' : 'Wyślij opinię'}
         </button>
+        <p className="mt-3 max-w-[52ch] text-[0.8125rem] text-ink-faint">
+          Wysyłając opinię, akceptujesz{' '}
+          <a className="underline underline-offset-2" href={REVIEW_RULES_URL} rel="noopener" target="_blank">
+            zasady wystawiania opinii
+          </a>{' '}
+          i zgadzasz się na jej publikację w sklepie wraz z podpisem.
+        </p>
       </div>
     </form>
   )

@@ -55,6 +55,8 @@ Nazwy przycisków w serwisie Vercel mogą się z czasem nieznacznie zmieniać �
    > Jeśli nie podasz `ADMIN_EMAIL` i `ADMIN_PASSWORD`, pierwsze konto zakłada się na stronie `/admin` — i może to zrobić **każdy**, kto wejdzie tam przed Tobą. Dlatego zalecamy podanie ich przed wdrożeniem.
 6. **Podepnij domenę** (*Settings → Domains*). Adres w e-mailach i odnośnikach zaktualizuje się sam przy następnym wdrożeniu.
 
+**Własna domena.** Przy każdym wdrożeniu sklep sprawdza, czy podłączona domena naprawdę do niego prowadzi. Dopóki DNS nie działa, odnośniki w e-mailach używają adresu zapasowego z `deploy/adres-sklepu.mjs`. Po poprawieniu DNS uruchom wdrożenie ponownie.
+
 ### Zanim włączysz sprzedaż — lista kontrolna
 
 Pulpit panelu pokazuje, co zostało do zrobienia. Sklepu **nie da się uruchomić**, dopóki obowiązkowe punkty nie są gotowe — to celowe zabezpieczenie przed startem z przykładowymi cenami.
@@ -103,9 +105,16 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 
 - Opinię wystawia tylko osoba, która kupiła produkt: formularz jest na stronie jej zamówienia i pojawia się, gdy ustawisz status „Wysłane” albo „Zrealizowane”. Po ustawieniu „Zrealizowane” klient dostaje e-mail z prośbą o opinię (raz na zamówienie).
 - Nowa opinia ma stan „Do sprawdzenia” i nie jest widoczna w sklepie, dopóki nie ustawisz „Opublikowana”. Liczbę czekających opinii widać na pulpicie, przychodzi też e-mail.
-- **Publikuj także opinie krytyczne** — ukrywanie negatywnych i dodawanie zmyślonych opinii jest zakazane (dyrektywa Omnibus). Odrzucaj tylko spam, obraźliwe treści i dane osobowe. Na każdą opinię możesz odpowiedzieć w polu *Odpowiedź sklepu*.
+- **Publikuj także opinie krytyczne** — ukrywanie negatywnych i dodawanie zmyślonych opinii jest zakazane (dyrektywa Omnibus). Odrzucaj tylko spam, obraźliwe treści i dane osobowe, zawsze z podaniem powodu — klient dostaje go e-mailem i może się odwołać (zasady są w §9 regulaminu). Na każdą opinię możesz odpowiedzieć w polu *Odpowiedź sklepu*.
 - Gwiazdki pojawiają się same: przy nazwie produktu, na kartach, na stronie głównej i w danych dla Google. Produkt bez opinii nie pokazuje gwiazdek.
 - Opinie z zamówień testowych znikają ze sklepu, gdy uruchomisz sprzedaż.
+
+**Odstąpienia od umowy** (*Sprzedaż → Odstąpienia od umowy*)
+
+- Klient odstępuje od umowy na stronie `/odstapienie` (odnośnik „Odstąp od umowy tutaj” jest w stopce, na stronie zamówienia i w e-mailach). Potwierdza w drugim kroku i dostaje e-mail z treścią oświadczenia, datą i godziną. To unijny wymóg dla sklepów internetowych.
+- Nowe zgłoszenia widać na pulpicie, przychodzi też e-mail. Masz 14 dni na zwrot pieniędzy; możesz poczekać, aż mebel wróci albo klient potwierdzi nadanie.
+- Pole *Potwierdzenie dla klienta* mówi, czy e-mail wyszedł. Jeśli nie — wyślij potwierdzenie ręcznie.
+- Zgłoszenie bez zamówienia (numer i e-mail nie pasują) też trzeba rozpatrzyć.
 
 **Wiadomości** (*Sprzedaż → Wiadomości*) — zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin (rodzaj „Próbki tkanin”, z listą kolorów i adresem), zapisy do newslettera i prośby o powiadomienie, gdy niedostępny produkt wróci do sprzedaży (rodzaj „Newsletter / powiadomienie”; przy prośbie widać produkt). Ustawienia próbek (włączenie, limit, tekst dla klienta) są w *Ustawieniach sklepu*. Odpowiadasz zwykłym e-mailem (odpowiedź na powiadomienie trafia prosto do klienta).
 

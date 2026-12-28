@@ -331,9 +331,13 @@ export type SignupValues = {
 }
 
 export type SignupField = keyof SignupValues
-export type SignupErrors = Partial<Record<SignupField, string>>
+export type SignupErrors = Partial<Record<SignupField | 'consent', string>>
 
-export const SIGNUP_FIELD_ORDER: SignupField[] = ['name', 'email', 'phone']
+export const SIGNUP_FIELD_ORDER: Array<SignupField | 'consent'> = ['name', 'email', 'phone', 'consent']
+
+/** Treść zgody na newsletter — zapisywana razem ze zgłoszeniem, żeby dało się wykazać, na co klient się zgodził. */
+export const NEWSLETTER_CONSENT =
+  'Chcę otrzymywać od sklepu informacje o promocjach i nowościach na podany adres e-mail. Zgodę mogę wycofać w każdej chwili.'
 
 export function validateSignup(raw: unknown): { values: SignupValues; errors: SignupErrors } {
   const input = isRecord(raw) ? raw : {}
@@ -387,4 +391,51 @@ export function validateReview(raw: unknown): { values: ReviewValues; errors: Re
   if (authorName.length < 2) errors.authorName = 'Podaj podpis, np. imię i pierwszą literę nazwiska.'
 
   return { values: { rating: Number.isInteger(rating) ? rating : 0, title, body, authorName }, errors }
+}
+
+/* ---------- Odstąpienie od umowy ---------- */
+
+export type WithdrawalValues = {
+  name: string
+  orderNumber: string
+  email: string
+  /** Czego dotyczy: całe zamówienie albo wskazane produkty. */
+  items: string
+  note: string
+}
+
+export type WithdrawalField = keyof WithdrawalValues
+export type WithdrawalErrors = Partial<Record<WithdrawalField, string>>
+
+export const WITHDRAWAL_FIELD_ORDER: WithdrawalField[] = ['name', 'orderNumber', 'email', 'items', 'note']
+export const WHOLE_ORDER = 'Całe zamówienie'
+
+// Potwierdzenie idzie na adres podany w formularzu, więc nie może posłużyć do rozsyłania cudzych odnośników.
+const HAS_LINK = /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|info|ru|xyz|top|pl)\b/i
+
+/** Prosimy tylko o dane potrzebne do rozpoznania umowy — klient nie musi podawać przyczyny. */
+export function validateWithdrawal(raw: unknown): { values: WithdrawalValues; errors: WithdrawalErrors } {
+  const input = isRecord(raw) ? raw : {}
+  const errors: WithdrawalErrors = {}
+
+  const name = collapse(input.name, 120)
+  if (name.length < 3) errors.name = 'Podaj imię i nazwisko z zamówienia.'
+  else if (HAS_LINK.test(name)) errors.name = 'Wpisz samo imię i nazwisko.'
+
+  const orderNumber = collapse(input.orderNumber, 40)
+  if (!/\d/.test(orderNumber)) errors.orderNumber = 'Podaj numer zamówienia — znajdziesz go w e-mailu z potwierdzeniem.'
+  else if (HAS_LINK.test(orderNumber)) errors.orderNumber = 'Wpisz sam numer zamówienia.'
+
+  const email = normalizeEmail(input.email)
+  if (email === '') errors.email = 'Podaj adres e-mail — wyślemy na niego potwierdzenie.'
+  else if (!isValidEmail(email)) errors.email = 'Sprawdź adres e-mail — wygląda na niepełny.'
+
+  const items = multiline(input.items, 1000)
+  if (items.length < 3) errors.items = 'Wskaż, czego dotyczy odstąpienie.'
+  else if (HAS_LINK.test(items)) errors.items = 'Usuń odnośniki z tego pola.'
+
+  const note = multiline(input.note, 1000)
+  if (HAS_LINK.test(note)) errors.note = 'Usuń odnośniki z tego pola.'
+
+  return { values: { name, orderNumber, email, items, note }, errors }
 }

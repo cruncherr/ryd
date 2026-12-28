@@ -1,5 +1,6 @@
 import type { PublicReview } from '@/lib/reviewData'
 import { formatAverage, reviewsLabel, type RatingSummary } from '@/lib/reviews'
+import { REVIEW_RULES_URL } from '@/lib/review/rules'
 import { noOrphans } from '@/lib/typography'
 
 import { ReviewList } from './ReviewList'
@@ -52,7 +53,12 @@ export function ReviewsSection({ summary, reviews, storeName }: Props) {
           ) : (
             <p className="lead mt-5 max-w-[40ch]">{noOrphans('Ten produkt nie ma jeszcze opinii.')}</p>
           )}
-          <p className="mt-6 max-w-[42ch] text-[0.8125rem] text-ink-faint">{noOrphans(VERIFICATION)}</p>
+          <p className="mt-6 max-w-[42ch] text-[0.8125rem] text-ink-faint">
+            {noOrphans(VERIFICATION)}{' '}
+            <a className="underline underline-offset-2" href={REVIEW_RULES_URL}>
+              Zasady opinii
+            </a>
+          </p>
         </div>
         <div className="min-w-0 lg:col-span-8">
           {reviews.length > 0 ? (

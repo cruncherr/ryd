@@ -12,13 +12,14 @@ import './dashboard.css'
  * Pulpit panelu: stan sklepu, lista kontrolna przed startem i ostatnie zamówienia.
  */
 export default async function BeforeDashboard({ payload }: { payload: Payload }) {
-  const [settings, checklist, recentOrders, newOrders, openMessages, pendingReviews] = await Promise.all([
+  const [settings, checklist, recentOrders, newOrders, openMessages, pendingReviews, newWithdrawals] = await Promise.all([
     payload.findGlobal({ slug: 'settings', depth: 0 }),
     getLaunchChecklist(payload),
     payload.find({ collection: 'orders', limit: 5, sort: '-createdAt', depth: 0 }),
     payload.count({ collection: 'orders', where: { status: { equals: 'new' } } }),
     payload.count({ collection: 'messages', where: { handled: { not_equals: true } } }),
     payload.count({ collection: 'reviews', where: { status: { equals: 'pending' } } }),
+    payload.count({ collection: 'withdrawals', where: { status: { equals: 'new' } } }),
   ])
 
   const isLive = settings.storeStatus === 'live'
@@ -58,6 +59,10 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
         <Link className="ryd-dash__stat" href="/admin/collections/reviews?where[status][equals]=pending">
           <span className="ryd-dash__stat-value">{pendingReviews.totalDocs}</span>
           <span className="ryd-dash__stat-label">opinie do sprawdzenia</span>
+        </Link>
+        <Link className="ryd-dash__stat" href="/admin/collections/withdrawals?where[status][equals]=new">
+          <span className="ryd-dash__stat-value">{newWithdrawals.totalDocs}</span>
+          <span className="ryd-dash__stat-label">nowe odstąpienia od umowy</span>
         </Link>
         <Link className="ryd-dash__stat" href="/" target="_blank">
           <span className="ryd-dash__stat-value">↗</span>

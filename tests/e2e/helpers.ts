@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 /** Błędy JavaScript na stronie — test kończy się niepowodzeniem, jeśli jakiś się pojawi. */
 export function collectPageErrors(page: Page): string[] {
@@ -70,4 +70,27 @@ export async function expectAccessible(page: Page, label: string): Promise<void>
     nodes: violation.nodes.slice(0, 4).map((node) => node.target.join(' ')),
   }))
   expect(summary, `Problemy z dostępnością na stronie: ${label}`).toEqual([])
+}
+
+/** Nagłówki do API panelu — tylko w testach na lokalnym sklepie (dane administratora z .env). */
+export async function adminHeaders(request: APIRequestContext): Promise<Record<string, string>> {
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
+  const response = await request.post('/api/users/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })
+  expect(response.ok()).toBe(true)
+  return { Authorization: `JWT ${((await response.json()) as { token: string }).token}` }
+}
+
+/** Składa zamówienie z przelewem na wskazany produkt; zwraca adres strony zamówienia i jej klucz. */
+export async function placeOrder(page: Page, productPath: string, customer: Customer): Promise<{ url: string; token: string }> {
+  await page.goto(productPath)
+  await addToCart(page)
+  await page.getByRole('dialog').getByRole('link', { name: 'Przejdź do zamówienia' }).click()
+  await page.waitForURL('**/zamowienie')
+  await fillCheckout(page, customer)
+  await page.getByRole('radio', { name: /Przelew tradycyjny/ }).check({ force: true })
+  await page.getByRole('checkbox', { name: /Akceptuję/ }).check()
+  await page.getByRole('button', { name: 'Zamawiam z obowiązkiem zapłaty' }).click()
+  await page.waitForURL('**/zamowienie/potwierdzenie/**')
+  const url = page.url()
+  return { url, token: new URL(url).pathname.split('/').pop() ?? '' }
 }
