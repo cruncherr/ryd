@@ -263,7 +263,7 @@ To model bez funkcji spania. Jeśli potrzebujesz łóżka dla gości, zobacz nas
     description: `Halden ma spokojny, ponadczasowy kształt, który pasuje do większości wnętrz. Wąskie boki nie zabierają miejsca do siedzenia, a jasne nóżki dodają sofie lekkości.
 
 To model bez funkcji spania. Jeśli potrzebujesz łóżka dla gości, zobacz nasze sofy rozkładane.`,
-    specs: [['Funkcja spania', 'nie'], ['Poduchy oparcia', 'luźne'], ['Nóżki', 'dębowe']],
+    specs: [['Funkcja spania', 'nie'], ['Poduchy oparcia', 'luźne'], ['Poduszki ozdobne', 'dwie, w zestawie'], ['Nóżki', 'dębowe']],
     matches: ['stoliki-kawowe-ask', 'fotel-malmo', 'pufa-voss', 'poduszki-dekoracyjne-hygge'],
   }),
   item({
@@ -287,7 +287,7 @@ To model bez funkcji spania. Jeśli potrzebujesz łóżka dla gości, zobacz nas
     description: `Stavanger to narożnik dla domowników, którzy lubią siedzieć razem, a każdy po swojemu. Na szezlongu wyciągniesz nogi, a obok zostaje miejsce dla dwóch osób.
 
 To model bez funkcji spania. Narożnik z łóżkiem dla gości znajdziesz w tej samej kategorii.`,
-    specs: [['Funkcja spania', 'nie'], ['Szezlong', 'lewy lub prawy'], ['Nóżki', 'czarne, metalowe']],
+    specs: [['Funkcja spania', 'nie'], ['Szezlong', 'lewy lub prawy'], ['Poduszki ozdobne', 'dwie, w zestawie'], ['Nóżki', 'czarne, metalowe']],
     matches: ['stoliki-kawowe-ask', 'pufa-z-pojemnikiem-bodo', 'fotel-aarhus', 'poduszki-dekoracyjne-hygge'],
   }),
   item({
