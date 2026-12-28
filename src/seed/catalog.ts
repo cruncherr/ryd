@@ -282,7 +282,7 @@ To model bez funkcji spania. Jeśli potrzebujesz łóżka dla gości, zobacz nas
     features: [
       ['Szezlong z lewej lub prawej', 'Stronę wybierasz przy zamówieniu, tak żeby pasowała do Twojego salonu.'],
       ['Wysokie oparcie', 'Miękkie poduchy podpierają całe plecy podczas długiego seansu.'],
-      ['Przeszycia na krawędziach', 'Podkreślają kształt i pomagają mu zostać na swoim miejscu.'],
+      ['Osobne poduchy', 'Każde miejsce ma własną poduchę, a dwie ozdobne poduszki są w zestawie.'],
     ],
     description: `Stavanger to narożnik dla domowników, którzy lubią siedzieć razem, a każdy po swojemu. Na szezlongu wyciągniesz nogi, a obok zostaje miejsce dla dwóch osób.
 
