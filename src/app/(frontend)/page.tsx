@@ -3,27 +3,22 @@ import type { Metadata } from 'next'
 import { FabricShowcase } from '@/components/home/FabricShowcase'
 import { Hero, type HeroSwatch } from '@/components/home/Hero'
 import { Collection, ContactBand, Functions, LatestReviews, NewsletterBand, Promotions, Quality, Story, Usps } from '@/components/home/Sections'
-import { CategoryTiles, Steps, type CategoryTile } from '@/components/home/Showcase'
+import { CategoryTiles, RoomTiles, Steps, type CategoryTile, type RoomTile } from '@/components/home/Showcase'
 import { JsonLd } from '@/components/seo/JsonLd'
-import { asCategory, imageAlt, primaryImage, priceView, productPath } from '@/lib/catalog'
+import { asCategory, asMedia, categoryImage, categoryPath, imageAlt, priceView, productPath } from '@/lib/catalog'
+import { catalogItem, fromPrice } from '@/lib/catalogIndex'
 import { discountPercent, isOnSale } from '@/lib/money'
-import { configOptions, fabricOption, lowestConfiguredPrice, priceVaries } from '@/lib/configurator'
+import { fabricOption } from '@/lib/configurator'
 import { getCategories, getFabrics, getHomepage, getProducts, getSettings } from '@/lib/queries'
 import { getLatestReviews, getRatingSummaries } from '@/lib/reviewData'
 import { mergeSummaries } from '@/lib/reviews'
+import { roomPath, roomsWithCategories } from '@/lib/rooms'
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo'
 import type { Product } from '@/payload-types'
 
 // Tytuł i opis strony głównej pochodzą z ustawień sklepu (patrz layout); tu dochodzi tylko adres kanoniczny.
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
-}
-
-/** Najniższa cena modelu w dowolnej konfiguracji — do kafelków i etykiety na zdjęciu. */
-function fromPrice(product: Product): { price: number; from: boolean } {
-  const options = configOptions(product)
-  const base = priceView(product).current
-  return priceVaries(options) ? { price: lowestConfiguredPrice(base, options), from: true } : { price: base, from: false }
 }
 
 export default async function HomePage() {
@@ -57,7 +52,7 @@ export default async function HomePage() {
     const first = inCategory[0]
     if (!first) return []
     const prices = inCategory.map((product) => fromPrice(product).price)
-    const image = primaryImage(first)
+    const image = categoryImage(category, inCategory)
     return [
       {
         title: category.title,
@@ -69,6 +64,14 @@ export default async function HomePage() {
       },
     ]
   })
+
+  const roomImages = new Map((homepage.rooms?.items ?? []).map((item) => [item.room, asMedia(item.image)]))
+  const roomTiles: RoomTile[] = roomsWithCategories(categories).map((room) => ({
+    title: room.label,
+    href: roomPath(room.value),
+    image: roomImages.get(room.value) ?? (room.categories[0] ? categoryImage(room.categories[0], allProducts) : null),
+    links: room.categories.map((category) => ({ title: category.title, href: categoryPath(category) })),
+  }))
 
   // Etykieta „Na zdjęciu” — produkt, którego zdjęcie jest w pierwszym ekranie.
   const heroImageId = typeof homepage.hero?.image === 'object' ? homepage.hero?.image?.id : homepage.hero?.image
@@ -83,6 +86,7 @@ export default async function HomePage() {
         href: productPath(pictured),
         ...fromPrice(pictured),
         discount: isOnSale(pictured) ? discountPercent(pictured.price, priceView(pictured).current) : 0,
+        lowest30: catalogItem(pictured).lowest30,
       }
     : null
 
@@ -101,12 +105,13 @@ export default async function HomePage() {
       <JsonLd data={[organizationJsonLd(settings), websiteJsonLd(settings)]} />
       <Hero colorCount={swatches.length} fabricCount={fabrics.length} hero={homepage.hero} spotlight={spotlight} swatches={heroSwatches.slice(0, 7)} />
       <Usps items={homepage.usps} />
-      <Promotions content={homepage.promotions} products={onSale} ratings={ratings} />
       <CategoryTiles
         content={homepage.categories}
         fabricTile={fabrics.length > 0 ? { swatches, colorCount: swatches.length } : null}
         tiles={tiles}
       />
+      <Promotions content={homepage.promotions} products={onSale} ratings={ratings} />
+      <RoomTiles content={homepage.rooms} tiles={roomTiles} />
       <Collection content={homepage.collection} products={products} ratings={ratings} />
       <LatestReviews overall={mergeSummaries([...ratings.values()])} reviews={latestReviews} />
       <Steps content={homepage.steps} />

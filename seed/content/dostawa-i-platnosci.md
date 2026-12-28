@@ -1,6 +1,6 @@
 ## Dostawa
 
-Dostarczamy meble na terenie całej Polski. Dostępne sposoby dostawy i ich ceny zobaczysz w formularzu zamówienia, zanim je zatwierdzisz.
+Dostarczamy meble na terenie całej Polski. Dostępne sposoby dostawy i ich ceny zobaczysz w formularzu zamówienia, zanim je zatwierdzisz. Przy większych zakupach dostawa kurierska jest darmowa — próg podajemy na stronie produktu i w koszyku.
 
 - **Czas realizacji** podajemy przy każdym produkcie. Liczymy go od zaksięgowania wpłaty, a przy płatności przy odbiorze — od złożenia zamówienia.
 - **Termin dostawy** ustalamy telefonicznie lub e-mailowo, żeby ktoś na pewno był pod wskazanym adresem.
@@ -15,6 +15,12 @@ Zmierz drzwi wejściowe, klatkę schodową i windę. Wymiary mebla znajdziesz na
 ## Przy odbiorze
 
 Obejrzyj przesyłkę przy kurierze. Jeśli opakowanie lub mebel są uszkodzone, spisz protokół szkody i zrób zdjęcia, a potem skontaktuj się z nami.
+
+## Rabaty
+
+- **Rabat na kolejne produkty.** Gdy jest włączony, najdroższa rzecz w koszyku kosztuje normalnie, a każda następna mniej. Rabat naliczy się sam.
+- **Kod rabatowy.** Wpiszesz go w formularzu zamówienia.
+- Rabaty się nie sumują: zawsze dostajesz ten korzystniejszy. Produktów w promocji nie obniżamy drugi raz.
 
 ## Płatności
 

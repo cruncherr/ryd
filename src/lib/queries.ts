@@ -41,7 +41,9 @@ export const getProducts = cache(
     const result = await payload.find({
       collection: 'products',
       depth: 1,
-      limit: 200,
+      // Pasujące produkty („Dobierz do kompletu”) wystarczą jako identyfikatory — bez wczytywania ich w całości.
+      populate: { products: { slug: true } },
+      limit: 500,
       pagination: false,
       overrideAccess: false,
       sort: SORTS[options.sort ?? 'domyslnie'],
@@ -62,6 +64,7 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
   const result = await payload.find({
     collection: 'products',
     depth: 2,
+    populate: { products: { slug: true } },
     limit: 1,
     pagination: false,
     overrideAccess: false,
@@ -76,6 +79,7 @@ export const getProductsByIds = cache(async (ids: number[]): Promise<Product[]> 
   const result = await payload.find({
     collection: 'products',
     depth: 1,
+    populate: { products: { slug: true } },
     limit: ids.length,
     pagination: false,
     overrideAccess: false,
@@ -90,7 +94,7 @@ export const getCategories = cache(async (): Promise<Array<Category & { productC
   const [categories, products] = await Promise.all([
     payload.find({
       collection: 'categories',
-      depth: 0,
+      depth: 1,
       limit: 100,
       pagination: false,
       overrideAccess: false,

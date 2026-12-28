@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone, isAdmin } from '@/access'
 import { polishSlugField } from '@/fields/slug'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
+import { ROOMS } from '@/lib/constants'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
@@ -34,6 +35,25 @@ export const Categories: CollectionConfig = {
       label: 'Opis kategorii',
       admin: {
         description: 'Dwa–trzy zdania wyświetlane nad listą produktów.',
+      },
+    },
+    {
+      name: 'rooms',
+      type: 'select',
+      hasMany: true,
+      label: 'Pomieszczenia',
+      options: ROOMS.map(({ value, label }) => ({ value, label })),
+      admin: {
+        description: 'W których pomieszczeniach pokazać produkty z tej kategorii (zakupy według pomieszczeń, np. „Salon”).',
+      },
+    },
+    {
+      name: 'image',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Zdjęcie kategorii',
+      admin: {
+        description: 'Kafelek na stronie głównej i w menu. Puste — sklep weźmie zdjęcie pierwszego produktu z kategorii.',
       },
     },
     {

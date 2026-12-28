@@ -1,7 +1,8 @@
 import Link from 'next/link'
 
+import { FavoriteButton } from '@/components/favorites/FavoriteButton'
 import { RatingInline } from '@/components/reviews/RatingInline'
-import { Price } from '@/components/ui/Price'
+import { LowestPrice, Price } from '@/components/ui/Price'
 import { SaleCountdown } from '@/components/ui/SaleCountdown'
 import { ProductImage } from '@/components/ui/ProductImage'
 import {
@@ -32,9 +33,11 @@ type Props = {
   showSaleEnd?: boolean
   /** Średnia ocen klientów — gwiazdki pod nazwą, gdy produkt ma opinie. */
   rating?: RatingSummary
+  /** Karta w siatce, która na telefonie ma dwie kolumny: mniejszy tytuł i odstępy. */
+  dense?: boolean
 }
 
-export function ProductCard({ product, sizes, eager = false, headingLevel: Heading = 'h3', className, showSaleEnd = false, rating }: Props) {
+export function ProductCard({ product, sizes, eager = false, headingLevel: Heading = 'h3', className, showSaleEnd = false, rating, dense = false }: Props) {
   const first = primaryImage(product)
   const second = secondaryImage(product)
   const basePrice = priceView(product)
@@ -45,7 +48,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
     ? {
         current: lowestConfiguredPrice(basePrice.current, options),
         regular: basePrice.regular !== null ? lowestConfiguredPrice(basePrice.regular, options) : null,
-        lowest30: null,
+        lowest30: basePrice.lowest30 !== null ? lowestConfiguredPrice(basePrice.lowest30, options) : null,
         saleEndsAt: basePrice.saleEndsAt,
       }
     : basePrice
@@ -85,6 +88,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
           <span
             className={cn(
               'absolute top-4 left-4 rounded-full px-3 py-1.5 text-xs leading-none font-semibold',
+              dense && 'max-md:top-2.5 max-md:left-2.5 max-md:px-2 max-md:py-1',
               price.regular !== null && !unavailable ? 'bg-accent text-white' : 'bg-paper text-ink',
             )}
           >
@@ -93,10 +97,12 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
         )}
       </div>
 
+      <FavoriteButton className={cn('absolute top-2 right-2 z-10', dense && 'max-md:top-0.5 max-md:right-0.5')} id={product.id} title={product.title} />
+
       {/* Długa nazwa i długa cena nie ściskają się nawzajem: gdy brakuje miejsca, cena przechodzi pod nazwę. */}
-      <div className="mt-5 flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+      <div className={cn('mt-5 flex flex-wrap items-start justify-between gap-x-5 gap-y-2', dense && 'max-md:mt-3 max-md:gap-y-1.5')}>
         <div className="min-w-0 flex-1 basis-48">
-          <Heading className="display-4 line-clamp-3">
+          <Heading className={cn('display-4 line-clamp-3', dense && 'max-md:text-[1.0625rem]')}>
             {/* Link rozciągnięty na całą kartę: klikalne jest zdjęcie i opis. */}
             <Link className="outline-none after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ink" href={productPath(product)}>
               {noOrphans(product.title)}
@@ -134,6 +140,8 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
         </div>
         <Price className="shrink-0 pt-0.5 text-[1.0625rem]" prefix={varies ? 'od' : undefined} price={price} />
       </div>
+      {/* Najniższa cena z 30 dni musi stać przy każdej obniżce, także na liście. */}
+      {price.regular !== null && price.lowest30 !== null && <LowestPrice className="mt-1.5" value={price.lowest30} />}
       {rating && rating.count > 0 && <RatingInline className="mt-2" size={14} summary={rating} />}
       {showSaleEnd && price.regular !== null && price.saleEndsAt && <SaleCountdown className="mt-2" compact endsAt={price.saleEndsAt} />}
     </article>

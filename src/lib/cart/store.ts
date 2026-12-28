@@ -27,6 +27,8 @@ export type CartLine = {
   imageUrl: string | null
   /** Szyty na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
   customMade?: boolean
+  /** Cena promocyjna — nie obniża jej już rabat na kolejne produkty. */
+  onSale?: boolean
   /** Ustawiane po sprawdzeniu na serwerze: produkt wycofany lub kolor niedostępny. */
   unavailable?: boolean
 }

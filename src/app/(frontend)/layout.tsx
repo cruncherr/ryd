@@ -10,9 +10,14 @@ import { Header } from '@/components/layout/Header'
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar'
 import { PreviewBar } from '@/components/layout/PreviewBar'
 import { Toaster } from '@/components/layout/Toaster'
+import { extraItemPercentOf } from '@/lib/cart/discounts'
+import { freeShippingFrom } from '@/lib/cart/totals'
+import { categoryImage, categoryPath } from '@/lib/catalog'
+import { isOnSale } from '@/lib/money'
+import { roomPath, roomsWithCategories } from '@/lib/rooms'
 import { defaultShareImage } from '@/lib/metadata'
 import { LEGAL_SLUGS } from '@/lib/constants'
-import { getCategories, getPublishedPageSlugs, getSettings, getShippingMethods } from '@/lib/queries'
+import { getCategories, getProducts, getPublishedPageSlugs, getSettings, getShippingMethods } from '@/lib/queries'
 import { getSiteUrl } from '@/lib/site'
 
 import './globals.css'
@@ -63,12 +68,24 @@ export default async function FrontendLayout({ children }: { children: ReactNode
   ReactDOM.preload('/fonts/inter-roman.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   ReactDOM.preload('/fonts/fraunces-roman.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
 
-  const [settings, categories, pages, shippingMethods] = await Promise.all([
+  const [settings, categories, pages, shippingMethods, products] = await Promise.all([
     getSettings(),
     getCategories(),
     getPublishedPageSlugs(),
     getShippingMethods(),
+    getProducts(),
   ])
+  // Menu powstaje z kategorii w panelu — nowa kategoria pojawia się w nim sama.
+  const menuCategories = categories.map((category) => ({
+    title: category.title,
+    href: categoryPath(category),
+    count: category.productCount,
+    imageUrl: (() => {
+      const image = categoryImage(category, products)
+      return image?.sizes?.thumbnail?.url ?? image?.url ?? null
+    })(),
+  }))
+  const menuRooms = roomsWithCategories(categories).map((room) => ({ label: room.label, href: roomPath(room.value) }))
   const isLive = settings.storeStatus === 'live'
 
   // Identyfikatory narzędzi pomiarowych trafiają do skryptów — przepuszczamy tylko poprawnie zbudowane.
@@ -95,12 +112,12 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         )}
         {!isLive && <PreviewBar />}
         {settings.announcement && <AnnouncementBar text={settings.announcement} />}
-        <Header settings={settings} />
+        <Header categories={menuCategories} hasPromotions={products.some((product) => isOnSale(product))} rooms={menuRooms} settings={settings} />
         <main className="flex-1" id="tresc">
           {children}
         </main>
         <Footer categories={categories} settings={settings} shippingMethods={shippingMethods} />
-        <CartDrawer />
+        <CartDrawer extraItemPercent={extraItemPercentOf(settings)} freeFrom={freeShippingFrom(shippingMethods)} />
         <Toaster />
       </body>
     </html>

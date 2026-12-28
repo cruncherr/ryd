@@ -60,6 +60,10 @@ export function Price({ price, mode = 'card', note, prefix, className }: Props) 
   )
 }
 
+export function LowestPrice({ value, className }: { value: number; className?: string }) {
+  return <p className={cn('tabular text-xs text-ink-soft', className)}>Najniższa cena z 30 dni przed obniżką: {formatPLN(value)}</p>
+}
+
 /** Pod ceną promocyjną: oszczędność, najniższa cena z 30 dni (wymóg prawny) i termin promocji. */
 export function SaleDetails({ price }: { price: PriceView }) {
   if (price.regular === null) return null

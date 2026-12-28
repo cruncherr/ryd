@@ -38,8 +38,15 @@ test.describe('witryna', () => {
     }
     await page.goto('/sklep')
     const products = await page.locator('main a[href^="/produkt/"]').evaluateAll((items) => items.map((item) => item.getAttribute('href') ?? ''))
-    for (const start of new Set([...starts, ...products])) {
-      const { status, html } = await visit(start)
+    // Po kilka stron naraz: przy pełnej ofercie to kilkadziesiąt adresów.
+    const inParallel = async (paths: string[]) => {
+      const results = new Map<string, Awaited<ReturnType<typeof visit>>>()
+      for (let index = 0; index < paths.length; index += 6) {
+        await Promise.all(paths.slice(index, index + 6).map(async (path) => results.set(path, await visit(path))))
+      }
+      return results
+    }
+    for (const [start, { status, html }] of await inParallel([...new Set([...starts, ...products])])) {
       expect(status, start).toBe(200)
       // Dane firmy wpisuje właściciel w panelu — do tego czasu sklep sam o nich przypomina. Innych luk być nie może.
       const gaps = [...html.matchAll(/\[UZUPEŁNIJ[^\]]*\]/g)].map((match) => match[0]).filter((gap) => !gap.includes('Dane sprzedawcy'))
@@ -50,9 +57,11 @@ test.describe('witryna', () => {
       }
     }
     expect(links.size).toBeGreaterThan(20)
+    const rest = [...new Set([...links.keys()].map((href) => href.split('#')[0] || '/'))].filter((path) => !anchors.has(path))
+    const visited = await inParallel(rest)
     for (const [href, source] of links) {
       const [path = '/', hash] = href.split('#')
-      if (!anchors.has(path)) expect((await visit(path)).status, `${href} (na stronie ${source})`).toBe(200)
+      if (visited.has(path)) expect(visited.get(path)?.status, `${href} (na stronie ${source})`).toBe(200)
       if (hash) expect([...(anchors.get(path) ?? [])], `${href} (na stronie ${source})`).toContain(decodeURIComponent(hash))
     }
   })
@@ -105,6 +114,8 @@ test.describe('witryna', () => {
     await page.goto('/sklep')
     await page.locator('a[href^="/produkt/"]').first().click()
     await page.waitForURL('**/produkt/**')
+    // Sprawdzamy to, co dostaje wyszukiwarka: stronę prosto z serwera.
+    await page.reload()
     const blocks = await page.locator('script[type="application/ld+json"]').allTextContents()
     const data = blocks.flatMap((block) => JSON.parse(block) as Array<Record<string, unknown>>)
     const product = data.find((entry) => entry['@type'] === 'Product') as { name: string; offers: { price: string; priceCurrency: string } } | undefined

@@ -40,6 +40,18 @@ export function secondaryImage(product: Product): Media | null {
   return variantImages(defaultVariant(product))[1] ?? null
 }
 
+/** Zdjęcie kategorii: z panelu, a gdy go nie ma — pierwszego produktu z tej kategorii. */
+export function categoryImage(category: Pick<Category, 'id' | 'image'>, products: Product[]): Media | null {
+  const own = asMedia(category.image)
+  if (own?.url) return own
+  for (const product of products) {
+    if (asCategory(product.category)?.id !== category.id) continue
+    const image = primaryImage(product)
+    if (image) return image
+  }
+  return null
+}
+
 export function imageAlt(media: Media | null, fallback: string): string {
   return media?.alt?.trim() || fallback
 }

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 
 /** Błędy JavaScript na stronie — test kończy się niepowodzeniem, jeśli jakiś się pojawi. */
 export function collectPageErrors(page: Page): string[] {
@@ -20,8 +20,14 @@ export async function openFirstProduct(page: Page): Promise<string> {
   return title
 }
 
+/** Czeka, aż skrypty strony przejmą dany element — na obciążonym komputerze test bywa szybszy niż przeglądarka. */
+export async function ready(locator: Locator): Promise<Locator> {
+  await expect.poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith('__reactProps')))).toBe(true)
+  return locator
+}
+
 export async function addToCart(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Dodaj do koszyka' }).first().click()
+  await (await ready(page.getByRole('button', { name: 'Dodaj do koszyka' }).first())).click()
   await expect(page.getByRole('dialog').getByRole('heading', { name: /Koszyk/ })).toBeVisible()
 }
 
@@ -62,7 +68,11 @@ export async function fillCheckout(page: Page, customer: Customer): Promise<void
  * etykiety pól, nazwy przycisków, poprawność atrybutów ARIA.
  */
 export async function expectAccessible(page: Page, label: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  const results = await new AxeBuilder({ page })
+    // Niewidoczne strażniki fokusu z biblioteki menu: od razu przekazują fokus dalej, więc nikt na nich nie staje.
+    .exclude('[data-base-ui-focus-guard]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze()
   const summary = results.violations.map((violation) => ({
     rule: violation.id,
     impact: violation.impact,

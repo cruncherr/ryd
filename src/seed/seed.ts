@@ -33,6 +33,18 @@ import {
   type SeedImage,
 } from './data'
 
+import {
+  CATALOG,
+  CATALOG_CATEGORIES,
+  DISCOUNTS_V6,
+  EXISTING_MATCHES,
+  HOMEPAGE_V6,
+  NO_LONGER_FEATURED,
+  ROOM_IMAGES,
+  SETTINGS_V6,
+  SHIPPING_V6,
+} from './catalog'
+
 import { richTextToPlainText } from '@/lib/richtext/plaintext'
 
 const SEED_DIR = path.resolve(process.cwd(), 'seed')
@@ -584,6 +596,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   }
 
   done.push(...(await upgradeToFixedSizes(payload)))
+  done.push(...(await upgradeToFullCatalog(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
   // Podmieniamy tylko szkice, których nikt nie zmieniał w panelu.
@@ -614,7 +627,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
  */
 async function upgradeToFixedSizes(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 5) return []
   const done: string[] = []
 
   // Najprostsza oferta: nóżki takie jak na zdjęciach (wybór można przywrócić w panelu).
@@ -730,6 +743,168 @@ async function upgradeToFixedSizes(payload: Payload): Promise<string[]> {
       ...(nav(settings.headerNav) === nav(SETTINGS_V4.headerNav) ? { headerNav: SETTINGS_V5.headerNav } : {}),
       ...(settings.announcement === SETTINGS_V4.announcement ? { announcement: SETTINGS_V5.announcement } : {}),
       ...(settings.seo?.description === SETTINGS.seo.description ? { seo: { ...settings.seo, ...SETTINGS_V5.seo } } : {}),
+      seedVersion: 5,
+    },
+    context: { ...context },
+  })
+  done.push('menu i ustawienia')
+  return done
+}
+
+/**
+ * Jednorazowa aktualizacja nr 6: pełna oferta do całego domu, zakupy według pomieszczeń, „Dobierz do kompletu”,
+ * rabat na kolejne produkty i próg darmowej dostawy. Teksty i ceny właściciela zostają nietknięte.
+ */
+async function upgradeToFullCatalog(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  // --- Kategorie i pomieszczenia ---
+  const shippedDescriptions = new Set([CATEGORY.description, CORNER_CATEGORY.description, BED_CATEGORY.description])
+  const categoryIds = new Map<string, number>()
+  for (const category of CATALOG_CATEGORIES) {
+    const found = await payload.find({ collection: 'categories', where: { slug: { equals: category.slug } }, limit: 1, depth: 0 })
+    const existing = found.docs[0]
+    if (!existing) {
+      const created = await payload.create({ collection: 'categories', data: category, context: { ...context } })
+      categoryIds.set(category.slug, created.id)
+      done.push(`kategoria: ${category.slug}`)
+      continue
+    }
+    categoryIds.set(category.slug, existing.id)
+    const data = {
+      ...(existing.rooms?.length ? {} : { rooms: category.rooms }),
+      ...(shippedDescriptions.has(existing.description ?? '') ? { description: category.description } : {}),
+    }
+    if (Object.keys(data).length > 0) await payload.update({ collection: 'categories', id: existing.id, data, context: { ...context } })
+  }
+
+  // --- Produkty ---
+  const fabrics = await payload.find({ collection: 'fabrics', depth: 0, limit: 200, pagination: false })
+  const fabricByName = new Map(fabrics.docs.map((fabric) => [fabric.name, fabric]))
+  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  for (const entry of CATALOG) {
+    const { product } = entry
+    const existing = await payload.count({ collection: 'products', where: { slug: { equals: entry.slug } } })
+    const category = categoryIds.get(entry.category)
+    if (existing.totalDocs > 0 || !category) continue
+
+    const imageIds = new Map<string, number>()
+    for (const image of product.variant.images) imageIds.set(image.file, await ensureMedia(payload, image.file, image.alt))
+    const photoFabric = entry.photo ? fabricByName.get(entry.photo.fabric) : undefined
+    await payload.create({
+      collection: 'products',
+      data: {
+        title: product.title,
+        slug: entry.slug,
+        generateSlug: false,
+        category,
+        shortDescription: product.shortDescription,
+        price: product.price,
+        availability: 'made_to_order',
+        leadTime: product.leadTime,
+        variants: [
+          {
+            name: product.variant.name,
+            fabric: photoFabric?.name,
+            fabricLink: photoFabric?.id,
+            swatchColor: product.variant.swatchColor,
+            images: [...imageIds.values()],
+            available: true,
+          },
+        ],
+        functionViews: product.functionViews.flatMap((view) => {
+          const image = imageIds.get(view.file)
+          return image ? [{ label: view.label, caption: view.caption, image }] : []
+        }),
+        features: product.features,
+        description: convertMarkdownToLexical({ editorConfig, markdown: product.description }),
+        dimensions: entry.dimensions,
+        fabrics: entry.fabrics.flatMap((name) => fabricByName.get(name)?.id ?? []),
+        sideChoice: Boolean(entry.sideChoice),
+        ...(entry.sideChoice ? { defaultSide: entry.sideChoice } : {}),
+        specs: product.specs,
+        care: product.care,
+        featured: Boolean(entry.featured),
+        sortOrder: product.sortOrder,
+        sampleData: true,
+        _status: 'published',
+      },
+      context: { ...context },
+    })
+    done.push(`produkt: ${entry.slug}`)
+  }
+
+  // --- „Dobierz do kompletu” — dopiero teraz, gdy wszystkie produkty już istnieją ---
+  const products = await payload.find({
+    collection: 'products',
+    depth: 0,
+    limit: 500,
+    pagination: false,
+    select: { slug: true, matches: true, sampleData: true, featured: true },
+  })
+  const bySlug = new Map(products.docs.map((doc) => [doc.slug, doc]))
+  const matchLists = [...CATALOG.map((entry) => [entry.slug, entry.matches] as const), ...Object.entries(EXISTING_MATCHES)]
+  for (const [slug, matches] of matchLists) {
+    const doc = bySlug.get(slug)
+    if (!doc?.sampleData) continue
+    const ids = matches.flatMap((item) => bySlug.get(item)?.id ?? [])
+    const data = {
+      ...(doc.matches?.length || ids.length === 0 ? {} : { matches: ids }),
+      ...(NO_LONGER_FEATURED.includes(slug) && doc.featured ? { featured: false } : {}),
+    }
+    if (Object.keys(data).length > 0) {
+      await payload.update({ collection: 'products', id: doc.id, data: { ...data, _status: 'published' }, context: { ...context } })
+    }
+  }
+
+  // --- Dostawa: próg zamiast darmowej dostawy na każde zamówienie ---
+  const shipping = await payload.find({ collection: 'shipping-methods', where: { name: { equals: SHIPPING_V6.name } }, limit: 1, depth: 0 })
+  const courier = shipping.docs[0]
+  const freeForAll = Boolean(courier?.sampleData && courier.price === 0 && !courier.freeFrom)
+  if (courier && freeForAll) {
+    await payload.update({
+      collection: 'shipping-methods',
+      id: courier.id,
+      data: { price: SHIPPING_V6.price, freeFrom: SHIPPING_V6.freeFrom },
+      context: { ...context },
+    })
+    done.push('dostawa: darmowa od progu')
+  }
+
+  // --- Strona główna: podmieniamy tylko teksty takie jak w poprzedniej wersji ---
+  const homepage = await payload.findGlobal({ slug: 'homepage', depth: 0 })
+  if (homepage.needsReview) {
+    const texts = (value: unknown): string => JSON.stringify(value, (key, item) => (key === 'id' || key === 'image' ? undefined : item))
+    const { hero, usps, categories, rooms, story } = homepage
+    const items = []
+    for (const room of ROOM_IMAGES) items.push({ room: room.room, image: await ensureMedia(payload, room.file, room.alt) })
+    const data = {
+      ...(hero?.text === HOMEPAGE_V5.hero.text ? { hero: { ...hero, ...HOMEPAGE_V6.hero } } : {}),
+      ...(texts(usps) === texts(HOMEPAGE_V5.usps) ? { usps: HOMEPAGE_V6.usps } : {}),
+      ...(categories?.title === HOMEPAGE_V4.categories.title && !categories.text ? { categories: HOMEPAGE_V6.categories } : {}),
+      ...(story?.text === HOMEPAGE.story.text ? { story: { ...story, text: HOMEPAGE_V6.storyText } } : {}),
+      ...(rooms?.title || rooms?.items?.length ? {} : { rooms: { ...HOMEPAGE_V6.rooms, items } }),
+    }
+    if (Object.keys(data).length > 0) {
+      await payload.updateGlobal({ slug: 'homepage', data, context: { ...context } })
+      done.push(`strona główna: ${Object.keys(data).join(', ')}`)
+    }
+  }
+
+  // --- Ustawienia ---
+  const nav = (items: typeof settings.headerNav) => (items ?? []).map((item) => `${item.label}>${item.url}`).join('|')
+  await payload.updateGlobal({
+    slug: 'settings',
+    data: {
+      ...(nav(settings.headerNav) === nav(SETTINGS_V5.headerNav) ? { headerNav: SETTINGS_V6.headerNav } : {}),
+      ...(nav(settings.footerNav) === nav(SETTINGS.footerNav) ? { footerNav: [SETTINGS_V6.footerNavFirst, ...SETTINGS.footerNav] } : {}),
+      ...(settings.announcement === SETTINGS_V5.announcement ? { announcement: SETTINGS_V6.announcement } : {}),
+      ...(settings.tagline === SETTINGS.tagline ? { tagline: SETTINGS_V6.tagline } : {}),
+      ...(settings.seo?.description === SETTINGS_V5.seo.description ? { seo: { ...settings.seo, ...SETTINGS_V6.seo } } : {}),
+      // W działającym sklepie nie włączamy rabatów bez wiedzy właściciela.
+      ...(settings.storeStatus !== 'live' && !settings.discounts?.extraItemEnabled ? { discounts: DISCOUNTS_V6 } : {}),
       seedVersion: SEED_VERSION,
     },
     context: { ...context },

@@ -16,9 +16,10 @@ export type PlaceOrderResult =
       fieldErrors?: CheckoutErrors
       /**
        * `cart-changed` — ceny, dostępność albo koszt dostawy są inne niż te, które widział klient;
-       * `empty-cart` — w koszyku nie ma już nic do kupienia.
+       * `empty-cart` — w koszyku nie ma już nic do kupienia;
+       * `code-invalid` — kod rabatowy przestał obowiązywać.
        */
-      reason?: 'cart-changed' | 'empty-cart'
+      reason?: 'cart-changed' | 'empty-cart' | 'code-invalid'
       /** Aktualny koszyk prosto z bazy — przeglądarka podmienia nim zapisany. */
       cart?: CartLine[]
     }

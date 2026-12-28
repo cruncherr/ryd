@@ -262,6 +262,18 @@
   isolation: isolate;
 }
 
+/* Rząd przewijany w bok (kategorie na telefonie) — bez paska przewijania i z miejscem na obrys aktywnego elementu. */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 4px;
+  margin-block: -4px;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Białe tło zdjęcia stapia się ze sceną, a cień mebla zostaje. */
 @utility packshot {
   mix-blend-mode: multiply;
@@ -594,6 +606,73 @@
   inset: 0;
   z-index: 50;
   display: flex;
+}
+
+/* Panel menu i rozwijane filtry: wyrasta z miejsca, z którego został otwarty. */
+.menu-popup {
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-paper);
+  box-shadow: 0 24px 60px -24px rgb(28 26 24 / 0.35);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.menu-popup[data-starting-style],
+.menu-popup[data-ending-style] {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.985);
+}
+
+/* Wyszukiwarka: okno u góry ekranu; na telefonie wypełnia całą szerokość. */
+.search-popup {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100dvh;
+  overflow: hidden;
+  border-radius: 0 0 22px 22px;
+  background: var(--color-paper);
+  outline: none;
+  transform: translateX(-50%);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+@media (min-width: 768px) {
+  .search-popup {
+    top: 1.5rem;
+    width: min(44rem, calc(100vw - 3rem));
+    max-height: min(44rem, calc(100dvh - 3rem));
+    border-radius: 22px;
+    box-shadow: 0 30px 80px -30px rgb(28 26 24 / 0.5);
+  }
+}
+
+.search-popup[data-starting-style],
+.search-popup[data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, -12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-popup[data-starting-style],
+  .menu-popup[data-ending-style] {
+    transform: none;
+  }
+
+  .search-popup[data-starting-style],
+  .search-popup[data-ending-style] {
+    transform: translateX(-50%);
+  }
 }
 
 /* Arkusz wysuwany od dołu. Zapas (--bleed) chowa szczelinę, gdy arkusz „odbija” przy przeciąganiu. */

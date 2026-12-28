@@ -272,3 +272,29 @@ export function isCustomMade(resolved: Pick<ResolvedConfig, 'fabric' | 'color'> 
   if (!resolved?.fabric) return false
   return matchingVariantIndex(variants, resolved.fabric.id, resolved.color?.name) < 0
 }
+
+/** Kolor ze zdjęć, jeśli wskazuje tkaninę z próbnika — wersja standardowa mebla i pierwszy wybór na stronie. */
+export function photoConfig(options: ConfigOptions, photo: PhotoVariant | undefined): LineConfig {
+  const fabric = options.fabrics.find((item) => item.id === photo?.fabricLinkId)
+  const color = fabric?.colors.find((item) => item.available && normalize(item.name) === normalize(photo?.name ?? ''))
+  return fabric && color ? { fabric: fabric.id, color: color.id } : {}
+}
+
+/**
+ * Tkanina produktu dobieranego do kompletu: ta sama, co w wybranym meblu (`follow`), a gdy to niemożliwe — kolor ze zdjęć.
+ * Bez wyraźnego życzenia klienta (`follow` = null) powtarzamy tkaninę tylko wtedy, gdy produkt ma w niej zdjęcia
+ * albo wybrany mebel i tak jest szyty na zamówienie.
+ */
+export function configForMatch(
+  options: ConfigOptions,
+  photos: PhotoVariant[],
+  source: { fabric?: number; color?: string; customMade?: boolean },
+  follow: boolean | null = null,
+): LineConfig {
+  const fabric = options.fabrics.find((item) => item.id === source.fabric)
+  const color = fabric?.colors.find((item) => item.id === source.color && item.available)
+  if (fabric && color && (follow ?? (source.customMade || matchingVariantIndex(photos, fabric.id, color.name) >= 0))) {
+    return { fabric: fabric.id, color: color.id }
+  }
+  return photoConfig(options, photos.find((photo) => photoConfig(options, photo).fabric !== undefined))
+}

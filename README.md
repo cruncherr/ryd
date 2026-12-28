@@ -11,6 +11,9 @@ Ten plik ma dwie części: [dla właściciela sklepu](#dla-właściciela-sklepu)
 ### Co dostajesz
 
 - **Witryna**: strona główna, lista produktów, strona produktu z galerią, konfiguratorem i pokazem funkcji, próbnik tkanin z zamawianiem bezpłatnych próbek, koszyk, formularz zamówienia, strona potwierdzenia (działa też jako „stan zamówienia”), kontakt, strony informacyjne.
+- **Pełna oferta startowa**: 11 kategorii i 38 produktów do salonu, sypialni, jadalni i przedpokoju — propozycja do podmiany na meble, które naprawdę sprzedajesz.
+- **Łatwe szukanie**: menu z kategoriami i pomieszczeniami, wyszukiwarka (rozumie brak polskich znaków i nazwy potoczne, np. „kanapa”), filtry ceny, szerokości, rozmiaru materaca i funkcji, lista ulubionych.
+- **Narzędzia sprzedaży**: „Dobierz do kompletu” w tej samej tkaninie, podpowiedzi w koszyku, rabat na każdy kolejny produkt, kody rabatowe, próg darmowej dostawy z paskiem postępu, orientacyjny termin wysyłki, promocje z odliczaniem. Bez zmyślonych opinii i fałszywych „ostatnich sztuk” — za to grożą kary.
 - **Wybór tkaniny**: każdy model ma jeden, standardowy wymiar (z rysunkiem). Klient wybiera tkaninę i kolor, a przy narożniku także stronę szezlonga; cena przelicza się na bieżąco, a wybór trafia do zamówienia, e-maili i panelu.
 - **Zwroty**: mebel w kolorze ze zdjęć można zwrócić w 14 dni. Mebel w tkaninie wybranej z próbnika jest szyty na zamówienie i nie podlega zwrotowi — sklep mówi o tym na stronie produktu, w koszyku i w zamówieniu, a klient potwierdza to przed zakupem.
 - **Opinie z gwiazdkami**: tylko od osób, które kupiły produkt; publikujesz je w panelu po sprawdzeniu.
@@ -64,8 +67,8 @@ Pulpit panelu pokazuje, co zostało do zrobienia. Sklepu **nie da się uruchomi�
 
 1. **Dane sprzedawcy** — *Ustawienia sklepu → Firma*: pełna nazwa, adres, NIP. Trafiają do regulaminu, stopki i e-maili.
 2. **Kontakt dla klientów** — *Ustawienia sklepu → Sklep*: e-mail i telefon.
-3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. Zdjęcia pochodzą z Twoich materiałów; nazwy modeli, ceny i opisy są wymyślone na potrzeby prezentacji. **Łóżka** (Molde, Kiruna, Ribe, Odense) to modele przykładowe, a ich zdjęcia są wizualizacjami — podmień je na zdjęcia mebli, które naprawdę sprzedajesz, albo usuń te produkty.
-4. **Metody dostawy** — *Sklep → Metody dostawy*: prawdziwe ceny i opis, potem odznacz „Dane przykładowe”.
+3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. Zdjęcia sof Bergen, Lund, Visby i narożnika Oslo pochodzą z Twoich materiałów; nazwy modeli, ceny i opisy są wymyślone na potrzeby prezentacji. **Pozostałe produkty** (łóżka, fotele, krzesła, stoły, materace, pufy, ławki, panele, poduszki, sofy Arendal i Halden, narożniki Stavanger i Kalmar) to propozycje oferty, a ich zdjęcia są wizualizacjami. Zanim je sprzedasz, ustal z producentem, że może je wykonać w podanych wymiarach i cenie, i podmień zdjęcia — albo usuń te produkty.
+4. **Metody dostawy** — *Sklep → Metody dostawy*: prawdziwe ceny i opis (na start: kurier 19 zł, od 299 zł bezpłatnie; ten próg jest też w tekstach strony głównej i na pasku u góry), potem odznacz „Dane przykładowe”.
 5. **Płatności** — *Ustawienia sklepu → Zamówienia i płatności*: numer rachunku do przelewów, ewentualna dopłata za pobranie.
 6. **Regulamin i strony informacyjne** — *Treści → Strony*: szkice mają miejsca oznaczone `[UZUPEŁNIJ: …]` (na stronie podświetlone na żółto). Uzupełnij je, a następnie odznacz „Treść przykładowa”. **Regulamin, politykę prywatności i zasady zwrotów pokaż prawnikowi** — szkice są punktem wyjścia, nie poradą prawną.
 7. **Producent (GPSR)** — *Ustawienia sklepu → Firma*: zaznacz, że producentem jesteś Ty, albo podaj dane producenta.
@@ -103,6 +106,20 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - **Zwroty liczą się same**: kolor, który ma zdjęcia w *Zdjęcia i kolory*, jest wersją standardową z 14-dniowym zwrotem. Każda inna tkanina to szycie na zamówienie, bez zwrotu. Tę zasadę potwierdź z prawnikiem: przepisy wyłączają zwrot rzeczy wykonanych na zamówienie, ale przy tkaninie wybieranej z gotowej listy bywa to sporne. Reklamacja przysługuje zawsze.
 - Masz zdjęcia mebla w innym kolorze? Dodaj je w *Zdjęcia i kolory* jako nowy kolor, wskaż tkaninę z próbnika i nazwij kolor tak samo jak w Tkaninach — sklep pokaże je po wybraniu tego koloru.
 - Cenę liczy serwer: cena mebla + procent za tkaninę (zaokrąglony do pełnych 10 zł) + ewentualna dopłata za nóżki.
+
+**Kategorie i pomieszczenia** (*Sklep → Kategorie*)
+
+- Zaznacz przy kategorii pomieszczenia, a jej produkty pojawią się na stronach *Salon*, *Sypialnia*, *Jadalnia* i *Przedpokój*, w menu i na stronie głównej. Pusta kategoria nie jest widoczna.
+- Zdjęcie kategorii jest nieobowiązkowe — bez niego sklep pokazuje pierwszy produkt.
+- Zdjęcia pomieszczeń na stronie głównej: *Treści → Strona główna → Pomieszczenia*.
+
+**Zestawy i rabaty**
+
+- *Produkt → Dobierz do kompletu*: wskaż do 6 pasujących produktów (na stronie widać 4 pierwsze). Gdy lista jest pusta, sklep sam dobiera meble do tego samego pomieszczenia.
+- *Ustawienia sklepu → Rabaty*: rabat na każdy kolejny produkt (na start włączony, 10%). Najdroższa rzecz kosztuje normalnie, każda następna mniej. Wyłączysz go jednym kliknięciem.
+- *Sklep → Kody rabatowe*: procent albo kwota, z terminem, minimalną wartością zakupów i liczbą użyć.
+- Rabaty się nie sumują (wygrywa korzystniejszy) i nie obejmują produktów w promocji. Kwotę liczy serwer i zapisuje w zamówieniu.
+- Zanim ogłosisz publicznie kod na konkretne produkty, sprawdź zasady dyrektywy Omnibus: przy takiej obniżce trzeba podać najniższą cenę z 30 dni.
 
 **Opinie klientów** (*Sprzedaż → Opinie klientów*)
 
@@ -153,11 +170,10 @@ Wpisz identyfikator **Google Analytics 4** lub **Meta Pixel** w *Ustawienia skle
 - instalacja na pustej bazie oraz kolejne wdrożenie (migracje);
 - dostępność: automatyczna kontrola reguł WCAG 2.1 A i AA na najważniejszych stronach — bez zastrzeżeń (nie zastępuje to próby z czytnikiem ekranu);
 - szybkość na symulowanym wolnym telefonie: główna treść stron z ofertą pojawia się w 1–1,6 s, układ nie „skacze” w trakcie ładowania;
-- 70 testów jednostkowych i 40 testów przeglądarkowych (`pnpm test`, `pnpm test:e2e`).
+- ponad 140 testów jednostkowych i 70 testów przeglądarkowych (`pnpm test`, `pnpm test:e2e`).
 
 **Niesprawdzone — zrób to przed startem:**
 
-- **Wdrożenie na Vercel** (baza Neon, magazyn Blob). Sklep jest zbudowany według oficjalnych zaleceń dla tego hostingu, ale samo wdrożenie nie było wykonywane w trakcie prac.
 - **Płatności online.** Obsługa powiadomień od Stripe była testowana podpisanymi zgłoszeniami próbnymi; prawdziwe połączenie ze Stripe — nie (wymaga Twojego konta). Przetestuj na kluczach testowych.
 - **Dostarczalność e-maili** u Twojego dostawcy poczty (ustaw rekordy SPF i DKIM domeny, inaczej wiadomości mogą trafiać do spamu).
 - **Prawdziwe telefony i przeglądarki inne niż Chrome** (Safari, Firefox) — sprawdzono w emulacji telefonu w Chromium.

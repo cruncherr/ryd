@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react'
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import { ButtonLink } from '@/components/ui/Button'
 import { Emphasis, plainTitle } from '@/components/ui/Emphasis'
+import { LowestPrice } from '@/components/ui/Price'
 import { ProductImage } from '@/components/ui/ProductImage'
 import { asMedia } from '@/lib/catalog'
 import type { FabricType } from '@/lib/constants'
@@ -24,7 +25,7 @@ type Props = {
   colorCount: number
   fabricCount: number
   /** Model na zdjęciu — mała etykieta z ceną prowadzi prosto do konfiguratora. */
-  spotlight: { title: string; href: string; price: number; from: boolean; discount: number } | null
+  spotlight: { title: string; href: string; price: number; from: boolean; discount: number; lowest30: number | null } | null
 }
 
 /**
@@ -93,7 +94,7 @@ export function Hero({ hero, swatches, colorCount, fabricCount, spotlight }: Pro
 
         {image && (
           // Tło sceny także tutaj: animowany element tworzy własną warstwę i bez tła zdjęcie nie miałoby się z czym stopić.
-          <div className="enter-settle relative aspect-[4/3] bg-stage md:-mr-14 md:[grid-area:1/5/2/13] lg:-mr-20 lg:[grid-area:1/6/2/13]">
+          <div className="enter-settle relative aspect-[4/3] bg-stage max-md:mb-20 md:-mr-14 md:[grid-area:1/5/2/13] lg:-mr-20 lg:[grid-area:1/6/2/13]">
             <ProductImage
               alt={image.alt?.trim() || plainTitle(hero.title)}
               eager
@@ -102,7 +103,7 @@ export function Hero({ hero, swatches, colorCount, fabricCount, spotlight }: Pro
             />
             {spotlight && (
               <Link
-                className="group absolute bottom-1 left-0 flex items-center gap-4 rounded-2xl bg-paper/90 py-3 pr-3 pl-4 shadow-[0_10px_30px_-12px_rgb(28_26_24/0.35)] backdrop-blur-md transition-transform duration-200 ease-out active:scale-[0.98] md:bottom-8 md:left-6"
+                className="group absolute -bottom-20 left-0 flex items-center gap-4 rounded-2xl bg-paper/90 py-3 pr-3 pl-4 shadow-[0_10px_30px_-12px_rgb(28_26_24/0.35)] backdrop-blur-md transition-transform duration-200 ease-out active:scale-[0.98] md:bottom-8 md:left-6"
                 href={spotlight.href}
               >
                 <span className="min-w-0">
@@ -115,6 +116,7 @@ export function Hero({ hero, swatches, colorCount, fabricCount, spotlight }: Pro
                       <span className="ml-2 rounded-full bg-accent px-1.5 py-0.5 text-[0.6875rem] font-semibold text-white">−{spotlight.discount}%</span>
                     )}
                   </span>
+                  {spotlight.lowest30 !== null && <LowestPrice className="mt-0.5 max-w-[13rem]" value={spotlight.lowest30} />}
                 </span>
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-paper transition-transform duration-200 ease-out group-hover:translate-x-0.5">
                   <ArrowRight aria-hidden="true" size={16} strokeWidth={1.75} />

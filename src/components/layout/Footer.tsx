@@ -4,6 +4,7 @@ import { BRAND_NAME, isBrandName, Logo } from '@/components/brand/Logo'
 import { categoryPath } from '@/lib/catalog'
 import { paymentSummary } from '@/lib/payments/labels'
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
+import { roomPath, roomsWithCategories } from '@/lib/rooms'
 import { noOrphans } from '@/lib/typography'
 import type { Category, Setting, ShippingMethod } from '@/payload-types'
 
@@ -11,7 +12,7 @@ import { CookieSettingsButton } from './CookieSettingsButton'
 
 type Props = {
   settings: Setting
-  categories: Array<Pick<Category, 'id' | 'title' | 'slug'>>
+  categories: Array<Pick<Category, 'id' | 'title' | 'slug' | 'rooms'>>
   /** Aktywne sposoby dostawy — płatność przy odbiorze pokazujemy, tylko gdy któryś na nią pozwala. */
   shippingMethods?: ShippingMethod[]
 }
@@ -31,14 +32,23 @@ export function Footer({ settings, categories, shippingMethods }: Props) {
     { label: 'Pinterest', url: social?.pinterest },
   ].filter((item): item is { label: string; url: string } => Boolean(item.url))
 
+  const rooms = roomsWithCategories(categories)
   const paymentLabels = paymentSummary(settings, shippingMethods)
+
+  const shopLinks = [
+    { label: 'Wszystkie produkty', href: '/sklep' },
+    ...categories.map((category) => ({ label: category.title, href: categoryPath(category) })),
+    ...rooms.map((room) => ({ label: room.label, href: roomPath(room.value) })),
+    { label: 'Próbnik tkanin', href: '/tkaniny' },
+    { label: 'Ulubione', href: '/ulubione' },
+  ]
 
   const hasAnalytics = Boolean(settings.analytics?.ga4Id || settings.analytics?.metaPixelId)
   const legalLine = [company?.legalName, company?.nip ? `NIP ${company.nip}` : null].filter(Boolean).join(' · ')
 
   return (
     <footer className="border-t border-line">
-      <div className="shell grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1.2fr] md:gap-10 md:py-20">
+      <div className="shell grid gap-12 py-16 md:grid-cols-2 md:gap-10 md:py-20 lg:grid-cols-[1.2fr_1.7fr_1fr_0.9fr]">
         <div className="max-w-sm">
           <p className="text-[1.3125rem] leading-none font-semibold tracking-[0.2em] uppercase">
             <Logo className="block h-4 w-auto text-brand" name={storeName} />
@@ -60,24 +70,15 @@ export function Footer({ settings, categories, shippingMethods }: Props) {
 
         <nav aria-label="Sklep">
           <FooterHeading>Sklep</FooterHeading>
-          <ul className="grid gap-3">
-            <li>
-              <Link className={linkClass} href="/sklep">
-                Wszystkie produkty
-              </Link>
-            </li>
-            {categories.map((category) => (
-              <li key={category.id}>
-                <Link className={linkClass} href={categoryPath(category)}>
-                  {category.title}
+          {/* Przy wielu kategoriach lista dzieli się na dwie kolumny. */}
+          <ul className={`grid gap-3 ${shopLinks.length > 7 ? 'grid-cols-2 gap-x-6' : ''}`}>
+            {shopLinks.map((item) => (
+              <li key={item.href}>
+                <Link className={linkClass} href={item.href}>
+                  {item.label}
                 </Link>
               </li>
             ))}
-            <li>
-              <Link className={linkClass} href="/tkaniny">
-                Próbnik tkanin
-              </Link>
-            </li>
           </ul>
         </nav>
 

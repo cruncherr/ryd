@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { CheckoutView, type CheckoutConfig } from '@/components/checkout/CheckoutView'
+import { extraItemPercentOf } from '@/lib/cart/discounts'
 import { paymentOptions } from '@/lib/cart/pricing'
 import { LEGAL_SLUGS } from '@/lib/constants'
 import { isOnlinePaymentConfigured } from '@/lib/launch'
@@ -28,6 +29,7 @@ export default async function CheckoutPage() {
       allowCod: Boolean(method.allowCod),
     })),
     paymentOptions: paymentOptions(settings, isOnlinePaymentConfigured()),
+    extraItemPercent: extraItemPercentOf(settings),
     priceNote: settings.priceNote ?? null,
     sellerName: settings.company?.legalName?.trim() || null,
     isTest: settings.storeStatus !== 'live',

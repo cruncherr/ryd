@@ -4,22 +4,21 @@ import { Drawer } from '@base-ui/react/drawer'
 import { X } from 'lucide-react'
 import Link from 'next/link'
 
-import { AnimatedPrice } from '@/components/ui/AnimatedPrice'
 import { buttonClass } from '@/components/ui/Button'
-import { cartCount, cartSubtotal, useCart } from '@/lib/cart/store'
+import { cartCount, useCart } from '@/lib/cart/store'
 import { cn } from '@/lib/cn'
 import { useCartSync, useMediaQuery } from '@/lib/hooks'
 import { plural } from '@/lib/typography'
 
 import { CartLines } from './CartLines'
-
-export { AnimatedPrice }
+import { CartSuggestions } from './CartSuggestions'
+import { CartSummary } from './CartSummary'
 
 /**
  * Koszyk w szufladzie: z prawej strony na komputerze, od dołu na telefonie
  * (zamykany także przeciągnięciem). Otwiera się po dodaniu produktu.
  */
-export function CartDrawer() {
+export function CartDrawer({ extraItemPercent, freeFrom }: { extraItemPercent: number; freeFrom: number | null }) {
   const isOpen = useCart((state) => state.isOpen)
   const setOpen = useCart((state) => state.setOpen)
   const lines = useCart((state) => state.lines)
@@ -28,7 +27,6 @@ export function CartDrawer() {
   useCartSync(isOpen)
 
   const count = cartCount(lines)
-  const subtotal = cartSubtotal(lines)
   const hasUnavailable = lines.some((line) => line.unavailable)
   const close = () => setOpen(false)
 
@@ -66,14 +64,11 @@ export function CartDrawer() {
               <>
                 <Drawer.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6">
                   <CartLines className="border-t border-line" onNavigate={close} />
+                  <CartSuggestions className="py-6" extraItemPercent={extraItemPercent} onNavigate={close} />
                 </Drawer.Content>
 
                 <div className="shrink-0 border-t border-line px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                  <div className="flex items-baseline justify-between">
-                    <p className="text-ink-soft">Suma produktów</p>
-                    <AnimatedPrice className="text-xl font-medium" value={subtotal} />
-                  </div>
-                  <p className="mt-1 text-sm text-ink-soft">Koszt dostawy wybierzesz w następnym kroku.</p>
+                  <CartSummary extraItemPercent={extraItemPercent} freeFrom={freeFrom} lines={lines} />
                   {hasUnavailable && (
                     <p className="mt-3 text-sm text-danger" role="alert">
                       Usuń niedostępne produkty, aby przejść dalej.

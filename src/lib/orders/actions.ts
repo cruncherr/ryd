@@ -3,10 +3,12 @@
 import { randomBytes } from 'crypto'
 
 import { runAfterResponse } from '@/lib/afterResponse'
+import { findDiscountCode } from '@/lib/cart/discountCode'
+import { computeDiscount, extraItemPercentOf, type DiscountCodeRule } from '@/lib/cart/discounts'
 import { orderTotal, parseCartInput, paymentOptions, priceCart, shippingCostFor, toCartLines } from '@/lib/cart/pricing'
 import { sendOrderPlacedEmails } from '@/lib/email/send'
 import { isOnlinePaymentConfigured } from '@/lib/launch'
-import { toGrosze } from '@/lib/money'
+import { sum, toGrosze } from '@/lib/money'
 import { createPaymentSession } from '@/lib/payments/stripe'
 import { getPayloadClient } from '@/lib/payload'
 import { getSettings, getShippingMethods } from '@/lib/queries'
@@ -119,9 +121,21 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       }
     }
 
-    const shippingCost = shippingCostFor(shippingMethod, priced.subtotal)
+    // Kod rabatowy sprawdzamy jeszcze raz: mógł wygasnąć albo wyczerpać się od chwili wpisania.
+    let codeRule: DiscountCodeRule | null = null
+    if (typeof body.discountCode === 'string' && body.discountCode.trim() !== '') {
+      const lookup = await findDiscountCode(payload, body.discountCode)
+      if (!lookup.ok) {
+        return { ok: false, reason: 'code-invalid', cart: freshCart, message: `${lookup.message} Usunęliśmy go z zamówienia — sprawdź nowe podsumowanie.` }
+      }
+      codeRule = lookup.rule
+    }
+    const { discount } = computeDiscount(freshCart, { extraItemPercent: extraItemPercentOf(settings), code: codeRule })
+    const discountTotal = discount?.amount ?? 0
+
+    const shippingCost = shippingCostFor(shippingMethod, sum([priced.subtotal, -discountTotal]))
     const paymentFee = payment.fee
-    const total = orderTotal({ subtotal: priced.subtotal, shippingCost, paymentFee })
+    const total = orderTotal({ subtotal: priced.subtotal, discount: discountTotal, shippingCost, paymentFee })
 
     // Klient zobowiązuje się do zapłaty konkretnej kwoty — musi to być ta sama, którą widział.
     const expectedTotal = Number(body.expectedTotal)
@@ -162,7 +176,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
         orderNumber: formatOrderNumber(settings.orders?.prefix, sequence),
         status: 'new',
         paymentStatus: payment.value === 'cod' ? 'on_delivery' : 'pending',
-        items: priced.lines.map((line) => ({
+        items: priced.lines.map((line, index) => ({
           title: line.title,
           variantName: line.variantName,
           configuration: line.configuration,
@@ -171,10 +185,14 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
           unitPrice: line.unitPrice,
           quantity: line.quantity,
           lineTotal: line.lineTotal,
+          discount: discount?.perLine[freshCart[index]?.key ?? ''] ?? 0,
           product: line.productId,
           image: line.imageId,
         })),
         subtotal: priced.subtotal,
+        discountTotal,
+        discountLabel: discount?.label ?? null,
+        discountCode: discount?.source === 'code' ? (codeRule?.code ?? null) : null,
         shippingCost,
         paymentFee,
         total,

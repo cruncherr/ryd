@@ -95,6 +95,43 @@ export const SIDES = [
 
 export type Side = (typeof SIDES)[number]['value']
 
+/**
+ * Pomieszczenia — drugi sposób szukania mebli obok kategorii (strony /pomieszczenie/…).
+ * Do pomieszczenia trafiają wszystkie produkty z kategorii, które mają je zaznaczone w panelu.
+ */
+export const ROOMS = [
+  {
+    value: 'salon',
+    label: 'Salon',
+    lead: 'Miejsce do siedzenia, stolik pod ręką i poduszki, które zbierają kolory w całość.',
+  },
+  {
+    value: 'sypialnia',
+    label: 'Sypialnia',
+    lead: 'Łóżko, materac w tym samym rozmiarze i ławka w nogach — wszystko, co składa się na spokojną sypialnię.',
+  },
+  {
+    value: 'jadalnia',
+    label: 'Jadalnia',
+    lead: 'Tapicerowane krzesła i hokery, w których wygodnie siedzi się długo po kolacji, i stół dla sześciu osób.',
+  },
+  {
+    value: 'przedpokoj',
+    label: 'Przedpokój',
+    lead: 'Miejsce, żeby usiąść i założyć buty, schować drobiazgi i osłonić ścianę miękkimi panelami.',
+  },
+] as const
+
+export type Room = (typeof ROOMS)[number]['value']
+
+/** Rodzaje kodów rabatowych. */
+export const DISCOUNT_KINDS = [
+  { value: 'percent', label: 'Procent od produktów' },
+  { value: 'amount', label: 'Kwota w złotych' },
+] as const
+
+export type DiscountKind = (typeof DISCOUNT_KINDS)[number]['value']
+
 /** Stan opinii klienta. W sklepie widać tylko opublikowane. */
 export const REVIEW_STATUSES = [
   { value: 'pending', label: 'Do sprawdzenia' },

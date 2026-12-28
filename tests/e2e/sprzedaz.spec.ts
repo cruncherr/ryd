@@ -15,11 +15,15 @@ test.describe('sprzedaż', () => {
     await promotions.getByRole('link', { name: 'Wszystkie promocje' }).click()
     await page.waitForURL('**/sklep?filtr=promocje')
     await expect(page.getByRole('heading', { level: 1, name: 'Promocje' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Filtry' }).getByRole('link', { name: /^Promocje/ })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('navigation', { name: 'Filtry' }).getByRole('link', { name: /^Promocje/ })).toHaveAttribute('aria-current', 'true')
     const cards = page.locator('main article')
     const count = await cards.count()
     expect(count).toBeGreaterThan(0)
-    for (let index = 0; index < count; index += 1) await expect(cards.nth(index).locator('s')).toBeVisible()
+    for (let index = 0; index < count; index += 1) {
+      await expect(cards.nth(index).locator('s')).toBeVisible()
+      // Wymóg prawny: najniższa cena z 30 dni stoi przy każdej obniżce, także na liście.
+      await expect(cards.nth(index).getByText(/Najniższa cena z 30 dni przed obniżką/)).toBeVisible()
+    }
 
     // Sortowanie zachowuje filtr.
     await page.getByLabel('Sortuj:').selectOption('cena-rosnaco')

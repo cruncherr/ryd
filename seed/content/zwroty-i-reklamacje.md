@@ -4,8 +4,8 @@ Jeżeli kupujesz jako konsument (lub przedsiębiorca na prawach konsumenta), mo�
 
 1. **Złóż oświadczenie.** Najszybciej zrobisz to tutaj: [Odstąp od umowy tutaj](/odstapienie). Wystarczy numer zamówienia, imię i nazwisko oraz e-mail, na który od razu wyślemy potwierdzenie. Możesz też napisać do nas e-mail albo list.
 2. **Przygotuj mebel do transportu.** Zabezpiecz go tak, aby nie uszkodził się w drodze. Jeśli masz oryginalne opakowanie, użyj go.
-3. **Odeślij mebel w ciągu 14 dni** od wysłania oświadczenia. Koszt odesłania ponosi kupujący; firmą transportową to zwykle od 200 do 400 zł, zależnie od wymiarów mebla i miejsca odbioru. Chętnie pomożemy w zorganizowaniu transportu — napisz, a podamy szczegóły.
-4. **Zwrot pieniędzy.** Pieniądze, razem z kosztem najtańszej oferowanej dostawy, zwracamy w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem, którym zapłacono. Możemy wstrzymać się ze zwrotem do chwili otrzymania mebla lub potwierdzenia jego nadania.
+3. **Odeślij mebel w ciągu 14 dni** od wysłania oświadczenia. Koszt odesłania ponosi kupujący. Poduszki, pufę czy mały stolik nadasz zwykłą paczką, a większy mebel firmą transportową — to zwykle od 200 do 400 zł, zależnie od wymiarów mebla i miejsca odbioru. Chętnie pomożemy w zorganizowaniu transportu — napisz, a podamy szczegóły.
+4. **Zwrot pieniędzy.** Pieniądze, razem z kosztem najtańszej oferowanej dostawy, zwracamy w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem, którym zapłacono. Możemy wstrzymać się ze zwrotem do chwili otrzymania mebla lub potwierdzenia jego nadania. Jeśli zwracasz tylko część zamówienia, oddajemy cenę faktycznie zapłaconą za te rzeczy, a rabat na pozostałe zostaje.
 
 Mebel możesz obejrzeć i wypróbować tak, jak w sklepie stacjonarnym. Odpowiadasz za zmniejszenie jego wartości wynikające z korzystania w sposób wykraczający poza taki zakres.
 

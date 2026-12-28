@@ -25,7 +25,14 @@ describe('wymiary produktu', () => {
   })
 
   it('w opisie łóżka mówi o długości i materacu, a nie o głębokości', () => {
-    const labels = dimensionRows(bed, true).map((row) => row.label)
+    const labels = dimensionRows(bed, 'bed').map((row) => row.label)
     expect(labels).toEqual(['Szerokość', 'Długość', 'Wysokość zagłówka', 'Rozmiar materaca'])
+  })
+
+  it('materac nie jest ani łóżkiem, ani sofą z miejscem do spania', () => {
+    const mattress = { width: 160, depth: 200, height: 22, sleepWidth: 160, sleepLength: 200 }
+    expect(isBed({ dimensions: mattress })).toBe(false)
+    expect(keyDimensions({ dimensions: mattress })).toEqual([{ label: 'Szer. × dł. × wys.', value: '160 × 200 × 22 cm' }])
+    expect(dimensionRows(mattress, 'mattress').map((row) => row.label)).toEqual(['Szerokość', 'Długość', 'Wysokość'])
   })
 })

@@ -70,6 +70,7 @@ export interface Config {
     products: Product;
     fabrics: Fabric;
     categories: Category;
+    'discount-codes': DiscountCode;
     'shipping-methods': ShippingMethod;
     orders: Order;
     withdrawals: Withdrawal;
@@ -89,6 +90,7 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     fabrics: FabricsSelect<false> | FabricsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
     'shipping-methods': ShippingMethodsSelect<false> | ShippingMethodsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     withdrawals: WithdrawalsSelect<false> | WithdrawalsSelect<true>;
@@ -296,6 +298,10 @@ export interface Product {
    */
   care?: string | null;
   /**
+   * Najlepiej trzy–cztery, w kolejności wyświetlania. Puste — sklep sam zaproponuje meble do tego samego pomieszczenia, najpierw w tej samej tkaninie.
+   */
+  matches?: (number | Product)[] | null;
+  /**
    * Wypełnij tylko wtedy, gdy ten produkt ma innego producenta niż podany w Ustawieniach sklepu.
    */
   manufacturer?: {
@@ -368,11 +374,55 @@ export interface Category {
    */
   description?: string | null;
   /**
+   * W których pomieszczeniach pokazać produkty z tej kategorii (zakupy według pomieszczeń, np. „Salon”).
+   */
+  rooms?: ('salon' | 'sypialnia' | 'jadalnia' | 'przedpokoj')[] | null;
+  /**
+   * Kafelek na stronie głównej i w menu. Puste — sklep weźmie zdjęcie pierwszego produktu z kategorii.
+   */
+  image?: (number | null) | Media;
+  /**
    * Mniejsza liczba = wyżej na liście.
    */
   sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Biblioteka zdjęć sklepu. Najlepiej wyglądają zdjęcia produktów na białym tle, w proporcji 4:3, o szerokości co najmniej 2000 px.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Jedno zdanie o tym, co widać na zdjęciu, np. „Sofa w kolorze grafitowym, widok z przodu”. Czytają je wyszukiwarki i czytniki ekranu.
+   */
+  alt?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * Tkaniny i kolory do wyboru w konfiguratorze oraz w próbniku. W produkcie (zakładka „Konfiguracja”) zaznaczasz, które tkaniny pasują do danego modelu.
@@ -443,40 +493,49 @@ export interface Fabric {
   createdAt: string;
 }
 /**
- * Biblioteka zdjęć sklepu. Najlepiej wyglądają zdjęcia produktów na białym tle, w proporcji 4:3, o szerokości co najmniej 2000 px.
+ * Klient wpisuje kod przy składaniu zamówienia. Kod nie łączy się z rabatem na kolejne produkty — sklep nalicza korzystniejszy. Jeśli ogłaszasz kod publicznie (np. w reklamie „−10% na sofy”), podawaj też najniższą cenę z 30 dni przed obniżką.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
+ * via the `definition` "discount-codes".
  */
-export interface Media {
+export interface DiscountCode {
   id: number;
   /**
-   * Jedno zdanie o tym, co widać na zdjęciu, np. „Sofa w kolorze grafitowym, widok z przodu”. Czytają je wyszukiwarki i czytniki ekranu.
+   * Litery i cyfry, bez spacji. Wielkość liter nie ma znaczenia.
    */
-  alt?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
+  code: string;
+  kind: 'percent' | 'amount';
+  /**
+   * Procent (np. 10) albo złote (np. 100).
+   */
+  value: number;
+  /**
+   * Wartość produktów w koszyku. 0 — bez minimum.
+   */
+  minSubtotal?: number | null;
+  /**
+   * Liczą się złożone zamówienia, bez anulowanych. Puste — bez ograniczenia.
+   */
+  maxUses?: number | null;
+  /**
+   * Puste — od razu.
+   */
+  startsAt?: string | null;
+  /**
+   * Puste — bez końca.
+   */
+  endsAt?: string | null;
+  /**
+   * Odznaczone: kod obniża tylko produkty w cenie regularnej.
+   */
+  includeSale?: boolean | null;
+  /**
+   * Tylko dla Ciebie, np. „dla klientów z targów”.
+   */
+  note?: string | null;
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * Sposoby dostawy, które klient wybiera przy składaniu zamówienia.
@@ -531,6 +590,10 @@ export interface Order {
     unitPrice: number;
     quantity: number;
     lineTotal: number;
+    /**
+     * Już odjęty od sumy zamówienia. Przy zwrocie tej pozycji oddajesz jej wartość pomniejszoną o ten rabat.
+     */
+    discount?: number | null;
     customMade?: boolean | null;
     /**
      * Tkanina, kolor i strona szezlonga — dokładnie tak, jak klient je wybrał.
@@ -550,9 +613,12 @@ export interface Order {
     id?: string | null;
   }[];
   subtotal: number;
+  discountTotal?: number | null;
   shippingCost: number;
   paymentFee?: number | null;
   total: number;
+  discountLabel?: string | null;
+  discountCode?: string | null;
   paymentMethod: 'online' | 'transfer' | 'cod';
   shippingMethodName: string;
   customerNote?: string | null;
@@ -834,6 +900,10 @@ export interface PayloadLockedDocument {
         value: number | Category;
       } | null)
     | ({
+        relationTo: 'discount-codes';
+        value: number | DiscountCode;
+      } | null)
+    | ({
         relationTo: 'shipping-methods';
         value: number | ShippingMethod;
       } | null)
@@ -987,6 +1057,7 @@ export interface ProductsSelect<T extends boolean = true> {
       };
   materials?: T;
   care?: T;
+  matches?: T;
   manufacturer?:
     | T
     | {
@@ -1054,7 +1125,27 @@ export interface CategoriesSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   description?: T;
+  rooms?: T;
+  image?: T;
   sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discount-codes_select".
+ */
+export interface DiscountCodesSelect<T extends boolean = true> {
+  code?: T;
+  kind?: T;
+  value?: T;
+  minSubtotal?: T;
+  maxUses?: T;
+  startsAt?: T;
+  endsAt?: T;
+  includeSale?: T;
+  note?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1092,6 +1183,7 @@ export interface OrdersSelect<T extends boolean = true> {
         unitPrice?: T;
         quantity?: T;
         lineTotal?: T;
+        discount?: T;
         customMade?: T;
         configuration?:
           | T
@@ -1105,9 +1197,12 @@ export interface OrdersSelect<T extends boolean = true> {
         id?: T;
       };
   subtotal?: T;
+  discountTotal?: T;
   shippingCost?: T;
   paymentFee?: T;
   total?: T;
+  discountLabel?: T;
+  discountCode?: T;
   paymentMethod?: T;
   shippingMethodName?: T;
   customerNote?: T;
@@ -1397,6 +1492,30 @@ export interface Homepage {
     text?: string | null;
   };
   /**
+   * Kafelki „Salon”, „Sypialnia” itd. Pokazują się pomieszczenia, które mają przypisane kategorie (Sklep → Kategorie → Pomieszczenia).
+   */
+  rooms?: {
+    /**
+     * Małe słowo nad nagłówkiem. Pole opcjonalne.
+     */
+    eyebrow?: string | null;
+    /**
+     * Słowo wpisane między gwiazdkami, np. *dłużej*, zostanie wyróżnione kursywą.
+     */
+    title?: string | null;
+    text?: string | null;
+    /**
+     * Bez zdjęcia sklep pokaże pierwszy mebel do tego pomieszczenia.
+     */
+    items?:
+      | {
+          room: 'salon' | 'sypialnia' | 'jadalnia' | 'przedpokoj';
+          image: number | Media;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
    * Kafelki tworzą się same z kategorii, które mają produkty, oraz z próbnika tkanin. Tu ustawiasz tylko nagłówek.
    */
   categories?: {
@@ -1608,6 +1727,10 @@ export interface Setting {
    * Jeśli nie jesteś płatnikiem VAT, zmień np. na „Sprzedawca zwolniony z VAT”.
    */
   priceNote?: string | null;
+  discounts?: {
+    extraItemEnabled?: boolean | null;
+    extraItemPercent?: number | null;
+  };
   headerNav?:
     | {
         label: string;
@@ -1684,6 +1807,20 @@ export interface HomepageSelect<T extends boolean = true> {
         eyebrow?: T;
         title?: T;
         text?: T;
+      };
+  rooms?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        text?: T;
+        items?:
+          | T
+          | {
+              room?: T;
+              image?: T;
+              id?: T;
+            };
       };
   categories?:
     | T
@@ -1829,6 +1966,12 @@ export interface SettingsSelect<T extends boolean = true> {
         note?: T;
       };
   priceNote?: T;
+  discounts?:
+    | T
+    | {
+        extraItemEnabled?: T;
+        extraItemPercent?: T;
+      };
   headerNav?:
     | T
     | {

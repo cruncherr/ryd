@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseCartInput } from '@/lib/cart/input'
-import { orderTotal, paymentOptions, shippingCostFor } from '@/lib/cart/totals'
+import { freeShippingFrom, orderTotal, paymentOptions, shippingCostFor } from '@/lib/cart/totals'
 import { CART_LIMITS } from '@/lib/constants'
 import type { Setting } from '@/payload-types'
 
@@ -49,6 +49,14 @@ describe('koszt dostawy i suma zamówienia', () => {
   it('sumuje produkty, dostawę i dopłatę bez błędów zaokrągleń', () => {
     expect(orderTotal({ subtotal: 3690, shippingCost: 199, paymentFee: 25 })).toBe(3914)
     expect(orderTotal({ subtotal: 0.1, shippingCost: 0.2, paymentFee: 0 })).toBe(0.3)
+    expect(orderTotal({ subtotal: 1639, discount: 34.9, shippingCost: 0, paymentFee: 25 })).toBe(1629.1)
+  })
+
+  it('zachęca progiem darmowej dostawy tylko wtedy, gdy dostawa kosztuje', () => {
+    expect(freeShippingFrom([{ price: 19, freeFrom: 299 }, { price: 149, freeFrom: null }])).toBe(299)
+    expect(freeShippingFrom([{ price: 0 }, { price: 149 }])).toBeNull()
+    expect(freeShippingFrom([{ price: 149 }])).toBeNull()
+    expect(freeShippingFrom([])).toBeNull()
   })
 })
 

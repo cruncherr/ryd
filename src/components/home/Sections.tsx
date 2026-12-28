@@ -86,7 +86,8 @@ export function Collection({ content, products, ratings }: { content: Homepage['
       />
       <div
         className={cn(
-          'mt-12 grid gap-x-6 gap-y-12 md:mt-16',
+          'mt-10 grid gap-x-3 gap-y-9 md:mt-16 md:gap-x-6 md:gap-y-12',
+          products.length > 1 && 'grid-cols-2',
           products.length === 1
             ? 'md:grid-cols-1'
             : products.length === 2 || byFour
@@ -98,14 +99,15 @@ export function Collection({ content, products, ratings }: { content: Homepage['
         {products.slice(0, 8).map((product, index) => (
           <Reveal index={index % 4} key={product.id}>
             <ProductCard
+              dense={products.length > 1}
               product={product}
               rating={ratings?.get(product.id)}
               sizes={
                 products.length === 1
                   ? '(min-width: 1360px) 1250px, 92vw'
                   : byFour
-                    ? '(min-width: 1280px) 23vw, (min-width: 768px) 46vw, 92vw'
-                    : '(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw'
+                    ? '(min-width: 1280px) 23vw, 46vw'
+                    : '(min-width: 1024px) 31vw, 46vw'
               }
             />
           </Reveal>

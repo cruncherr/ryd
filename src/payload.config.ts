@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url'
 
 import { Categories } from './collections/Categories'
 import { Counters } from './collections/Counters'
+import { DiscountCodes } from './collections/DiscountCodes'
 import { Fabrics } from './collections/Fabrics'
 import { Media } from './collections/Media'
 import { Messages } from './collections/Messages'
@@ -54,7 +55,7 @@ export default buildConfig({
       beforeDashboard: ['@/components/admin/BeforeDashboard'],
     },
   },
-  collections: [Products, Fabrics, Categories, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, Users, Counters],
+  collections: [Products, Fabrics, Categories, DiscountCodes, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, Users, Counters],
   globals: [Homepage, Settings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

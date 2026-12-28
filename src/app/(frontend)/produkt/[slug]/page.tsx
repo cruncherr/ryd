@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { FunctionViewer } from '@/components/product/FunctionViewer'
 import { ProductCard } from '@/components/product/ProductCard'
 import { keyDimensions, ProductDetails } from '@/components/product/ProductDetails'
+import type { MatchProduct } from '@/components/product/MatchSection'
 import { ProductHero, type ProductHeroData } from '@/components/product/ProductHero'
 import { PurchaseInfo } from '@/components/product/PurchaseInfo'
 import { ReviewsSection } from '@/components/reviews/ReviewsSection'
@@ -19,9 +20,11 @@ import {
   productPath,
   variantImages,
 } from '@/lib/catalog'
+import { extraItemPercentOf } from '@/lib/cart/discounts'
 import { cn } from '@/lib/cn'
 import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
+import { pickMatches } from '@/lib/matching'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
 import { getProductReviews, getRatingSummaries } from '@/lib/reviewData'
@@ -66,9 +69,41 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
   // Najpierw modele z tej samej kategorii, potem reszta oferty.
   const others = allProducts.filter((item) => item.id !== product.id)
   const sameCategory = (item: (typeof others)[number]) => Boolean(category) && asCategory(item.category)?.id === category?.id
-  const related = [...others.filter(sameCategory), ...others.filter((item) => !sameCategory(item))].slice(0, 3)
+  const matching = pickMatches(product, allProducts)
+  const matchIds = new Set(matching.map((item) => item.id))
+  const related = [...others.filter(sameCategory), ...others.filter((item) => !sameCategory(item) && !matchIds.has(item.id))].slice(0, 4)
   const features = (product.features ?? []).filter((feature) => feature.title)
   const options = configOptions(product)
+
+  // Te same tkaniny przekazujemy przeglądarce raz, nawet jeśli ma je pięć produktów na stronie.
+  const fabricsById = new Map(options.fabrics.map((fabric) => [fabric.id, fabric]))
+  const extraItemPercent = extraItemPercentOf(settings)
+  const matches: MatchProduct[] = matching.map((item) => {
+    const itemOptions = configOptions(item)
+    return {
+      id: item.id,
+      slug: item.slug,
+      title: item.title,
+      price: priceView(item),
+      options: {
+        ...itemOptions,
+        fabrics: itemOptions.fabrics.map((fabric) => {
+          const shared = fabricsById.get(fabric.id) ?? fabric
+          fabricsById.set(fabric.id, shared)
+          return shared
+        }),
+      },
+      variants: (item.variants ?? []).map((variant, index) => {
+        const image = variantImages(variant)[0]
+        return {
+          id: variant.id ?? String(index),
+          name: variant.name,
+          fabricLinkId: typeof variant.fabricLink === 'object' ? (variant.fabricLink?.id ?? null) : (variant.fabricLink ?? null),
+          thumbUrl: image?.sizes?.thumbnail?.url ?? image?.url ?? null,
+        }
+      }),
+    }
+  })
 
   const hero: ProductHeroData = {
     id: product.id,
@@ -126,7 +161,18 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
             ]}
           />
         }
-        info={<PurchaseInfo customFabrics={options.fabrics.length > 0} productSlug={product.slug} settings={settings} shippingMethods={shippingMethods} />}
+        extraItemPercent={extraItemPercent}
+        info={
+          <PurchaseInfo
+            customFabrics={options.fabrics.length > 0}
+            extraItemPercent={extraItemPercent}
+            price={hero.price.current}
+            productSlug={product.slug}
+            settings={settings}
+            shippingMethods={shippingMethods}
+          />
+        }
+        matches={matches}
         product={hero}
       />
 
@@ -181,9 +227,10 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
       {related.length > 0 && (
         <section className="shell section-y">
           <SectionHeading title="Zobacz także" />
-          <div className="mt-10 grid gap-x-6 gap-y-12 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
-            {related.map((item) => (
-              <ProductCard key={item.id} product={item} rating={ratings.get(item.id)} sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw" />
+          <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 md:gap-x-6 md:gap-y-14 md:mt-14 lg:grid-cols-3">
+            {/* Cztery pozycje domykają dwie kolumny; w układzie trzech kolumn czwarta się chowa. */}
+            {related.map((item, index) => (
+              <ProductCard className={index === 3 ? 'lg:hidden' : undefined} dense key={item.id} product={item} rating={ratings.get(item.id)} sizes="(min-width: 1024px) 31vw, 46vw" />
             ))}
           </div>
         </section>

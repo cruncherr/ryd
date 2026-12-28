@@ -671,7 +671,8 @@ export const HOMEPAGE_V4 = {
 /* ---------- Standardowe wymiary i łóżka (dane przykładowe — do sprawdzenia w panelu) ---------- */
 
 /** Numer ostatniej jednorazowej aktualizacji danych startowych (Ustawienia → pole ukryte `seedVersion`). */
-export const SEED_VERSION = 5
+/** Numer najnowszej jednorazowej aktualizacji danych startowych (patrz `upgradeSeed`). */
+export const SEED_VERSION = 6
 
 /** Wspólne dane techniczne łóżek; zdjęcia to wizualizacje, więc mówimy o tym wprost. */
 const BED_SPECS = [
@@ -837,8 +838,18 @@ export const HOMEPAGE_V5 = {
 
 /** Skróty (sha256) treści stron wgranych przez poprzednie wersje — taką stronę wolno podmienić, bo nikt jej nie zmieniał. */
 export const SHIPPED_PAGES: Record<string, string[]> = {
-  regulamin: ['f7099cf273a3b0549220e23159cd039886e9533e742b45f0fd04dc38c84e95ef'],
-  'zwroty-i-reklamacje': ['327a1d725d1272411fc871328d6bc804bac46d4773a90a0fb397dca3d7c3a5fb'],
-  'dostawa-i-platnosci': ['32f7fa3477fffcfe36acc82640031b89aa4b6d9e78ed4fd2b3b75050d05cc7cf'],
+  regulamin: [
+    'f7099cf273a3b0549220e23159cd039886e9533e742b45f0fd04dc38c84e95ef',
+    '9eeed7eb9cfc93bd7fd0273e15ee21ddc3b7208e9e5ebc9cea221f67aaed0740',
+  ],
+  'zwroty-i-reklamacje': [
+    '327a1d725d1272411fc871328d6bc804bac46d4773a90a0fb397dca3d7c3a5fb',
+    '45869794be5353d186d84a695daabd497cef54c2066a96492898010c6f055bc6',
+  ],
+  'dostawa-i-platnosci': [
+    '32f7fa3477fffcfe36acc82640031b89aa4b6d9e78ed4fd2b3b75050d05cc7cf',
+    '1c0c2fc63237269f77566f2a40a66908d4d3cfccd4680ebe69976bfdc6898057',
+  ],
+  'o-nas': ['8a302673a869466b0d37b4b0b0981e27ee5dafb2a23722ef2fdfef8a8ebce70e'],
   'polityka-prywatnosci': ['05da86836798e3fa38db709ea6d7187417d4bb7cb0da956c0be5ea3088e0a9d1'],
 }

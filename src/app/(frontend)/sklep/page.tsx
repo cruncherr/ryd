@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
-import { applyFilter, filterCounts, parseFilter, sortProducts } from '@/lib/listing'
+import { applyListing, facetViews, filterCounts, parseListing, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
 import { getRatingSummaries } from '@/lib/reviewData'
 import { getCategories, getProducts, getSettings, getSwatches, parseSort } from '@/lib/queries'
@@ -23,25 +23,26 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ShopPage({ searchParams }: PageProps<'/sklep'>) {
   const query = await searchParams
   const sort = parseSort(query.sortuj)
-  const filter = parseFilter(query.filtr)
+  const state = parseListing(query)
   const [all, categories, settings, swatches] = await Promise.all([getProducts({ sort }), getCategories(), getSettings(), getSwatches()])
   const ratings = await getRatingSummaries()
-  const products = sortProducts(applyFilter(all, filter), sort, ratings)
+  const products = sortProducts(applyListing(all, state), sort, ratings)
 
   return (
     <>
       <JsonLd data={[breadcrumbJsonLd([{ name: 'Sklep', path: '/sklep' }]), productListJsonLd(products, 'Sklep')]} />
       <ProductListing
         categories={categories}
-        counts={filterCounts(all)}
+        counts={filterCounts(all, state)}
         description={settings.seo?.description || DEFAULT_DESCRIPTION}
-        filter={filter}
+        facets={facetViews(all, state)}
         ratings={ratings}
         path="/sklep"
         products={products}
         sort={sort}
+        state={state}
         swatches={swatches}
-        title={filter === 'promocje' ? 'Promocje' : 'Sklep'}
+        title={state.filter === 'promocje' ? 'Promocje' : 'Sklep'}
       />
     </>
   )

@@ -64,7 +64,7 @@ Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym pr
 
 Sklep korzysta z pamięci przeglądarki oraz plików cookie w następujący sposób:
 
-- **Niezbędne.** Zawartość koszyka oraz Twój wybór dotyczący zgód zapisujemy w pamięci przeglądarki na Twoim urządzeniu. Dane wpisane w formularzu zamówienia zostają tam tylko do złożenia zamówienia albo zamknięcia karty. Są one konieczne do działania sklepu i nie wymagają zgody.
+- **Niezbędne.** Zawartość koszyka, listę ulubionych produktów oraz Twój wybór dotyczący zgód zapisujemy w pamięci przeglądarki na Twoim urządzeniu. Ulubione zostają tylko tam: nie przesyłamy ich do sklepu i nie łączymy z Twoimi danymi. Dane wpisane w formularzu zamówienia zostają tam tylko do złożenia zamówienia albo zamknięcia karty. Są one konieczne do działania sklepu i nie wymagają zgody.
 - **Analityczne i marketingowe.** Jeśli korzystamy z narzędzi takich jak Google Analytics lub Meta Pixel, uruchamiamy je dopiero po wyrażeniu przez Ciebie zgody w banerze. Pomagają nam zrozumieć, jak klienci korzystają ze sklepu, i mierzyć skuteczność reklam.
 
 Swoją decyzję możesz zmienić w każdej chwili, klikając „Ustawienia cookies” w stopce sklepu. Pliki cookie możesz też usunąć lub zablokować w ustawieniach przeglądarki.

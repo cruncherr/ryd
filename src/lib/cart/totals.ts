@@ -13,6 +13,16 @@ export function shippingCostFor(method: { price: number; freeFrom?: number | nul
   return method.price
 }
 
+/**
+ * Najniższy próg darmowej dostawy i ile do niego brakuje — do zachęty w koszyku.
+ * `null`, gdy żadna metoda nie ma progu albo któraś i tak jest darmowa.
+ */
+export function freeShippingFrom(methods: Array<{ price: number; freeFrom?: number | null }>): number | null {
+  if (methods.length === 0 || methods.some((method) => method.price <= 0)) return null
+  const thresholds = methods.map((method) => method.freeFrom ?? 0).filter((value) => value > 0)
+  return thresholds.length > 0 ? Math.min(...thresholds) : null
+}
+
 export type PaymentOption = {
   value: PaymentMethod
   label: string
@@ -20,8 +30,8 @@ export type PaymentOption = {
   fee: number
 }
 
-export function orderTotal(parts: { subtotal: number; shippingCost: number; paymentFee: number }): number {
-  return sum([parts.subtotal, parts.shippingCost, parts.paymentFee])
+export function orderTotal(parts: { subtotal: number; discount?: number; shippingCost: number; paymentFee: number }): number {
+  return sum([parts.subtotal, -(parts.discount ?? 0), parts.shippingCost, parts.paymentFee])
 }
 
 /**

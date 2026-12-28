@@ -2,6 +2,7 @@ import type { Field, GlobalConfig } from 'payload'
 
 import { anyone, isAdmin } from '@/access'
 import { revalidateGlobalAfterChange } from '@/hooks/revalidate'
+import { ROOMS } from '@/lib/constants'
 
 const heading = (titlePlaceholder: string): Field[] => [
   {
@@ -127,6 +128,41 @@ export const Homepage: GlobalConfig = {
               label: 'Sekcja z produktami',
               admin: { description: 'Pokazuje produkty z zaznaczoną opcją „Pokaż na stronie głównej”.' },
               fields: heading('np. Kolekcja'),
+            },
+          ],
+        },
+        {
+          label: 'Pomieszczenia',
+          fields: [
+            {
+              name: 'rooms',
+              type: 'group',
+              label: 'Zakupy według pomieszczeń',
+              admin: {
+                description:
+                  'Kafelki „Salon”, „Sypialnia” itd. Pokazują się pomieszczenia, które mają przypisane kategorie (Sklep → Kategorie → Pomieszczenia).',
+              },
+              fields: [
+                ...heading('np. Urządź cały pokój'),
+                {
+                  name: 'items',
+                  type: 'array',
+                  label: 'Zdjęcia pomieszczeń',
+                  labels: { singular: 'Pomieszczenie', plural: 'Pomieszczenia' },
+                  maxRows: ROOMS.length,
+                  admin: { description: 'Bez zdjęcia sklep pokaże pierwszy mebel do tego pomieszczenia.' },
+                  fields: [
+                    {
+                      name: 'room',
+                      type: 'select',
+                      label: 'Pomieszczenie',
+                      required: true,
+                      options: ROOMS.map(({ value, label }) => ({ value, label })),
+                    },
+                    { name: 'image', type: 'upload', relationTo: 'media', label: 'Zdjęcie', required: true },
+                  ],
+                },
+              ],
             },
           ],
         },

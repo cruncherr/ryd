@@ -105,6 +105,14 @@ export const Orders: CollectionConfig = {
                   ],
                 },
                 {
+                  ...amountField({
+                    name: 'discount',
+                    label: 'Rabat na tę pozycję (zł)',
+                    defaultValue: 0,
+                    description: 'Już odjęty od sumy zamówienia. Przy zwrocie tej pozycji oddajesz jej wartość pomniejszoną o ten rabat.',
+                  }),
+                },
+                {
                   name: 'customMade',
                   type: 'checkbox',
                   label: 'Szyte na zamówienie w tkaninie z próbnika — bez prawa odstąpienia',
@@ -147,10 +155,19 @@ export const Orders: CollectionConfig = {
             {
               type: 'row',
               fields: [
-                amountField({ name: 'subtotal', label: 'Produkty (zł)', required: true, readOnly: true, width: '25%' }),
-                amountField({ name: 'shippingCost', label: 'Dostawa (zł)', required: true, readOnly: true, width: '25%' }),
-                amountField({ name: 'paymentFee', label: 'Opłata za pobranie (zł)', readOnly: true, defaultValue: 0, width: '25%' }),
-                amountField({ name: 'total', label: 'Razem do zapłaty (zł)', required: true, readOnly: true, width: '25%' }),
+                amountField({ name: 'subtotal', label: 'Produkty (zł)', required: true, readOnly: true, width: '20%' }),
+                amountField({ name: 'discountTotal', label: 'Rabat (zł)', readOnly: true, defaultValue: 0, width: '20%' }),
+                amountField({ name: 'shippingCost', label: 'Dostawa (zł)', required: true, readOnly: true, width: '20%' }),
+                amountField({ name: 'paymentFee', label: 'Za pobranie (zł)', readOnly: true, defaultValue: 0, width: '20%' }),
+                amountField({ name: 'total', label: 'Razem do zapłaty (zł)', required: true, readOnly: true, width: '20%' }),
+              ],
+            },
+            {
+              type: 'row',
+              admin: { condition: (data) => Number(data?.discountTotal) > 0 },
+              fields: [
+                { name: 'discountLabel', type: 'text', label: 'Rodzaj rabatu', admin: { readOnly: true, width: '60%' } },
+                { name: 'discountCode', type: 'text', label: 'Kod rabatowy', index: true, admin: { readOnly: true, width: '40%' } },
               ],
             },
             {

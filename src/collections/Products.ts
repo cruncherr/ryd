@@ -530,6 +530,26 @@ export const Products: CollectionConfig = {
           ],
         },
         {
+          label: 'Dobierz do kompletu',
+          description:
+            'Produkty, które pasują do tego mebla: materac do łóżka, podnóżek do fotela, poduszki w tej samej tkaninie. Klient dodaje je do koszyka jednym kliknięciem — na stronie produktu i w koszyku.',
+          fields: [
+            {
+              name: 'matches',
+              type: 'relationship',
+              relationTo: 'products',
+              hasMany: true,
+              maxRows: 6,
+              label: 'Pasujące produkty',
+              filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
+              admin: {
+                description:
+                  'Najlepiej trzy–cztery, w kolejności wyświetlania. Puste — sklep sam zaproponuje meble do tego samego pomieszczenia, najpierw w tej samej tkaninie.',
+              },
+            },
+          ],
+        },
+        {
           label: 'Producent i bezpieczeństwo',
           description:
             'Przepisy o bezpieczeństwie produktów (GPSR) wymagają podania w ofercie danych producenta. Domyślnie sklep pokazuje dane z Ustawień sklepu.',

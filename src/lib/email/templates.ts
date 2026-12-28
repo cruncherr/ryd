@@ -81,6 +81,7 @@ function emailItems(order: Order, siteUrl: string): EmailItem[] {
 function totalsRows(order: Order): Array<[string, string]> {
   const rows: Array<[string, string]> = [
     ['Produkty', formatPLN(order.subtotal)],
+    ...(order.discountTotal ? [[order.discountLabel || 'Rabat', formatPLN(-order.discountTotal)] as [string, string]] : []),
     [shippingLabel(order.shippingMethodName), order.shippingCost > 0 ? formatPLN(order.shippingCost) : 'bezpłatnie'],
   ]
   if (order.paymentFee && order.paymentFee > 0) rows.push(['Płatność przy odbiorze', formatPLN(order.paymentFee)])

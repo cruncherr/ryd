@@ -3,19 +3,19 @@
 import Link from 'next/link'
 
 import { buttonClass } from '@/components/ui/Button'
-import { cartSubtotal, useCart } from '@/lib/cart/store'
+import { useCart } from '@/lib/cart/store'
 import { useCartSync } from '@/lib/hooks'
 
-import { AnimatedPrice } from './CartDrawer'
 import { CartLines } from './CartLines'
+import { CartSuggestions } from './CartSuggestions'
+import { CartSummary } from './CartSummary'
 
 /** Pełna strona koszyka — to samo co w szufladzie, tylko z większym oddechem. */
-export function CartPageView() {
+export function CartPageView({ extraItemPercent, freeFrom }: { extraItemPercent: number; freeFrom: number | null }) {
   const lines = useCart((state) => state.lines)
   const hydrated = useCart((state) => state.hydrated)
   useCartSync(hydrated)
 
-  const subtotal = cartSubtotal(lines)
   const hasUnavailable = lines.some((line) => line.unavailable)
 
   return (
@@ -37,15 +37,12 @@ export function CartPageView() {
         <div className="mt-10 grid gap-x-16 gap-y-10 lg:grid-cols-12 md:mt-14">
           <div className="lg:col-span-8">
             <CartLines className="border-t border-line" />
+            <CartSuggestions className="mt-10" extraItemPercent={extraItemPercent} />
           </div>
           <aside className="lg:col-span-4">
             <div className="rounded-[var(--radius-panel)] bg-stage p-6 lg:sticky lg:top-28 md:p-8">
               <h2 className="display-4">Podsumowanie</h2>
-              <div className="mt-6 flex items-baseline justify-between border-t border-line pt-5">
-                <p className="text-ink-soft">Suma produktów</p>
-                <AnimatedPrice className="text-xl font-medium" value={subtotal} />
-              </div>
-              <p className="mt-2 text-sm text-ink-soft">Koszt dostawy wybierzesz w następnym kroku.</p>
+              <CartSummary className="mt-6 border-t border-line pt-5" extraItemPercent={extraItemPercent} freeFrom={freeFrom} lines={lines} />
               {hasUnavailable && (
                 <p className="mt-4 text-sm text-danger" role="alert">
                   Usuń niedostępne produkty, aby przejść dalej.

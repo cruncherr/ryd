@@ -13,7 +13,7 @@ import {
   toLineConfig,
   type LineConfig,
 } from '@/lib/configurator'
-import { effectivePrice, lineTotal, sum } from '@/lib/money'
+import { effectivePrice, isOnSale, lineTotal, sum } from '@/lib/money'
 import { getProductsByIds } from '@/lib/queries'
 
 import type { CartInput } from './input'
@@ -45,6 +45,8 @@ export type PricedLine = {
   imageId: number | null
   /** Szyty na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
   customMade: boolean
+  /** Cena promocyjna — takiego produktu nie obniża rabat na kolejne produkty. */
+  onSale: boolean
   /** Produkt wycofany, niedostępny albo kolor wyłączony ze sprzedaży. */
   unavailable: boolean
 }
@@ -84,6 +86,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
         imageUrl: null,
         imageId: null,
         customMade: false,
+        onSale: false,
         unavailable: true,
       }
     }
@@ -115,6 +118,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       imageUrl: asMedia(image)?.sizes?.thumbnail?.url ?? image?.url ?? null,
       imageId: image?.id ?? null,
       customMade: isCustomMade(resolved, photos),
+      onSale: isOnSale(product),
       unavailable,
     }
   })
@@ -143,6 +147,7 @@ export function toCartLines(priced: PricedCart): CartLine[] {
     unitPrice: line.unitPrice,
     imageUrl: line.imageUrl,
     customMade: line.customMade || undefined,
+    onSale: line.onSale || undefined,
     unavailable: line.unavailable || undefined,
   }))
 }

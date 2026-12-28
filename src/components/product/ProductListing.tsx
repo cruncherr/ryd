@@ -5,12 +5,13 @@ import { ProductCard } from '@/components/product/ProductCard'
 import type { FabricType } from '@/lib/constants'
 import { categoryPath } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
-import { LISTING_FILTERS, listingHref, type ListingFilter } from '@/lib/listing'
+import { hasFilters, LISTING_FILTERS, listingHref, type FacetView, type ListingFilter, type ListingState } from '@/lib/listing'
 import type { RatingSummary } from '@/lib/reviews'
 import type { ProductSort } from '@/lib/queries'
 import { noOrphans, plural } from '@/lib/typography'
 import type { Category, Product } from '@/payload-types'
 
+import { FacetMenu } from './FacetMenu'
 import { SortSelect } from './SortSelect'
 
 type Props = {
@@ -24,7 +25,11 @@ type Props = {
   swatches?: Array<{ key: string; color: string; type: FabricType }>
   /** Adres tej listy (sklep albo kategoria) — do odnośników filtrów. */
   path: string
-  filter: ListingFilter
+  state: ListingState
+  /** Filtry rozwijane: cena, szerokość, funkcje… */
+  facets: FacetView[]
+  /** Pierwszy kafelek nad listą: cała oferta albo całe pomieszczenie. */
+  all?: { label: string; href: string }
   /** Ile produktów pasuje do każdego filtra (przed filtrowaniem). */
   counts: Record<NonNullable<ListingFilter>, number>
   /** Średnie ocen klientów (gwiazdki na kartach). */
@@ -39,7 +44,7 @@ function SamplesPromo({ swatches, count }: { swatches: NonNullable<Props['swatch
   return (
     <Link
       className={cn(
-        'group relative flex min-h-[18rem] flex-col justify-between gap-8 overflow-hidden rounded-[var(--radius-panel)] bg-brand p-6 text-paper md:p-8',
+        'group relative col-span-2 flex min-h-[18rem] flex-col justify-between gap-8 overflow-hidden rounded-[var(--radius-panel)] bg-brand p-6 text-paper md:p-8',
         PROMO_SPAN_MD[count % 2],
         PROMO_SPAN_LG[count % 3],
       )}
@@ -68,12 +73,12 @@ function SamplesPromo({ swatches, count }: { swatches: NonNullable<Props['swatch
 }
 
 /** Lista produktów: wspólna dla całego sklepu i pojedynczej kategorii. */
-export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, filter, counts, ratings }: Props) {
+export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, state, facets, all = { label: 'Wszystkie', href: '/sklep' }, counts, ratings }: Props) {
+  const { filter } = state
+  const filtered = hasFilters(state)
+  const quickFilters = LISTING_FILTERS.filter((item) => counts[item.value] > 0 || item.value === filter)
   const filterChip = (active: boolean) =>
-    cn(
-      'btn h-9 gap-2 px-3.5 text-[0.8125rem]',
-      active ? 'bg-accent text-white' : 'bg-stage text-ink hover:bg-[#e2dcd2]',
-    )
+    cn('btn h-9 gap-2 px-3.5 text-[0.8125rem]', active ? 'bg-accent text-white' : 'bg-stage text-ink hover:bg-[#e2dcd2]')
   const chip = (active: boolean) =>
     cn(
       'btn h-10 px-4 text-sm',
@@ -89,11 +94,12 @@ export function ProductListing({ title, description, products, categories, activ
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-b border-line pb-5 md:mt-14">
         {categories.length > 1 ? (
-          <nav aria-label="Kategorie">
-            <ul className="flex flex-wrap gap-2">
+          // Na telefonie kategorie przewijają się w bok w jednym rzędzie — lista produktów zaczyna się wyżej.
+          <nav aria-label="Kategorie" className="scroll-row min-w-0 max-md:-mx-[clamp(1.25rem,4vw,3.5rem)] max-md:basis-[calc(100%+2*clamp(1.25rem,4vw,3.5rem))] max-md:px-[clamp(1.25rem,4vw,3.5rem)] md:flex-1">
+            <ul className="flex w-max gap-2 md:w-auto md:flex-wrap">
               <li>
-                <Link aria-current={!activeCategorySlug ? 'page' : undefined} className={chip(!activeCategorySlug)} href={listingHref('/sklep', { sort, filter })}>
-                  Wszystkie
+                <Link aria-current={!activeCategorySlug ? 'page' : undefined} className={chip(!activeCategorySlug)} href={listingHref(all.href, { sort, filter })}>
+                  {all.label}
                 </Link>
               </li>
               {categories.map((category) => (
@@ -117,20 +123,16 @@ export function ProductListing({ title, description, products, categories, activ
         {products.length > 1 && <SortSelect value={sort} />}
       </div>
 
-      {LISTING_FILTERS.some((item) => counts[item.value] > 0 || item.value === filter) && (
+      {(quickFilters.length > 0 || facets.length > 0) && (
         <nav aria-label="Filtry" className="mt-5">
-          <ul className="flex flex-wrap gap-2">
-            <li>
-              <Link aria-current={!filter ? 'page' : undefined} className={filterChip(!filter)} href={listingHref(path, { sort })} scroll={false}>
-                Wszystko
-              </Link>
-            </li>
-            {LISTING_FILTERS.filter((item) => counts[item.value] > 0 || item.value === filter).map((item) => (
+          <ul className="flex flex-wrap items-center gap-2">
+            {quickFilters.map((item) => (
               <li key={item.value}>
+                {/* Ponowne kliknięcie zaznaczonego filtra go wyłącza. */}
                 <Link
-                  aria-current={filter === item.value ? 'page' : undefined}
+                  aria-current={filter === item.value ? 'true' : undefined}
                   className={filterChip(filter === item.value)}
-                  href={listingHref(path, { sort, filter: item.value })}
+                  href={listingHref(path, { sort, ...state, filter: filter === item.value ? null : item.value })}
                   scroll={false}
                 >
                   {item.label}
@@ -138,23 +140,47 @@ export function ProductListing({ title, description, products, categories, activ
                 </Link>
               </li>
             ))}
+            {facets.map((facet) => (
+              <li key={facet.param}>
+                <FacetMenu
+                  clearHref={listingHref(path, { sort, filter, facets: { ...state.facets, [facet.param]: undefined } })}
+                  facet={facet}
+                  hrefs={Object.fromEntries(
+                    facet.options.map((option) => [
+                      option.value,
+                      listingHref(path, { sort, filter, facets: { ...state.facets, [facet.param]: option.value } }),
+                    ]),
+                  )}
+                />
+              </li>
+            ))}
+            {filtered && (
+              <li>
+                <Link className="link-line ml-2 text-sm text-ink-soft" href={listingHref(path, { sort })} scroll={false}>
+                  Wyczyść filtry
+                </Link>
+              </li>
+            )}
+            <li aria-live="polite" className="ml-auto text-sm text-ink-soft max-sm:hidden">
+              {products.length} {plural(products.length, 'produkt', 'produkty', 'produktów')}
+            </li>
           </ul>
         </nav>
       )}
 
       {products.length === 0 ? (
         <div className="py-24 text-center">
-          <p className="display-3">{filter ? 'Teraz nic tu nie ma' : 'Jeszcze nic tu nie ma'}</p>
+          <p className="display-3">{filtered ? 'Nic nie pasuje do filtrów' : 'Jeszcze nic tu nie ma'}</p>
           <p className="mx-auto mt-3 max-w-[40ch] text-ink-soft">
             {noOrphans(
-              filter === 'promocje'
+              filter === 'promocje' && counts.promocje === 0
                 ? 'W tej chwili nie ma promocji. Zapisz się do newslettera na stronie głównej — damy znać o kolejnych.'
-                : filter
-                  ? 'Żaden produkt nie pasuje teraz do tego filtra.'
+                : filtered
+                  ? 'Zmień albo wyczyść filtry, żeby zobaczyć więcej produktów.'
                   : 'Pracujemy nad ofertą. Zajrzyj wkrótce albo napisz do nas — chętnie odpowiemy na pytania.',
             )}
           </p>
-          {filter ? (
+          {filtered ? (
             <Link className="btn mt-8 h-12 bg-ink px-6 text-[0.9375rem] text-paper" href={listingHref(path, { sort })}>
               Pokaż wszystkie produkty
             </Link>
@@ -165,15 +191,16 @@ export function ProductListing({ title, description, products, categories, activ
           )}
         </div>
       ) : (
-        <div className="mt-10 grid gap-x-6 gap-y-14 md:mt-12 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 md:gap-x-6 md:gap-y-14 md:mt-12 lg:grid-cols-3">
           {products.map((product, index) => (
             <ProductCard
+              dense
               eager={index < 3}
               headingLevel="h2"
               key={product.id}
               product={product}
               rating={ratings?.get(product.id)}
-              sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw"
+              sizes="(min-width: 1024px) 31vw, 46vw"
             />
           ))}
           {swatches.length > 0 && <SamplesPromo count={products.length} swatches={swatches} />}

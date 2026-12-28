@@ -341,6 +341,46 @@ export const Settings: GlobalConfig = {
           ],
         },
         {
+          label: 'Rabaty',
+          description:
+            'Rabat na kolejne produkty zachęca do kupienia całego kompletu. Kody rabatowe dodajesz osobno: Sklep → Kody rabatowe. Rabaty się nie sumują — sklep nalicza ten korzystniejszy dla klienta, a produktów w promocji nie obniża drugi raz.',
+          fields: [
+            {
+              name: 'discounts',
+              type: 'group',
+              label: 'Rabat na kolejne produkty',
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'extraItemEnabled',
+                      type: 'checkbox',
+                      label: 'Włącz rabat na każdy kolejny produkt w koszyku',
+                      defaultValue: false,
+                      admin: { width: '60%', style: { alignSelf: 'flex-end' } },
+                    },
+                    {
+                      name: 'extraItemPercent',
+                      type: 'number',
+                      label: 'Wysokość rabatu (%)',
+                      defaultValue: 10,
+                      min: 1,
+                      max: 50,
+                      admin: { width: '40%', condition: (_, siblingData) => Boolean(siblingData?.extraItemEnabled) },
+                    },
+                  ],
+                },
+                {
+                  name: 'extraItemInfo',
+                  type: 'ui',
+                  admin: { components: { Field: '@/components/admin/ExtraItemInfo' } },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: 'Menu i stopka',
           fields: [
             {

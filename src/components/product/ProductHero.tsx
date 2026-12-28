@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice'
+import { FavoriteButton } from '@/components/favorites/FavoriteButton'
 import { SignupForm } from '@/components/forms/SignupForm'
 import { RatingInline } from '@/components/reviews/RatingInline'
 import { Price, SaleDetails } from '@/components/ui/Price'
@@ -22,6 +23,7 @@ import {
   resolveConfig,
   toLineConfig,
   type ConfigOptions,
+  photoConfig,
   type LineConfig,
 } from '@/lib/configurator'
 import { CART_LIMITS } from '@/lib/constants'
@@ -30,7 +32,9 @@ import type { RatingSummary } from '@/lib/reviews'
 import { noOrphans } from '@/lib/typography'
 
 import { Configurator } from './Configurator'
+import { DeliveryEstimate } from './DeliveryEstimate'
 import { Gallery, type GalleryImage } from './Gallery'
+import { MatchSection, type MatchProduct } from './MatchSection'
 
 export type HeroVariant = {
   id: string
@@ -70,29 +74,19 @@ type Props = {
   breadcrumbs: ReactNode
   /** Informacje o dostawie, zwrocie i płatności — przygotowane na serwerze. */
   info: ReactNode
-}
-
-/** Kolor ze zdjęć, jeśli wskazuje tkaninę z próbnika — wersja standardowa i pierwszy wybór na stronie. */
-function standardConfig(product: ProductHeroData, photoVariant: HeroVariant | undefined): LineConfig {
-  const { options } = product
-  const config: LineConfig = {}
-  const fabric = options.fabrics.find((item) => item.id === photoVariant?.fabricLinkId)
-  const color = fabric?.colors.find((item) => item.available && item.name.trim().toLowerCase() === photoVariant?.name.trim().toLowerCase())
-  if (fabric && color) {
-    config.fabric = fabric.id
-    config.color = color.id
-  }
-  return config
+  /** Produkty do kompletu i rabat na każdy kolejny (0 — bez rabatu). */
+  matches?: MatchProduct[]
+  extraItemPercent?: number
 }
 
 /**
  * Górna część strony produktu: galeria i panel zakupu z konfiguratorem.
  * Wybór klienta steruje jednocześnie ceną, zdjęciami i tym, co trafia do koszyka.
  */
-export function ProductHero({ product, breadcrumbs, info }: Props) {
+export function ProductHero({ product, breadcrumbs, info, matches = [], extraItemPercent = 0 }: Props) {
   const firstAvailable = product.variants.find((variant) => variant.available) ?? product.variants[0]
   const [variantId, setVariantId] = useState(firstAvailable?.id ?? '')
-  const [config, setConfig] = useState<LineConfig>(() => standardConfig(product, firstAvailable))
+  const [config, setConfig] = useState<LineConfig>(() => photoConfig(product.options, firstAvailable))
   const [quantity, setQuantity] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
   const [ctaVisible, setCtaVisible] = useState(true)
@@ -113,7 +107,7 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
   const photoVariant = (matchedIndex >= 0 ? product.variants[matchedIndex] : undefined) ?? firstAvailable
   const showsOtherColor = usesFabrics && matchedIndex < 0
   const customMade = isCustomMade(resolved, product.variants)
-  const standard = standardConfig(product, firstAvailable)
+  const standard = photoConfig(options, firstAvailable)
 
   const purchasable =
     product.availability !== 'unavailable' && Boolean(photoVariant) && (usesFabrics ? Boolean(resolved?.color?.available) : Boolean(photoVariant?.available))
@@ -148,23 +142,28 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
     trackViewItem({ id: productId, name: productTitle, price: basePrice, quantity: 1 })
   }, [productId, productTitle, basePrice])
 
+  const onSale = price.regular !== null
+  const variantName = configLine(resolved) || (photoVariant?.name ?? '')
+  /** Wybrany mebel jako pozycja koszyka. */
+  const line =
+    photoVariant && purchasable
+      ? {
+          productId: product.id,
+          variantId: photoVariant.id,
+          config: configurable && resolved ? toLineConfig(resolved) : undefined,
+          title: product.title,
+          variantName,
+          slug: product.slug,
+          unitPrice: price.current,
+          imageUrl: photoVariant.thumbUrl,
+          customMade: customMade || undefined,
+          onSale: onSale || undefined,
+        }
+      : null
+
   const addToCart = () => {
-    if (!photoVariant || !purchasable) return
-    const variantName = configLine(resolved) || photoVariant.name
-    add(
-      {
-        productId: product.id,
-        variantId: photoVariant.id,
-        config: configurable && resolved ? toLineConfig(resolved) : undefined,
-        title: product.title,
-        variantName,
-        slug: product.slug,
-        unitPrice: price.current,
-        imageUrl: photoVariant.thumbUrl,
-        customMade: customMade || undefined,
-      },
-      quantity,
-    )
+    if (!line) return
+    add(line, quantity)
     trackAddToCart({ id: product.id, name: product.title, variant: variantName, price: price.current, quantity })
     setJustAdded(true)
     if (addedTimer.current) clearTimeout(addedTimer.current)
@@ -178,8 +177,6 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
       : product.availability === 'made_to_order'
         ? 'bg-[#b98a2b]'
         : 'bg-ink-faint'
-
-  const onSale = price.regular !== null
 
   return (
     <>
@@ -328,14 +325,16 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
               )}
             </p>
 
+            {purchasable && product.availability === 'made_to_order' && <DeliveryEstimate leadTime={product.leadTime} />}
+
             {/* Na najwęższych telefonach przycisk przechodzi pod wybór ilości, zamiast wystawać poza ekran. */}
-            <div className="mt-5 flex flex-wrap gap-3" ref={cta}>
+            <div className="mt-5 flex flex-wrap gap-2 sm:gap-3" ref={cta}>
               {purchasable ? (
                 <>
                   <div className="flex h-14 shrink-0 items-center rounded-full border border-line-strong">
                     <button
                       aria-label="Zmniejsz ilość"
-                      className="icon-btn disabled:opacity-35"
+                      className="icon-btn disabled:opacity-35 max-sm:w-9"
                       disabled={quantity <= 1}
                       onClick={() => setQuantity((value) => Math.max(1, value - 1))}
                       type="button"
@@ -348,7 +347,7 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
                     </span>
                     <button
                       aria-label="Zwiększ ilość"
-                      className="icon-btn disabled:opacity-35"
+                      className="icon-btn disabled:opacity-35 max-sm:w-9"
                       disabled={quantity >= CART_LIMITS.maxQuantityPerLine}
                       onClick={() => setQuantity((value) => Math.min(CART_LIMITS.maxQuantityPerLine, value + 1))}
                       type="button"
@@ -356,7 +355,7 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
                       <Plus aria-hidden="true" size={16} strokeWidth={1.75} />
                     </button>
                   </div>
-                  <button className={buttonClass({ size: 'lg', className: 'flex-1 basis-44 px-5' })} onClick={addToCart} type="button">
+                  <button className={buttonClass({ size: 'lg', className: 'flex-1 basis-36 px-3 sm:px-5' })} onClick={addToCart} type="button">
                     {/* Zmiana napisu potwierdza dodanie; lekkie rozmycie łączy oba stany w jedno przejście. */}
                     <span
                       className="inline-flex animate-[label-swap_260ms_var(--ease-out)_both] items-center gap-2"
@@ -372,6 +371,7 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
                       )}
                     </span>
                   </button>
+                  <FavoriteButton className="size-14 shrink-0 border border-line-strong" id={product.id} size={21} title={product.title} />
                 </>
               ) : (
                 <div className="w-full rounded-[var(--radius-panel)] border border-line-strong p-5 md:p-6">
@@ -393,6 +393,14 @@ export function ProductHero({ product, breadcrumbs, info }: Props) {
           </div>
         </div>
       </div>
+
+      {line && matches.length > 0 && (
+        <MatchSection
+          extraItemPercent={extraItemPercent}
+          main={{ line, quantity, fabric: resolved?.fabric?.id, color: resolved?.color?.id, fabricName: resolved?.fabric && resolved.color ? `${resolved.fabric.name} ${resolved.color.name}` : null }}
+          matches={matches}
+        />
+      )}
 
       {purchasable && (
         <div

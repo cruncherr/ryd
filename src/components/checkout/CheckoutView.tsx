@@ -15,15 +15,16 @@ import {
   type ReactNode,
 } from 'react'
 
-import { AnimatedPrice } from '@/components/cart/CartDrawer'
+import { AnimatedPrice } from '@/components/ui/AnimatedPrice'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Checkbox, FieldError, OptionCard, TextArea, TextField } from '@/components/ui/Field'
 import { trackBeginCheckout } from '@/lib/analytics'
 import { cartSubtotal, useCart, type CartLine } from '@/lib/cart/store'
+import { computeDiscount, type DiscountCodeRule } from '@/lib/cart/discounts'
 import { orderTotal, shippingCostFor, type PaymentOption } from '@/lib/cart/totals'
 import { CUSTOM_MADE_NOTE, type PaymentMethod } from '@/lib/constants'
 import { useCartSync } from '@/lib/hooks'
-import { formatPLN } from '@/lib/money'
+import { formatPLN, sum } from '@/lib/money'
 import { placeOrder } from '@/lib/orders/actions'
 import type { PlaceOrderResult } from '@/lib/orders/types'
 import { shippingLabel } from '@/lib/orders/view'
@@ -37,6 +38,7 @@ import {
   CUSTOM_MADE_REQUIRED,
 } from '@/lib/validation'
 
+import { DiscountCodeField } from './DiscountCodeField'
 import { clearDraft, markOrderPlaced, readDraft, saveDraftFromForm, TEXT_FIELDS, type CheckoutDraft, type TextFieldName } from './draft'
 
 export type CheckoutShippingMethod = {
@@ -52,6 +54,8 @@ export type CheckoutShippingMethod = {
 export type CheckoutConfig = {
   shippingMethods: CheckoutShippingMethod[]
   paymentOptions: PaymentOption[]
+  /** Rabat na każdy kolejny produkt w procentach (0 — wyłączony). */
+  extraItemPercent: number
   priceNote: string | null
   /** Pełna nazwa sprzedawcy — do informacji o administratorze danych. */
   sellerName: string | null
@@ -154,6 +158,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
   const [shippingChoice, setShippingChoice] = useState<number | null>(draft.shippingMethodId ?? null)
   const [paymentChoice, setPaymentChoice] = useState<PaymentMethod | null>(draft.paymentMethod ?? null)
   const [wantsInvoice, setWantsInvoice] = useState(Boolean(draft.wantsInvoice))
+  const [codeRule, setCodeRule] = useState<DiscountCodeRule | null>(null)
 
   // Pomiar „rozpoczęto zamówienie” — raz, przy wejściu na formularz (koszyk z tej chwili).
   const linesAtStart = useRef(lines)
@@ -167,12 +172,16 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
 
   const { shippingMethods, paymentOptions, links } = config
   const subtotal = cartSubtotal(lines)
+  const { discount, code: codeOutcome } = computeDiscount(lines, { extraItemPercent: config.extraItemPercent, code: codeRule })
+  const discountTotal = discount?.amount ?? 0
+  // Próg darmowej dostawy liczymy od kwoty po rabacie — tak samo jak serwer.
+  const goods = sum([subtotal, -discountTotal])
   const hasUnavailable = lines.some((line) => line.unavailable)
   const customMade = lines.filter((line) => line.customMade && !line.unavailable)
 
   // Domyślnie zaznaczona jest najtańsza dostawa; klient może ją zmienić jednym kliknięciem.
   const cheapestShipping = shippingMethods.reduce<CheckoutShippingMethod | null>(
-    (best, method) => (best === null || shippingCostFor(method, subtotal) < shippingCostFor(best, subtotal) ? method : best),
+    (best, method) => (best === null || shippingCostFor(method, goods) < shippingCostFor(best, goods) ? method : best),
     null,
   )
   const shipping = shippingMethods.find((method) => method.id === shippingChoice) ?? cheapestShipping
@@ -181,9 +190,9 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
   const payment =
     availablePayments.find((option) => option.value === paymentChoice) ?? availablePayments.find((option) => option.fee === 0) ?? null
 
-  const shippingCost = shipping ? shippingCostFor(shipping, subtotal) : 0
+  const shippingCost = shipping ? shippingCostFor(shipping, goods) : 0
   const paymentFee = payment?.fee ?? 0
-  const total = orderTotal({ subtotal, shippingCost, paymentFee })
+  const total = orderTotal({ subtotal, discount: discountTotal, shippingCost, paymentFee })
   const busy = isPending || placed
 
   // Wpisywane dane zapisują się chwilę po ostatniej zmianie…
@@ -282,6 +291,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
         result = await placeOrder({
           form: values,
           cart: lines.map(({ productId, variantId, quantity, config }) => ({ productId, variantId, quantity, config })),
+          discountCode: codeRule?.code,
           expectedTotal: total,
           requestId,
           website: honeypot,
@@ -312,6 +322,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
         focusFirstInvalid(form, result.fieldErrors)
       }
       if (result.cart) useCart.getState().sync(result.cart)
+      if (result.reason === 'code-invalid') setCodeRule(null)
       if (result.reason === 'cart-changed') router.refresh()
     })
   }
@@ -442,7 +453,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
         <Section step={3} title="Dostawa">
           <div aria-describedby={errors.shippingMethodId ? 'blad-dostawa' : undefined} aria-label="Sposób dostawy" className="grid gap-3" role="radiogroup">
             {shippingMethods.map((method) => {
-              const cost = shippingCostFor(method, subtotal)
+              const cost = shippingCostFor(method, goods)
               return (
                 <OptionCard
                   aside={cost > 0 ? formatPLN(cost) : 'bezpłatnie'}
@@ -557,11 +568,19 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
             <SummaryLines lines={lines} />
           </div>
 
+          <DiscountCodeField onChange={setCodeRule} outcome={codeOutcome} rule={codeRule} />
+
           <dl className="mt-5 space-y-2 text-[0.9375rem]">
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-ink-soft">Produkty</dt>
               <dd className="tabular">{formatPLN(subtotal)}</dd>
             </div>
+            {discount && (
+              <div className="flex items-baseline justify-between gap-4 text-success">
+                <dt>{discount.label}</dt>
+                <dd className="tabular shrink-0">{formatPLN(-discount.amount)}</dd>
+              </div>
+            )}
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-ink-soft">{shippingLabel(shipping?.name)}</dt>
               <dd className="tabular shrink-0">{!shipping ? '—' : shippingCost > 0 ? formatPLN(shippingCost) : 'bezpłatnie'}</dd>

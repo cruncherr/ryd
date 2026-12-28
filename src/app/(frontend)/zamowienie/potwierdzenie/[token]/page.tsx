@@ -475,6 +475,12 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
                 <dt className="text-ink-soft">Produkty</dt>
                 <dd className="tabular">{formatPLN(order.subtotal)}</dd>
               </div>
+              {order.discountTotal != null && order.discountTotal > 0 && (
+                <div className="flex items-baseline justify-between gap-4 text-success">
+                  <dt>{order.discountLabel || 'Rabat'}</dt>
+                  <dd className="tabular shrink-0">{formatPLN(-order.discountTotal)}</dd>
+                </div>
+              )}
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="text-ink-soft">{shippingLabel(order.shippingMethodName)}</dt>
                 <dd className="tabular shrink-0">{order.shippingCost > 0 ? formatPLN(order.shippingCost) : 'bezpłatnie'}</dd>

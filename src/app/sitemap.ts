@@ -2,12 +2,13 @@ import type { MetadataRoute } from 'next'
 
 import { categoryPath, primaryImage, productPath } from '@/lib/catalog'
 import { WITHDRAWAL_PATH } from '@/lib/constants'
+import { roomPath, roomsWithCategories } from '@/lib/rooms'
 import { getCategories, getProducts, getPublishedPageSlugs, getSettings } from '@/lib/queries'
 import { absoluteUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
-/** Mapa strony dla wyszukiwarek: strona główna, sklep, kategorie, produkty i strony informacyjne. */
+/** Mapa strony dla wyszukiwarek: strona główna, sklep, kategorie, pomieszczenia, produkty i strony informacyjne. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const settings = await getSettings()
   // W trybie przygotowania sklep nie zgłasza się do wyszukiwarek.
@@ -27,6 +28,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: category.updatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.8,
+    })),
+    ...roomsWithCategories(categories).map((room) => ({
+      url: absoluteUrl(roomPath(room.value)),
+      lastModified: newest,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
     })),
     ...products.map((product) => {
       const image = primaryImage(product)

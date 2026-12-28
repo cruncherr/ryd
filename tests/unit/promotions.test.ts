@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { priceView } from '@/lib/catalog'
-import { applyFilter, filterCounts, listingHref, parseFilter, sortByPrice } from '@/lib/listing'
+import { applyListing, filterCounts, listingHref, parseFilter, sortByPrice } from '@/lib/listing'
 import { effectivePrice, saleActive } from '@/lib/money'
 import { lowestPriceBefore, reductionStart } from '@/lib/priceHistory'
 import type { Product } from '@/payload-types'
@@ -74,8 +74,8 @@ describe('filtry i sortowanie listy', () => {
   })
 
   it('filtruje promocje i produkty od ręki oraz liczy je przed filtrowaniem', () => {
-    expect(applyFilter(products, 'promocje').map((product) => product.title)).toEqual(['Lund'])
-    expect(applyFilter(products, 'od-reki').map((product) => product.title)).toEqual(['Visby'])
+    expect(applyListing(products, { filter: 'promocje', facets: {} }).map((product) => product.title)).toEqual(['Lund'])
+    expect(applyListing(products, { filter: 'od-reki', facets: {} }).map((product) => product.title)).toEqual(['Visby'])
     expect(filterCounts(products)).toEqual({ promocje: 1, 'od-reki': 1 })
   })
 

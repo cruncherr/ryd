@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { categoryPath } from '@/lib/catalog'
-import { applyFilter, filterCounts, parseFilter, sortProducts } from '@/lib/listing'
+import { applyListing, facetViews, filterCounts, parseListing, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
 import { getRatingSummaries } from '@/lib/reviewData'
 import { getCategories, getCategoryBySlug, getProducts, getSwatches, parseSort } from '@/lib/queries'
@@ -25,10 +25,10 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
 
   const query = await searchParams
   const sort = parseSort(query.sortuj)
-  const filter = parseFilter(query.filtr)
+  const state = parseListing(query)
   const [all, categories, swatches] = await Promise.all([getProducts({ categoryId: category.id, sort }), getCategories(), getSwatches()])
   const ratings = await getRatingSummaries()
-  const products = sortProducts(applyFilter(all, filter), sort, ratings)
+  const products = sortProducts(applyListing(all, state), sort, ratings)
 
   return (
     <>
@@ -44,13 +44,14 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
       <ProductListing
         activeCategorySlug={category.slug}
         categories={categories}
-        counts={filterCounts(all)}
+        counts={filterCounts(all, state)}
         description={category.description}
-        filter={filter}
+        facets={facetViews(all, state)}
         ratings={ratings}
         path={categoryPath(category)}
         products={products}
         sort={sort}
+        state={state}
         swatches={swatches}
         title={category.title}
       />

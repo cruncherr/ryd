@@ -14,7 +14,7 @@
 ## §2. Wymagania techniczne
 
 1. Do korzystania ze sklepu potrzebne są: urządzenie z dostępem do internetu, aktualna przeglądarka internetowa oraz aktywny adres e-mail.
-2. Sprzedawca świadczy drogą elektroniczną nieodpłatne usługi: przeglądanie oferty, koszyk, formularz zamówienia, formularz kontaktowy, formularz odstąpienia od umowy, formularz opinii, zamawianie próbek tkanin, powiadomienia o dostępności Towaru oraz newsletter. Umowa o świadczenie tych usług jest zawierana z chwilą rozpoczęcia korzystania z nich i może zostać rozwiązana w każdej chwili przez zaprzestanie korzystania.
+2. Sprzedawca świadczy drogą elektroniczną nieodpłatne usługi: przeglądanie oferty, wyszukiwarka, lista ulubionych, koszyk, formularz zamówienia, formularz kontaktowy, formularz odstąpienia od umowy, formularz opinii, zamawianie próbek tkanin, powiadomienia o dostępności Towaru oraz newsletter. Umowa o świadczenie tych usług jest zawierana z chwilą rozpoczęcia korzystania z nich i może zostać rozwiązana w każdej chwili przez zaprzestanie korzystania.
 3. Klient zobowiązany jest korzystać ze sklepu zgodnie z prawem i dobrymi obyczajami, w szczególności nie dostarczać treści o charakterze bezprawnym.
 4. Newsletter jest wysyłany wyłącznie osobom, które wyraziły na to zgodę. Zgodę można w każdej chwili wycofać, pisząc na adres e-mail Sprzedawcy.
 5. Reklamacje dotyczące działania sklepu można zgłaszać na adres e-mail Sprzedawcy. Sprzedawca odpowiada na nie w terminie 14 dni.
@@ -36,12 +36,18 @@
 
 1. Ceny Towarów są podane w złotych polskich i są cenami brutto (zawierają podatek VAT), o ile przy cenie nie wskazano inaczej. Ceny nie zawierają kosztów dostawy, które są podawane w formularzu zamówienia przed jego zatwierdzeniem.
 2. Przy każdej informacji o obniżeniu ceny Sprzedawca podaje również najniższą cenę Towaru, jaka obowiązywała w okresie 30 dni przed wprowadzeniem obniżki. Cena promocyjna z podanym terminem obowiązuje zamówienia złożone przed jego upływem.
-3. Dostępne sposoby płatności są wskazane w formularzu zamówienia. Mogą nimi być:
+3. Sprzedawca może oferować rabat na każdy kolejny Towar w zamówieniu oraz kody rabatowe. Obowiązują wtedy następujące zasady:
+   - przy rabacie na kolejne Towary najdroższa sztuka w zamówieniu jest sprzedawana w zwykłej cenie, a cena każdej następnej jest niższa o procent podany w sklepie;
+   - kod rabatowy wpisuje się w formularzu zamówienia; jego warunki (termin, minimalną wartość zakupów, liczbę użyć) Sprzedawca podaje razem z kodem;
+   - rabaty się nie sumują — sklep automatycznie stosuje ten, który jest dla Klienta korzystniejszy;
+   - rabaty nie obejmują Towarów w cenie promocyjnej, chyba że przy kodzie wskazano inaczej, oraz kosztów dostawy;
+   - wysokość rabatu Klient widzi w koszyku i w podsumowaniu, zanim złoży zamówienie.
+4. Dostępne sposoby płatności są wskazane w formularzu zamówienia. Mogą nimi być:
    - przelew tradycyjny na rachunek bankowy Sprzedawcy;
    - płatność przy odbiorze;
    - płatność elektroniczna (np. BLIK, szybki przelew, karta płatnicza) za pośrednictwem operatora płatności wskazanego w formularzu zamówienia.
-4. W przypadku przelewu tradycyjnego płatność powinna zostać dokonana w terminie 7 dni od złożenia zamówienia. Brak płatności w tym terminie może spowodować anulowanie zamówienia, o czym Sprzedawca poinformuje Klienta.
-5. Do każdego zamówienia Sprzedawca wystawia dowód zakupu. Faktura jest wystawiana na życzenie Klienta zgłoszone w formularzu zamówienia.
+5. W przypadku przelewu tradycyjnego płatność powinna zostać dokonana w terminie 7 dni od złożenia zamówienia. Brak płatności w tym terminie może spowodować anulowanie zamówienia, o czym Sprzedawca poinformuje Klienta.
+6. Do każdego zamówienia Sprzedawca wystawia dowód zakupu. Faktura jest wystawiana na życzenie Klienta zgłoszone w formularzu zamówienia.
 
 ## §5. Dostawa
 
@@ -58,8 +64,8 @@
    - w sklepie, za pomocą funkcji [Odstąp od umowy tutaj](/odstapienie), dostępnej w stopce każdej strony i na stronie zamówienia — Sprzedawca niezwłocznie potwierdza wtedy e-mailem otrzymanie oświadczenia, podając jego treść oraz datę i godzinę złożenia;
    - pocztą elektroniczną lub listownie, także z użyciem wzoru formularza zamieszczonego na końcu regulaminu, co nie jest obowiązkowe.
 3. Towar należy odesłać lub przekazać Sprzedawcy niezwłocznie, nie później niż 14 dni od dnia odstąpienia od Umowy.
-4. Bezpośredni koszt zwrotu Towaru ponosi Klient. Ze względu na rozmiary mebli Towar zwykle nie może zostać odesłany zwykłą pocztą; szacunkowy koszt jego odesłania firmą transportową wynosi od 200 do 400 zł, zależnie od wymiarów Towaru i miejsca odbioru.
-5. Sprzedawca zwraca wszystkie otrzymane płatności, w tym koszt najtańszego oferowanego sposobu dostawy, niezwłocznie, nie później niż 14 dni od dnia otrzymania oświadczenia o odstąpieniu. Zwrot następuje przy użyciu takiego samego sposobu płatności, jakiego użył Klient, chyba że Klient zgodzi się na inny sposób, który nie wiąże się dla niego z kosztami. Sprzedawca może wstrzymać się ze zwrotem do chwili otrzymania Towaru lub dowodu jego odesłania.
+4. Bezpośredni koszt zwrotu Towaru ponosi Klient. Niewielki Towar (np. poduszki, pufę, stolik pomocniczy) można odesłać zwykłą paczką. Większe meble zwykle nie mogą zostać odesłane pocztą; szacunkowy koszt ich odesłania firmą transportową wynosi od 200 do 400 zł, zależnie od wymiarów Towaru i miejsca odbioru.
+5. Sprzedawca zwraca wszystkie otrzymane płatności, w tym koszt najtańszego oferowanego sposobu dostawy, niezwłocznie, nie później niż 14 dni od dnia otrzymania oświadczenia o odstąpieniu. Zwrot następuje przy użyciu takiego samego sposobu płatności, jakiego użył Klient, chyba że Klient zgodzi się na inny sposób, który nie wiąże się dla niego z kosztami. Sprzedawca może wstrzymać się ze zwrotem do chwili otrzymania Towaru lub dowodu jego odesłania. Jeżeli Klient odstępuje od Umowy tylko w odniesieniu do części Towarów, Sprzedawca zwraca cenę faktycznie zapłaconą za te Towary, czyli po rabacie; rabat na pozostałe Towary pozostaje w mocy.
 6. Klient odpowiada za zmniejszenie wartości Towaru będące wynikiem korzystania z niego w sposób wykraczający poza konieczny do stwierdzenia charakteru, cech i funkcjonowania Towaru.
 7. Prawo odstąpienia nie przysługuje w przypadkach wskazanych w art. 38 ustawy o prawach konsumenta, w szczególności gdy przedmiotem Umowy jest rzecz nieprefabrykowana, wyprodukowana według specyfikacji Klienta lub służąca zaspokojeniu jego zindywidualizowanych potrzeb. W sklepie dotyczy to Towaru zamówionego w tkaninie lub kolorze wybranych z próbnika, innych niż pokazane na zdjęciach Towaru. Sprzedawca zaczyna szyć taki Towar dopiero po złożeniu zamówienia, dla konkretnego Klienta.
 8. O braku prawa odstąpienia Sprzedawca informuje na stronie Towaru, w koszyku i w formularzu zamówienia. Klient potwierdza, że zna tę informację, zanim złoży zamówienie.
