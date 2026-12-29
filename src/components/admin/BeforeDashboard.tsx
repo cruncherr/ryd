@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ORDER_STATUSES, PAYMENT_STATUSES, labelOf } from '@/lib/constants'
 import { blockingProblems, getLaunchChecklist } from '@/lib/launch'
 import { formatPLN } from '@/lib/money'
+import { missingForSale } from '@/lib/productInfo'
 
 import './dashboard.css'
 
@@ -12,7 +13,7 @@ import './dashboard.css'
  * Pulpit panelu: stan sklepu, lista kontrolna przed startem i ostatnie zamówienia.
  */
 export default async function BeforeDashboard({ payload }: { payload: Payload }) {
-  const [settings, checklist, recentOrders, newOrders, openMessages, pendingReviews, newWithdrawals] = await Promise.all([
+  const [settings, checklist, recentOrders, newOrders, openMessages, pendingReviews, newWithdrawals, drafts] = await Promise.all([
     payload.findGlobal({ slug: 'settings', depth: 0 }),
     getLaunchChecklist(payload),
     payload.find({ collection: 'orders', limit: 5, sort: '-createdAt', depth: 0 }),
@@ -20,11 +21,21 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
     payload.count({ collection: 'messages', where: { handled: { not_equals: true } } }),
     payload.count({ collection: 'reviews', where: { status: { equals: 'pending' } } }),
     payload.count({ collection: 'withdrawals', where: { status: { equals: 'new' } } }),
+    payload.find({
+      collection: 'products',
+      where: { _status: { equals: 'draft' } },
+      depth: 0,
+      limit: 100,
+      sort: 'sortOrder',
+      select: { title: true, price: true, dimensions: true, variants: true },
+    }),
   ])
 
   const isLive = settings.storeStatus === 'live'
   const problems = blockingProblems(checklist)
   const doneCount = checklist.filter((item) => item.done).length
+  // Szkice, którym czegoś brakuje do sprzedaży; kompletne, celowo ukryte produkty nie są tu potrzebne.
+  const unfinished = drafts.docs.map((product) => ({ ...product, missing: missingForSale(product) })).filter((product) => product.missing.length > 0)
   const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
@@ -90,6 +101,28 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
                     {!item.blocking && <span className="ryd-dash__optional">zalecane</span>}
                   </Link>
                   {!item.done && <p className="ryd-dash__hint">{item.hint}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {unfinished.length > 0 && (
+        <section className="ryd-dash__card">
+          <h3 className="ryd-dash__card-title">
+            Meble do uzupełnienia
+            <span className="ryd-dash__count">{unfinished.length}</span>
+          </h3>
+          <ul className="ryd-dash__list">
+            {unfinished.map((product) => (
+              <li className="ryd-dash__item" key={product.id}>
+                <span aria-hidden="true" className="ryd-dash__check" />
+                <div className="ryd-dash__item-body">
+                  <Link className="ryd-dash__item-label" href={`/admin/collections/products/${product.id}`}>
+                    {product.title}
+                  </Link>
+                  <p className="ryd-dash__hint">Brakuje: {product.missing.join(', ')}. Uzupełnij i kliknij „Opublikuj zmiany”.</p>
                 </div>
               </li>
             ))}

@@ -97,9 +97,9 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
     const photoVariant = matched >= 0 ? variants[matched] : variant
     const image = variantImages(photoVariant)[0] ?? variantImages(variant)[0] ?? null
 
-    // Przy tkaninach z próbnika o dostępności decyduje kolor tkaniny, a nie zestaw zdjęć.
+    // Przy tkaninie z próbnika o dostępności decyduje jej kolor, a przy kolorze ze zdjęć — zestaw zdjęć.
     const unavailable =
-      product.availability === 'unavailable' || (options.fabrics.length === 0 && variant.available === false)
+      product.availability === 'unavailable' || (!resolved.fabric && variant.available === false)
     const unitPrice = configuredPrice(effectivePrice(product), resolved)
     const config = configurable ? toLineConfig(resolved) : undefined
 
@@ -108,9 +108,9 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       variantId: line.variantId,
       quantity: line.quantity,
       config,
-      configuration: configSummary(resolved),
+      configuration: configSummary(resolved, configurable ? variant.name : undefined),
       title: product.title,
-      variantName: configLine(resolved) || variant.name,
+      variantName: configLine(resolved, variant.name),
       sku: variant.sku ?? null,
       slug: product.slug,
       unitPrice,

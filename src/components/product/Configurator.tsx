@@ -24,6 +24,10 @@ type Props = {
   samplesEnabled: boolean
   /** Szycie na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
   customMade: boolean
+  /** Kolory ze zdjęć, których nie ma w próbniku — wersje standardowe mebla. */
+  photoColors: Array<{ id: string; name: string; swatchColor: string; available: boolean }>
+  photoColorId?: string
+  onPhotoColor: (id: string) => void
   /** Powrót do koloru ze zdjęć (wersja standardowa); brak, gdy ten kolor jest niedostępny. */
   onStandard?: () => void
 }
@@ -59,28 +63,60 @@ function SideIcon({ side }: { side: Side }) {
  * Wybór tkaniny, koloru i — zależnie od modelu — strony szezlonga lub nóżek. Każda opcja pokazuje, ile kosztuje,
  * zanim klient ją kliknie — bez zgadywania i bez niespodzianek w koszyku.
  */
-export function Configurator({ options, resolved, basePrice, onChange, samplesEnabled, customMade, onStandard }: Props) {
+export function Configurator({
+  options,
+  resolved,
+  basePrice,
+  onChange,
+  samplesEnabled,
+  customMade,
+  photoColors,
+  photoColorId,
+  onPhotoColor,
+  onStandard,
+}: Props) {
   let step = 0
+  const { fabric: chosenFabric, color: chosenColor } = resolved
+  const photoColor = chosenFabric ? undefined : photoColors.find((item) => item.id === photoColorId)
+  const firstPhotoColor = photoColors.find((item) => item.available)
 
   return (
     <div className="mt-8 grid gap-6">
-      {options.fabrics.length > 0 && resolved.fabric && resolved.color && (
+      {options.fabrics.length > 0 && ((chosenFabric && chosenColor) || photoColor) && (
         <Step
           number={++step}
           title="Tkanina i kolor"
           value={
-            <>
-              {resolved.fabric.name} <span className="text-ink">{resolved.color.name}</span>
-            </>
+            chosenFabric ? (
+              <>
+                {chosenFabric.name} <span className="text-ink">{chosenColor?.name}</span>
+              </>
+            ) : (
+              <span className="text-ink">{photoColor?.name}</span>
+            )
           }
         >
           <div className="flex flex-wrap gap-2">
+            {firstPhotoColor && (
+              <label className="choice flex h-11 items-center gap-2 rounded-full px-4">
+                <input
+                  checked={!chosenFabric}
+                  className="sr-only"
+                  name="tkanina"
+                  onChange={() => onPhotoColor(firstPhotoColor.id)}
+                  type="radio"
+                  value="ze-zdjec"
+                />
+                <span className="text-sm font-medium whitespace-nowrap">Kolor ze zdjęć</span>
+                <span className="text-[0.8125rem] whitespace-nowrap text-ink-soft">w cenie</span>
+              </label>
+            )}
             {options.fabrics.map((fabric) => {
               const surcharge = fabricSurcharge(basePrice, fabric.surchargePercent)
               return (
                 <label className="choice flex h-11 items-center gap-2 rounded-full px-4" key={fabric.id}>
                   <input
-                    checked={fabric.id === resolved.fabric?.id}
+                    checked={fabric.id === chosenFabric?.id}
                     className="sr-only"
                     name="tkanina"
                     onChange={() => {
@@ -99,26 +135,26 @@ export function Configurator({ options, resolved, basePrice, onChange, samplesEn
             })}
           </div>
 
-          {(resolved.fabric.description || resolved.fabric.features.length > 0) && (
+          {chosenFabric && (chosenFabric.description || chosenFabric.features.length > 0) && (
             <div className="mt-4">
-              {resolved.fabric.description && <p className="max-w-[52ch] text-sm text-ink-soft">{resolved.fabric.description}</p>}
-              {(resolved.fabric.supplier || resolved.fabric.weight || resolved.fabric.composition) && (
+              {chosenFabric.description && <p className="max-w-[52ch] text-sm text-ink-soft">{chosenFabric.description}</p>}
+              {(chosenFabric.supplier || chosenFabric.weight || chosenFabric.composition) && (
                 <p className="mt-1.5 text-[0.8125rem] text-ink-faint">
-                  {[resolved.fabric.supplier && `Tkanina ${resolved.fabric.supplier}`, resolved.fabric.composition, resolved.fabric.weight]
+                  {[chosenFabric.supplier && `Tkanina ${chosenFabric.supplier}`, chosenFabric.composition, chosenFabric.weight]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
               )}
-              {resolved.fabric.features.length > 0 && (
+              {chosenFabric.features.length > 0 && (
                 <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                  {resolved.fabric.features.map((feature) => (
+                  {chosenFabric.features.map((feature) => (
                     <li className="rounded-full bg-stage px-2.5 py-1 text-xs font-medium text-ink-soft" key={feature.value}>
                       {feature.label}
                     </li>
                   ))}
-                  {resolved.fabric.martindale && (
+                  {chosenFabric.martindale && (
                     <li className="tabular rounded-full bg-stage px-2.5 py-1 text-xs font-medium text-ink-soft">
-                      {new Intl.NumberFormat('pl-PL', { useGrouping: 'always' } as Intl.NumberFormatOptions).format(resolved.fabric.martindale)} cykli
+                      {new Intl.NumberFormat('pl-PL', { useGrouping: 'always' } as Intl.NumberFormatOptions).format(chosenFabric.martindale)} cykli
                       Martindale
                     </li>
                   )}
@@ -128,14 +164,33 @@ export function Configurator({ options, resolved, basePrice, onChange, samplesEn
           )}
 
           <div className="mt-5 flex flex-wrap gap-x-3.5 gap-y-3.5" role="presentation">
-            {resolved.fabric.colors.map((color) => (
+            {!chosenFabric &&
+              photoColors.map((item) => (
+                <label className="swatch-choice" key={item.id} title={item.available ? item.name : `${item.name} — niedostępny`}>
+                  <input
+                    checked={item.id === photoColorId}
+                    className="peer sr-only"
+                    disabled={!item.available}
+                    name="kolor"
+                    onChange={() => onPhotoColor(item.id)}
+                    type="radio"
+                    value={item.id}
+                  />
+                  <span aria-hidden="true" className="fabric block size-11" style={{ backgroundColor: item.swatchColor }} />
+                  <span className="sr-only">
+                    {item.name}
+                    {item.available ? '' : ' (niedostępny)'}
+                  </span>
+                </label>
+              ))}
+            {chosenFabric?.colors.map((color) => (
               <label
                 className="swatch-choice"
                 key={color.id}
-                title={`${resolved.fabric!.name} ${color.name}${color.available ? '' : ' — niedostępny'}`}
+                title={`${chosenFabric.name} ${color.name}${color.available ? '' : ' — niedostępny'}`}
               >
                 <input
-                  checked={color.id === resolved.color?.id}
+                  checked={color.id === chosenColor?.id}
                   className="peer sr-only"
                   disabled={!color.available}
                   name="kolor"
@@ -143,9 +198,9 @@ export function Configurator({ options, resolved, basePrice, onChange, samplesEn
                   type="radio"
                   value={color.id}
                 />
-                <FabricSwatch className="size-11" color={color.swatchColor} imageUrl={color.imageUrl} type={resolved.fabric!.type} />
+                <FabricSwatch className="size-11" color={color.swatchColor} imageUrl={color.imageUrl} type={chosenFabric.type} />
                 <span className="sr-only">
-                  {resolved.fabric!.name} {color.name}
+                  {chosenFabric.name} {color.name}
                   {color.available ? '' : ' (niedostępny)'}
                 </span>
               </label>
@@ -177,9 +232,9 @@ export function Configurator({ options, resolved, basePrice, onChange, samplesEn
           {samplesEnabled && (
             <Link
               className="group mt-5 inline-flex items-center gap-1.5 text-sm font-medium"
-              href={`/tkaniny?probka=${resolved.fabric.id}-${resolved.color.id}`}
+              href={chosenFabric && chosenColor ? `/tkaniny?probka=${chosenFabric.id}-${chosenColor.id}` : '/tkaniny'}
             >
-              <span className="link-line">Zamów bezpłatną próbkę tego koloru</span>
+              <span className="link-line">{chosenFabric ? 'Zamów bezpłatną próbkę tego koloru' : 'Zamów bezpłatne próbki innych tkanin'}</span>
               <ArrowRight aria-hidden="true" className="transition-transform duration-200 ease-out group-hover:translate-x-0.5" size={15} />
             </Link>
           )}

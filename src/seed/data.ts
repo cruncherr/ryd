@@ -672,7 +672,7 @@ export const HOMEPAGE_V4 = {
 
 /** Numer ostatniej jednorazowej aktualizacji danych startowych (Ustawienia → pole ukryte `seedVersion`). */
 /** Numer najnowszej jednorazowej aktualizacji danych startowych (patrz `upgradeSeed`). */
-export const SEED_VERSION = 6
+export const SEED_VERSION = 7
 
 /** Wspólne dane techniczne łóżek; zdjęcia to wizualizacje, więc mówimy o tym wprost. */
 const BED_SPECS = [

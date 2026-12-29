@@ -5,7 +5,7 @@ import { collectPageErrors, expectAccessible, fillCheckout, testCustomer } from 
 test.describe('konfigurator', () => {
   test('tkanina z próbnika: cena, brak zwrotu i zamówienie się zgadzają', async ({ page }, testInfo) => {
     const errors = collectPageErrors(page)
-    await page.goto('/produkt/naroznik-rozkladany-oslo')
+    await page.goto('/produkt/naroznik-auris-max')
 
     // Cena za wybraną konfigurację (atrybut przy kwocie, która płynnie się przewija).
     const priceText = () => page.locator('[data-price]').first().getAttribute('data-price')
@@ -14,8 +14,9 @@ test.describe('konfigurator', () => {
 
     // Wymiar jest stały — nie ma czego wybierać. Na start: kolor ze zdjęć, z prawem do zwrotu.
     await expect(page.getByRole('group', { name: /Wymiar/ })).toHaveCount(0)
-    await expect(page.getByText('275 × 170 × 88 cm')).toBeVisible()
+    await expect(page.getByText('280 × 200 × 100 cm')).toBeVisible()
     await expect(page.getByText('Kolor ze zdjęć — 14 dni na zwrot')).toBeVisible()
+    await expect(page.getByRole('radio', { name: /Kolor ze zdjęć/ })).toBeChecked()
 
     // Tkanina z dopłatą procentową podnosi cenę, a sklep od razu mówi, że takiego mebla nie można zwrócić.
     await page.locator('label.choice', { hasText: 'Baloo' }).click()
@@ -25,6 +26,7 @@ test.describe('konfigurator', () => {
     await expect.poll(async () => Number((await priceText()) ?? 0)).toBe(base)
     await page.locator('label.choice', { hasText: 'Baloo' }).click()
     await page.locator('label.choice', { hasText: 'Po lewej' }).click()
+    await expect(page.getByText('Na zdjęciach inny kolor tkaniny', { exact: false })).toBeVisible()
     const finalPrice = Number((await priceText()) ?? 0)
 
     await page.getByRole('button', { name: 'Dodaj do koszyka' }).first().click()
@@ -58,6 +60,28 @@ test.describe('konfigurator', () => {
     await expect(page.getByRole('heading', { name: 'Tych mebli nie można zwrócić' })).toBeVisible()
     await expectAccessible(page, 'odstąpienie — bez zwrotu')
     expect(errors).toEqual([])
+  })
+
+  test('karta produktu: wymiary elementów, czyszczenie i użytkowanie', async ({ page, isMobile }) => {
+    const errors = collectPageErrors(page)
+    await page.goto('/produkt/naroznik-auris-max')
+    await page.getByRole('link', { name: 'Karta produktu' }).click()
+    await page.waitForURL('**/naroznik-auris-max/karta')
+    await expect(page.getByRole('heading', { level: 1, name: /Auris Max/ })).toBeVisible()
+    await expect(page.getByText('ok. 12 cm').first()).toBeVisible()
+    await expect(page.getByRole('img', { name: /Widok z przodu/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Użytkowanie' })).toBeVisible()
+    // Nikt nie podał wypełnienia, więc karta nie udaje, że je zna.
+    await expect(page.getByRole('heading', { name: 'Wypełnienie' })).toHaveCount(0)
+    await expectAccessible(page, 'karta produktu')
+    if (!isMobile) {
+      await page.emulateMedia({ media: 'print' })
+      await expect(page.locator('footer')).toBeHidden()
+      await expect(page.getByRole('button', { name: /Drukuj/ })).toBeHidden()
+      await page.emulateMedia({ media: null })
+    }
+    expect((await page.goto('/produkt/naroznik-monza-xl'))?.status()).toBe(404)
+    expect(errors.filter((error) => !error.includes('404'))).toEqual([])
   })
 
   test('łóżka: kategoria, wymiary materaca i kolor ze zdjęć z prawem do zwrotu', async ({ page }) => {

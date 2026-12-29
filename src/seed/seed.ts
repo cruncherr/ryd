@@ -34,6 +34,7 @@ import {
 } from './data'
 
 import {
+  ALL_FABRICS,
   CATALOG,
   CATALOG_CATEGORIES,
   DISCOUNTS_V6,
@@ -44,6 +45,17 @@ import {
   SETTINGS_V6,
   SHIPPING_V6,
 } from './catalog'
+
+import {
+  CARE_UPHOLSTERY,
+  CORNERS_V7,
+  FURNITURE,
+  HOMEPAGE_V7,
+  isComplete,
+  REPLACED_SAMPLES,
+  SHIPPED_CARE,
+  USAGE_BY_CATEGORY,
+} from './furniture'
 
 import { richTextToPlainText } from '@/lib/richtext/plaintext'
 
@@ -597,6 +609,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
 
   done.push(...(await upgradeToFixedSizes(payload)))
   done.push(...(await upgradeToFullCatalog(payload)))
+  done.push(...(await upgradeToRealFurniture(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
   // Podmieniamy tylko szkice, których nikt nie zmieniał w panelu.
@@ -757,7 +770,7 @@ async function upgradeToFixedSizes(payload: Payload): Promise<string[]> {
  */
 async function upgradeToFullCatalog(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 6) return []
   const done: string[] = []
 
   // --- Kategorie i pomieszczenia ---
@@ -905,11 +918,146 @@ async function upgradeToFullCatalog(payload: Payload): Promise<string[]> {
       ...(settings.seo?.description === SETTINGS_V5.seo.description ? { seo: { ...settings.seo, ...SETTINGS_V6.seo } } : {}),
       // W działającym sklepie nie włączamy rabatów bez wiedzy właściciela.
       ...(settings.storeStatus !== 'live' && !settings.discounts?.extraItemEnabled ? { discounts: DISCOUNTS_V6 } : {}),
-      seedVersion: SEED_VERSION,
+      seedVersion: 6,
     },
     context: { ...context },
   })
   done.push('menu i ustawienia')
+  return done
+}
+
+/**
+ * Jednorazowa aktualizacja nr 7: prawdziwe meble właściciela zamiast przykładowych narożników.
+ * Kompletne modele trafiają od razu do sprzedaży, a te bez ceny, wymiarów lub zdjęć — do panelu jako szkice.
+ */
+async function upgradeToRealFurniture(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  const [categories, fabrics, existing] = await Promise.all([
+    payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false }),
+    payload.find({ collection: 'fabrics', depth: 0, limit: 200, pagination: false }),
+    payload.find({
+      collection: 'products',
+      depth: 0,
+      limit: 500,
+      pagination: false,
+      select: { slug: true, sampleData: true, category: true, care: true, usage: true, _status: true },
+    }),
+  ])
+  const categoryBySlug = new Map(categories.docs.map((category) => [category.slug, category]))
+  const categorySlugs = new Map(categories.docs.map((category) => [category.id, category.slug]))
+  const fabricIds = ALL_FABRICS.flatMap((name) => fabrics.docs.find((fabric) => fabric.name === name && fabric.active !== false)?.id ?? [])
+  const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
+  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+
+  // --- Nowe meble ---
+  for (const item of FURNITURE) {
+    const category = categoryBySlug.get(item.category)
+    if (productIds.has(item.slug) || !category) continue
+
+    const images = new Map<string, number>()
+    for (const photo of item.photos) images.set(photo.file, await ensureMedia(payload, photo.file, photo.alt))
+    const complete = isComplete(item)
+    const created = await payload.create({
+      collection: 'products',
+      // Szkic może mieć luki — Payload sprawdza wymagane pola dopiero przy publikacji.
+      draft: !complete as true,
+      data: {
+        title: item.title,
+        slug: item.slug,
+        generateSlug: false,
+        category: category.id,
+        shortDescription: item.shortDescription,
+        price: item.price as number,
+        availability: 'made_to_order',
+        leadTime: 'Realizacja zamówienia: 3–5 tygodni',
+        variants: item.color
+          ? [{ name: item.color.name, swatchColor: item.color.swatch, images: [...images.values()], available: true }]
+          : undefined,
+        functionViews: (item.views ?? []).flatMap((view) => {
+          const image = images.get(view.file)
+          return image ? [{ label: view.label, caption: view.caption, image }] : []
+        }),
+        features: item.features,
+        description: convertMarkdownToLexical({ editorConfig, markdown: item.description }),
+        dimensions: item.dimensions,
+        fabrics: fabricIds,
+        sideChoice: Boolean(item.side),
+        ...(item.side ? { defaultSide: item.side } : {}),
+        specs: item.specs,
+        fillings: item.fillings,
+        materials: item.materials,
+        care: CARE_UPHOLSTERY,
+        usage: item.usage,
+        safetyInfo: item.safety,
+        matches: (item.matches ?? []).flatMap((slug) => productIds.get(slug) ?? []),
+        featured: complete,
+        sortOrder: item.sortOrder,
+        sampleData: true,
+        _status: complete ? 'published' : 'draft',
+      },
+      context: { ...context },
+    })
+    productIds.set(item.slug, created.id)
+    // Najpierw cena regularna, potem promocja — sklep zapamiętuje obie i pokaże najniższą cenę sprzed obniżki.
+    if (complete && item.salePrice) {
+      await payload.update({ collection: 'products', id: created.id, data: { salePrice: item.salePrice }, context: { ...context } })
+    }
+    done.push(`${complete ? 'produkt' : 'szkic'}: ${item.slug}`)
+  }
+
+  // --- Przykładowe narożniki schodzą ze sklepu, ale zostają w panelu ---
+  for (const doc of existing.docs) {
+    if (!doc.sampleData) continue
+    if (REPLACED_SAMPLES.includes(doc.slug)) {
+      if (doc._status !== 'published') continue
+      await payload.update({ collection: 'products', id: doc.id, data: { _status: 'draft' }, context: { ...context } })
+      done.push(`ukryty przykład: ${doc.slug}`)
+      continue
+    }
+    // Pozostałe przykłady dostają informacje o czyszczeniu i użytkowaniu.
+    const slug = categorySlugs.get(typeof doc.category === 'object' ? (doc.category?.id ?? 0) : (doc.category ?? 0)) ?? ''
+    const usage = USAGE_BY_CATEGORY[slug]
+    const data = {
+      ...(usage && !doc.usage ? { usage } : {}),
+      ...(doc.care && SHIPPED_CARE.has(doc.care) ? { care: CARE_UPHOLSTERY } : {}),
+    }
+    if (doc._status === 'published' && Object.keys(data).length > 0) {
+      await payload.update({ collection: 'products', id: doc.id, data, context: { ...context } })
+    }
+  }
+
+  // --- Opis kategorii narożników ---
+  const corners = categoryBySlug.get('narozniki')
+  if (corners && corners.description === CATALOG_CATEGORIES.find((category) => category.slug === 'narozniki')?.description) {
+    await payload.update({ collection: 'categories', id: corners.id, data: { description: CORNERS_V7 }, context: { ...context } })
+  }
+
+  // --- Strona główna: zdjęcie i pokaz funkcji z prawdziwym meblem ---
+  const homepage = await payload.findGlobal({ slug: 'homepage', depth: 1 })
+  if (homepage.needsReview) {
+    const { hero, functions } = homepage
+    const relId = (value: unknown) => (typeof value === 'object' && value !== null ? (value as { id: number }).id : (value as number | null | undefined))
+    const heroFile = typeof hero?.image === 'object' ? hero.image?.filename : null
+    const showcase = productIds.get(HOMEPAGE_V7.functions.productSlug)
+    const heroPhoto = FURNITURE.flatMap((item) => item.photos).find((photo) => photo.file === HOMEPAGE_V7.heroImage)
+    const data = {
+      ...(heroPhoto && heroFile === `${HOMEPAGE.hero.imageFile}.jpg`
+        ? { hero: { ...hero, image: await ensureMedia(payload, heroPhoto.file, heroPhoto.alt) } }
+        : {}),
+      ...(showcase && functions?.text === HOMEPAGE.functions.text && relId(functions.product) === productIds.get(HOMEPAGE.functions.productSlug)
+        ? { functions: { ...functions, title: HOMEPAGE_V7.functions.title, text: HOMEPAGE_V7.functions.text, product: showcase } }
+        : {}),
+    }
+    if (Object.keys(data).length > 0) {
+      await payload.updateGlobal({ slug: 'homepage', data, context: { ...context } })
+      done.push(`strona główna: ${Object.keys(data).join(', ')}`)
+    }
+  }
+
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })
   return done
 }
 

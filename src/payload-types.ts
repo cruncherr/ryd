@@ -278,6 +278,13 @@ export interface Product {
      */
     bodyDepth?: number | null;
     chaiseWidth?: number | null;
+    armWidth?: number | null;
+    armHeight?: number | null;
+    legHeight?: number | null;
+    /**
+     * Dotyczy siedziska, boków, nóżek i szezlonga. Szerokość, głębokość, wysokość i spanie zawsze pokazujemy dokładnie.
+     */
+    approximate?: boolean | null;
   };
   /**
    * Dowolne pary „nazwa — wartość”, np. Wypełnienie siedziska — pianka wysokoelastyczna; Stelaż — drewno i płyta; Funkcja spania — tak.
@@ -290,13 +297,28 @@ export interface Product {
       }[]
     | null;
   /**
-   * Z czego zrobiony jest mebel: stelaż, wypełnienie, tkanina. Każdy akapit w nowej linii.
+   * Z czego zrobiony jest każdy element: rodzaj pianki lub sprężyn i gęstość. Trafia do szczegółów produktu i na kartę produktu. Wpisuj tylko dane potwierdzone przez produkcję.
+   */
+  fillings?:
+    | {
+        part: string;
+        material: string;
+        density?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Stelaż, sprężyny, tkanina — wszystko, co nie mieści się w tabeli wypełnienia. Każdy akapit w nowej linii.
    */
   materials?: string | null;
   /**
-   * Jak dbać o tkaninę i mebel.
+   * Jak czyścić tkaninę i mebel. Każda rada w nowej linii.
    */
   care?: string | null;
+  /**
+   * Jak używać mebla, żeby długo służył. Każda rada w nowej linii.
+   */
+  usage?: string | null;
   /**
    * Najlepiej trzy–cztery, w kolejności wyświetlania. Puste — sklep sam zaproponuje meble do tego samego pomieszczenia, najpierw w tej samej tkaninie.
    */
@@ -1047,6 +1069,10 @@ export interface ProductsSelect<T extends boolean = true> {
         sleepLength?: T;
         bodyDepth?: T;
         chaiseWidth?: T;
+        armWidth?: T;
+        armHeight?: T;
+        legHeight?: T;
+        approximate?: T;
       };
   specs?:
     | T
@@ -1055,8 +1081,17 @@ export interface ProductsSelect<T extends boolean = true> {
         value?: T;
         id?: T;
       };
+  fillings?:
+    | T
+    | {
+        part?: T;
+        material?: T;
+        density?: T;
+        id?: T;
+      };
   materials?: T;
   care?: T;
+  usage?: T;
   matches?: T;
   manufacturer?:
     | T

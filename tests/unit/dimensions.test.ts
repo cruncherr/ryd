@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dimensionRows, isBed, keyDimensions } from '@/components/product/ProductDetails'
+import { dimensionRows, drawingSize, fillingRows, hasFrontView, isBed, keyDimensions, missingForSale } from '@/lib/productInfo'
 
 const bed = { width: 174, depth: 220, height: 115, sleepWidth: 160, sleepLength: 200 }
 const sofa = { width: 214, depth: 96, height: 88, sleepWidth: 155, sleepLength: 195 }
@@ -34,5 +34,45 @@ describe('wymiary produktu', () => {
     expect(isBed({ dimensions: mattress })).toBe(false)
     expect(keyDimensions({ dimensions: mattress })).toEqual([{ label: 'Szer. × dł. × wys.', value: '160 × 200 × 22 cm' }])
     expect(dimensionRows(mattress, 'mattress').map((row) => row.label)).toEqual(['Szerokość', 'Długość', 'Wysokość'])
+  })
+})
+
+describe('wymiary elementów i wypełnienie', () => {
+  const auris = { width: 280, depth: 200, height: 100, seatHeight: 45, armWidth: 25, armHeight: 65, legHeight: 12, chaiseWidth: 105, approximate: true }
+
+  it('wymiary całego mebla są dokładne, a elementów — orientacyjne', () => {
+    const rows = Object.fromEntries(dimensionRows(auris).map((row) => [row.label, row.value]))
+    expect(rows['Szerokość']).toBe('280 cm')
+    expect(rows['Wysokość nóżek']).toBe('ok. 12 cm')
+    expect(rows['Szerokość szezlonga']).toBe('ok. 105 cm')
+    expect(dimensionRows({ ...auris, approximate: false }).at(-1)?.value).toBe('12 cm')
+  })
+
+  it('widok z przodu rysuje tylko wtedy, gdy zna wysokości elementów', () => {
+    const category = { slug: 'narozniki' } as never
+    expect(hasFrontView(drawingSize({ dimensions: auris, category })!)).toBe(true)
+    expect(hasFrontView(drawingSize({ dimensions: { width: 280, depth: 200, height: 100 }, category })!)).toBe(false)
+    expect(drawingSize({ dimensions: { width: 45, depth: 50 }, category: { slug: 'krzesla' } as never })).toBeNull()
+  })
+
+  it('tabela wypełnienia pomija puste wiersze i nie zmyśla gęstości', () => {
+    expect(
+      fillingRows({
+        fillings: [
+          { part: 'Siedzisko', material: 'pianka HR', density: 35 },
+          { part: 'Oparcie', material: 'pianka T25' },
+          { part: ' ', material: 'pianka' },
+        ],
+      }),
+    ).toEqual([
+      { part: 'Siedzisko', material: 'pianka HR', density: '35 kg/m³' },
+      { part: 'Oparcie', material: 'pianka T25', density: null },
+    ])
+    expect(fillingRows({})).toEqual([])
+  })
+
+  it('mówi, czego brakuje szkicowi do sprzedaży', () => {
+    expect(missingForSale({ price: 4800, dimensions: {}, variants: [] })).toEqual(['wymiary', 'zdjęcia'])
+    expect(missingForSale({ price: 4800, dimensions: auris, variants: [{ name: 'x', swatchColor: '#000000', images: [1] }] })).toEqual([])
   })
 })

@@ -116,6 +116,30 @@ describe('konfigurator: cena', () => {
   })
 })
 
+describe('konfigurator: kolor ze zdjęć spoza próbnika', () => {
+  const withPhoto: ConfigOptions = { ...options, legs: [], photoColor: true }
+
+  it('jest wersją standardową, w cenie i z prawem do zwrotu', () => {
+    const resolved = resolveConfig(withPhoto, { side: 'left' })!
+    expect(resolved.fabric).toBeNull()
+    expect(toLineConfig(resolved)).toEqual({ side: 'left' })
+    expect(configuredPrice(4000, resolved)).toBe(4000)
+    expect(isCustomMade(resolved, [{ fabricLinkId: null, name: 'Musztardowy' }])).toBe(false)
+    expect(configLine(resolved, 'Musztardowy')).toBe('Musztardowy · szezlong po lewej')
+    expect(configSummary(resolved, 'Musztardowy')[0]).toEqual({ label: 'Kolor', value: 'Musztardowy (jak na zdjęciach)' })
+  })
+
+  it('nie blokuje wyboru tkaniny z próbnika', () => {
+    const resolved = resolveConfig(withPhoto, { fabric: 2 })
+    expect(resolved?.fabric?.id).toBe(2)
+    expect(isCustomMade(resolved, [{ fabricLinkId: null, name: 'Musztardowy' }])).toBe(true)
+    expect(configLine(resolved, 'Musztardowy')).toContain('Bouclé')
+    // Najniższa cena to kolor ze zdjęć, nawet gdy każda tkanina ma dopłatę.
+    expect(lowestConfiguredPrice(4000, { ...withPhoto, fabrics: [options.fabrics[1]!] })).toBe(4000)
+    expect(priceVaries({ ...withPhoto, fabrics: [options.fabrics[1]!] })).toBe(true)
+  })
+})
+
 describe('konfigurator: zdjęcia i koszyk', () => {
   it('znajduje zdjęcia w wybranym kolorze po tkaninie i nazwie koloru', () => {
     const variants = [

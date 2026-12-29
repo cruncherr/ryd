@@ -1,12 +1,6 @@
 import type { Side } from '@/lib/constants'
 import { cn } from '@/lib/cn'
-
-export type DrawingSize = {
-  width: number
-  depth: number
-  bodyDepth?: number | null
-  chaiseWidth?: number | null
-}
+import type { DrawingSize } from '@/lib/productInfo'
 
 type Props = {
   size: DrawingSize
@@ -21,11 +15,57 @@ type Props = {
 const VIEW_W = 360
 const MAX_DRAWING_H = 150
 const MAX_BED_H = 200
-const PAD_X = 34
+const PAD_X = 40
 const PAD_TOP = 34
 const PAD_BOTTOM = 14
+/** Miejsce na wymiary elementów pod rysunkiem. */
+const PAD_LABELS = 32
 
 const cm = (value: number) => `${String(value).replace('.', ',')} cm`
+
+/**
+ * Linia wymiarowa z kreskami na końcach. Podpis stoi w przerwie linii (pionowy — obrócony),
+ * a gdy odcinek jest na to za krótki, obok niego: pod linią, po jej prawej stronie albo — przy krawędzi rysunku —
+ * po zewnętrznej (`outside`: −1 w lewo, 1 w prawo).
+ */
+type MeasureProps = { x: number; y: number; length: number; label: string; vertical?: boolean; small?: boolean; outside?: -1 | 1 }
+
+function Measure({ x, y, length, label, vertical = false, small = false, outside }: MeasureProps) {
+  const tick = small ? 3.5 : 5
+  const fontSize = small ? 10.5 : 12
+  const gap = label.length * fontSize * 0.55 + 8
+  const fits = length >= gap + 8
+  const middle = (vertical ? y : x) + length / 2
+  const turned = vertical && (fits || Boolean(outside))
+  const textX = !vertical ? middle : fits ? x : outside ? x + outside * 11 : x + 6
+  const line = fits
+    ? vertical
+      ? `V${middle - gap / 2} M${x} ${middle + gap / 2} V${y + length}`
+      : `H${middle - gap / 2} M${middle + gap / 2} ${y} H${x + length}`
+    : vertical
+      ? `V${y + length}`
+      : `H${x + length}`
+  const ticks = vertical
+    ? `M${x - tick} ${y} H${x + tick} M${x - tick} ${y + length} H${x + tick}`
+    : `M${x} ${y - tick} V${y + tick} M${x + length} ${y - tick} V${y + tick}`
+  return (
+    <g>
+      <path className="text-ink-soft" d={`M${x} ${y} ${line} ${ticks}`} fill="none" stroke="currentColor" strokeOpacity={small ? 0.7 : 1} />
+      {!fits && vertical && !outside && <rect fill="var(--color-surface)" height={fontSize + 4} width={gap - 4} x={x + 3} y={middle - fontSize / 2 - 2} />}
+      <text
+        className="tabular fill-ink"
+        fontSize={fontSize}
+        fontWeight={500}
+        textAnchor={vertical && !turned ? 'start' : 'middle'}
+        transform={turned ? `rotate(-90 ${textX} ${middle})` : undefined}
+        x={textX}
+        y={(vertical ? middle : fits ? y : y + tick + fontSize * 0.75) + fontSize * 0.34}
+      >
+        {label}
+      </text>
+    </g>
+  )
+}
 
 /** Łóżko z góry: gruby zagłówek, dwie poduszki i brzeg kołdry. */
 function BedLines({ x0, y0, w, d }: { x0: number; y0: number; w: number; d: number }) {
@@ -52,21 +92,31 @@ function BedLines({ x0, y0, w, d }: { x0: number; y0: number; w: number; d: numb
   )
 }
 
+/** Podział siedziska na poduchy — mniej więcej jedna na osobę. */
+function cushionLines(start: number, end: number, scale: number): number[] {
+  const count = Math.max(2, Math.min(3, Math.round((end - start) / (62 * scale))))
+  return Array.from({ length: count - 1 }, (_, index) => start + ((end - start) / count) * (index + 1))
+}
+
 /** Rzut z góry z naniesionymi wymiarami. */
 export function DimensionDrawing({ size, bed = false, side = 'right', corner = false, className }: Props) {
   const scale = Math.min((VIEW_W - PAD_X * 2) / size.width, (bed ? MAX_BED_H : MAX_DRAWING_H) / size.depth)
+  const isCorner = !bed && (corner || Boolean(size.bodyDepth || size.chaiseWidth))
+  const about = size.approximate ? 'ok. ' : ''
+  // Podpisy elementów: tylko te, które sprzedawca wpisał w panelu.
+  const chaiseLabel = isCorner && size.chaiseWidth ? `${about}${cm(size.chaiseWidth)}` : null
+  const bodyLabel = isCorner && size.bodyDepth ? `${about}${cm(size.bodyDepth)}` : null
   // Wysokość rysunku dopasowana do mebla — bez pustego pasa pod prostą sofą.
-  const VIEW_H = Math.ceil(PAD_TOP + size.depth * scale + PAD_BOTTOM)
+  const VIEW_H = Math.ceil(PAD_TOP + size.depth * scale + (chaiseLabel ? PAD_LABELS : PAD_BOTTOM))
   const w = size.width * scale
   const d = size.depth * scale
   const x0 = (VIEW_W - w) / 2
   const y0 = PAD_TOP
-  const isCorner = !bed && (corner || Boolean(size.bodyDepth || size.chaiseWidth))
 
   // Proporcje elementów mebla: oparcie, boki, poduchy — tylko po to, by rysunek czytał się jak sofa.
   const back = Math.min(22 * scale, d * 0.28)
-  const arm = Math.min(Math.max(12, size.width * 0.075) * scale, w * 0.12)
-  const bodyDepth = isCorner ? (size.bodyDepth ?? Math.round(size.depth * 0.58)) * scale : d
+  const arm = Math.min((size.armWidth ?? Math.max(12, size.width * 0.075)) * scale, w * 0.16)
+  const bodyDepth = isCorner ? Math.min((size.bodyDepth ?? Math.round(size.depth * 0.58)) * scale, d) : d
   const chaise = isCorner ? Math.min((size.chaiseWidth ?? Math.round(size.width * 0.36)) * scale, w * 0.6) : 0
   const right = side !== 'left'
 
@@ -79,16 +129,17 @@ export function DimensionDrawing({ size, bed = false, side = 'right', corner = f
   // Podział siedziska na poduchy (bez szezlonga).
   const seatStart = isCorner ? (right ? x0 + arm : x0 + chaise) : x0 + arm
   const seatEnd = isCorner ? (right ? x0 + w - chaise : x0 + w - arm) : x0 + w - arm
-  const cushions = Math.max(2, Math.min(3, Math.round((seatEnd - seatStart) / (62 * scale))))
-  const dividers = Array.from({ length: cushions - 1 }, (_, index) => seatStart + ((seatEnd - seatStart) / cushions) * (index + 1))
-
-  const depthX = x0 + w + 14
-  const widthY = y0 - 16
 
   return (
     <figure className={cn('m-0', className)}>
       <svg
-        aria-label={`Rzut z góry: szerokość ${cm(size.width)}, ${bed ? 'długość' : 'głębokość'} ${cm(size.depth)}`}
+        aria-label={[
+          `Rzut z góry: szerokość ${cm(size.width)}, ${bed ? 'długość' : 'głębokość'} ${cm(size.depth)}`,
+          chaiseLabel && `szezlong ${chaiseLabel} szerokości`,
+          bodyLabel && `głębokość bez szezlonga ${bodyLabel}`,
+        ]
+          .filter(Boolean)
+          .join(', ')}
         className="drawing block h-auto w-full text-ink"
         role="img"
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
@@ -120,46 +171,101 @@ export function DimensionDrawing({ size, bed = false, side = 'right', corner = f
                 strokeOpacity={0.4}
               />
             )}
-            {dividers.map((x) => (
+            {cushionLines(seatStart, seatEnd, scale).map((x) => (
               <path d={`M${x} ${y0 + back} V${y0 + bodyDepth}`} fill="none" key={x} stroke="currentColor" strokeOpacity={0.22} />
             ))}
           </>
         )}
 
-        {/* Wymiar: szerokość */}
-        <g className="text-ink-soft" stroke="currentColor">
-          <path d={`M${x0} ${widthY} H${x0 + w}`} />
-          <path d={`M${x0} ${widthY - 5} V${widthY + 5} M${x0 + w} ${widthY - 5} V${widthY + 5}`} />
-          <path d={`M${depthX} ${y0} V${y0 + d}`} />
-          <path d={`M${depthX - 5} ${y0} H${depthX + 5} M${depthX - 5} ${y0 + d} H${depthX + 5}`} />
+        <Measure label={cm(size.width)} length={w} x={x0} y={y0 - 16} />
+        {/* Pełna głębokość zawsze po stronie szezlonga, a głębokość samego siedziska — po przeciwnej. */}
+        <Measure label={cm(size.depth)} length={d} outside={isCorner && !right ? -1 : 1} vertical x={isCorner && !right ? x0 - 14 : x0 + w + 14} y={y0} />
+        {bodyLabel && <Measure label={bodyLabel} length={bodyDepth} outside={right ? -1 : 1} small vertical x={right ? x0 - 14 : x0 + w + 14} y={y0} />}
+        {chaiseLabel && <Measure label={chaiseLabel} length={chaise} small x={right ? x0 + w - chaise : x0} y={y0 + d + 12} />}
+      </svg>
+    </figure>
+  )
+}
+
+/** Widok z przodu: wysokość całości, siedziska, boku i nóżek oraz szerokość boku. */
+export function FrontDrawing({ size, side = 'right', corner = false, className }: Omit<Props, 'bed'>) {
+  const { height, seatHeight, armHeight, armWidth } = size
+  if (!height || !seatHeight || !armHeight || !armWidth) return null
+
+  const scale = Math.min((VIEW_W - PAD_X * 2) / size.width, MAX_DRAWING_H / height)
+  const w = size.width * scale
+  const x0 = (VIEW_W - w) / 2
+  const top = 12
+  const floor = top + height * scale
+  const VIEW_H = Math.ceil(floor + PAD_LABELS)
+  const up = (value: number) => floor - value * scale
+  const right = side !== 'left'
+  const about = size.approximate ? 'ok. ' : ''
+
+  const legHeight = size.legHeight ?? 0
+  const legs = Math.max(legHeight * scale, 0)
+  const arm = armWidth * scale
+  const chaise = corner ? Math.min((size.chaiseWidth ?? Math.round(size.width * 0.36)) * scale, w * 0.6) : 0
+  // Rysujemy wersję z szezlongiem po prawej i w razie potrzeby odbijamy ją w poziomie.
+  const flip = (x: number, width = 0) => (right ? x0 + x : x0 + w - x - width)
+  const seatEnd = corner ? w - chaise : w - arm
+  const box = (x: number, width: number, from: number, to: number) => ({ x: flip(x, width), width, y: up(to), height: (to - from) * scale })
+  const backTop = height
+  const headrest = seatHeight + (height - seatHeight) * 0.62
+  const middle = (arm + seatEnd) / 2
+  const leg = (x: number) => <rect {...box(x, 5, 0, legHeight)} fill="currentColor" fillOpacity={0.75} key={x} stroke="none" />
+
+  return (
+    <figure className={cn('m-0', className)}>
+      <svg
+        aria-label={[
+          `Widok z przodu: wysokość ${cm(height)}`,
+          `siedzisko ${about}${cm(seatHeight)}`,
+          `bok ${about}${cm(armHeight)} wysokości i ${about}${cm(armWidth)} szerokości`,
+          legHeight > 0 && `nóżki ${about}${cm(legHeight)}`,
+        ]
+          .filter(Boolean)
+          .join(', ')}
+        className="drawing block h-auto w-full text-ink"
+        role="img"
+        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+      >
+        <path d={`M${x0 - 6} ${floor} H${x0 + w + 6}`} stroke="currentColor" strokeOpacity={0.25} />
+        {legHeight > 0 && [6, w - 11, ...(corner ? [w - chaise + 4] : [])].map(leg)}
+        <g fill="var(--color-surface)" stroke="currentColor" strokeLinejoin="round" strokeWidth={1.25}>
+          {/* Oparcie z zagłówkami, za nim reszta mebla */}
+          <rect {...box(arm * 0.9, w - arm * (corner ? 0.9 : 1.8), seatHeight, backTop)} rx={3} />
+          <path d={`M${flip(arm * 0.9)} ${up(headrest)} H${flip(w - (corner ? 0 : arm * 0.9))}`} fill="none" strokeOpacity={0.4} strokeWidth={1} />
+          <rect {...box(arm * 0.9, w - arm * (corner ? 0.9 : 1.8), legHeight, seatHeight)} rx={2} />
+          <path
+            d={`M${flip(arm)} ${up(legHeight + (seatHeight - legHeight) * 0.5)} H${flip(seatEnd)}`}
+            fill="none"
+            strokeOpacity={0.4}
+            strokeWidth={1}
+          />
+          {corner && <rect {...box(w - chaise, chaise, legHeight, seatHeight)} rx={2} />}
+          <rect {...box(0, arm, legHeight, armHeight)} rx={4} />
+          {!corner && <rect {...box(w - arm, arm, legHeight, armHeight)} rx={4} />}
         </g>
-        <text
-          className="tabular fill-ink"
-          fontSize={12}
-          fontWeight={500}
-          paintOrder="stroke"
-          stroke="var(--color-paper)"
-          strokeWidth={6}
-          textAnchor="middle"
-          x={x0 + w / 2}
-          y={widthY + 4}
-        >
-          {cm(size.width)}
-        </text>
-        <text
-          className="tabular fill-ink"
-          fontSize={12}
-          fontWeight={500}
-          paintOrder="stroke"
-          stroke="var(--color-paper)"
-          strokeWidth={6}
-          textAnchor="middle"
-          transform={`rotate(-90 ${depthX} ${y0 + d / 2})`}
-          x={depthX}
-          y={y0 + d / 2 + 4}
-        >
-          {cm(size.depth)}
-        </text>
+
+        <Measure label={cm(height)} length={height * scale} outside={right ? 1 : -1} vertical x={flip(w + 14)} y={top} />
+        <Measure label={`${about}${cm(armHeight)}`} length={armHeight * scale} outside={right ? -1 : 1} small vertical x={flip(-14)} y={up(armHeight)} />
+        <Measure label={`${about}${cm(seatHeight)}`} length={seatHeight * scale} small vertical x={flip(middle)} y={up(seatHeight)} />
+        <Measure label={`${about}${cm(armWidth)}`} length={arm} small x={flip(0, arm)} y={floor + 10} />
+        {legs > 0 && (
+          <>
+            <path
+              className="text-ink-soft"
+              d={`M${flip(w - 26)} ${floor} V${up(legHeight)} M${flip(w - 26) - 3.5} ${floor} H${flip(w - 26) + 3.5} M${flip(w - 26) - 3.5} ${up(legHeight)} H${flip(w - 26) + 3.5}`}
+              fill="none"
+              stroke="currentColor"
+            />
+            <text className="tabular fill-ink" fontSize={10.5} fontWeight={500} textAnchor="middle" x={flip(w - 38)} y={floor + 21}>
+              nóżki {about}
+              {cm(legHeight)}
+            </text>
+          </>
+        )}
       </svg>
     </figure>
   )

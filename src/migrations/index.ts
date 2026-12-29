@@ -7,6 +7,7 @@ import * as migration_20261228_041957_opinie from './20261228_041957_opinie';
 import * as migration_20261228_061504_odstapienie from './20261228_061504_odstapienie';
 import * as migration_20261228_082928_stale_wymiary from './20261228_082928_stale_wymiary';
 import * as migration_20261228_181730_pelna_oferta from './20261228_181730_pelna_oferta';
+import * as migration_20261229_233445_prawdziwe_meble from './20261229_233445_prawdziwe_meble';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261228_181730_pelna_oferta.up,
     down: migration_20261228_181730_pelna_oferta.down,
-    name: '20261228_181730_pelna_oferta'
+    name: '20261228_181730_pelna_oferta',
+  },
+  {
+    up: migration_20261229_233445_prawdziwe_meble.up,
+    down: migration_20261229_233445_prawdziwe_meble.down,
+    name: '20261229_233445_prawdziwe_meble'
   },
 ];

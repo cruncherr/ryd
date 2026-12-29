@@ -1202,3 +1202,30 @@
     display: none !important;
   }
 }
+
+/* ---------- Wydruk ---------- */
+
+/* Na papierze zostaje sama treść strony — bez menu, stopki, koszyka i kolorowego tła. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+    font-size: 10.5pt;
+  }
+
+  body > :not(main) {
+    display: none !important;
+  }
+
+  .sheet :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+
+  .sheet :is(tr, li, figure, dl > div) {
+    break-inside: avoid;
+  }
+}

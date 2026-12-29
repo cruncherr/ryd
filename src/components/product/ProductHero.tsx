@@ -101,16 +101,21 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   const resolved = useMemo(() => resolveConfig(options, config) ?? resolveConfig(options, {}), [options, config])
 
   // Zdjęcia: przy tkaninach z próbnika — wariant w wybranym kolorze, jeśli sprzedawca go sfotografował.
-  const matchedIndex = usesFabrics
-    ? matchingVariantIndex(product.variants, resolved?.fabric?.id, resolved?.color?.name)
+  const matchedIndex = resolved?.fabric
+    ? matchingVariantIndex(product.variants, resolved.fabric.id, resolved.color?.name)
     : product.variants.findIndex((item) => item.id === variantId)
   const photoVariant = (matchedIndex >= 0 ? product.variants[matchedIndex] : undefined) ?? firstAvailable
-  const showsOtherColor = usesFabrics && matchedIndex < 0
+  const showsOtherColor = Boolean(resolved?.fabric) && matchedIndex < 0
   const customMade = isCustomMade(resolved, product.variants)
-  const standard = photoConfig(options, firstAvailable)
+  const linkedStandard = photoConfig(options, firstAvailable)
+  const standard: LineConfig | null = linkedStandard.fabric
+    ? linkedStandard
+    : options.photoColor
+      ? { fabric: undefined, color: undefined }
+      : null
 
   const purchasable =
-    product.availability !== 'unavailable' && Boolean(photoVariant) && (usesFabrics ? Boolean(resolved?.color?.available) : Boolean(photoVariant?.available))
+    product.availability !== 'unavailable' && Boolean(photoVariant) && (resolved?.fabric ? Boolean(resolved.color?.available) : Boolean(photoVariant?.available))
 
   const price: PriceView = {
     current: configuredPrice(product.price.current, resolved),
@@ -143,7 +148,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   }, [productId, productTitle, basePrice])
 
   const onSale = price.regular !== null
-  const variantName = configLine(resolved) || (photoVariant?.name ?? '')
+  const variantName = configLine(resolved, photoVariant?.name)
   /** Wybrany mebel jako pozycja koszyka. */
   const line =
     photoVariant && purchasable
@@ -249,7 +254,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
                 </p>
                 <SaleDetails price={price} />
                 <p className="mt-1.5 text-sm text-ink-soft">
-                  {[product.priceNote, 'cena w wybranej tkaninie'].filter(Boolean).join(' · ')}
+                  {[product.priceNote, resolved?.fabric ? 'cena w wybranej tkaninie' : options.photoColor ? 'cena w kolorze ze zdjęć' : null].filter(Boolean).join(' · ')}
                 </p>
               </div>
             ) : (
@@ -271,9 +276,15 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
               <Configurator
                 basePrice={product.price.current}
                 customMade={customMade}
-                onStandard={standard.fabric ? () => setConfig((current) => ({ ...current, ...standard })) : undefined}
+                onPhotoColor={(id) => {
+                  setVariantId(id)
+                  setConfig((current) => ({ ...current, fabric: undefined, color: undefined }))
+                }}
+                onStandard={standard ? () => setConfig((current) => ({ ...current, ...standard })) : undefined}
                 onChange={(patch) => setConfig((current) => ({ ...(resolved ? toLineConfig(resolved) : current), ...patch }))}
                 options={options}
+                photoColorId={photoVariant?.id}
+                photoColors={options.photoColor ? product.variants.filter((item) => item.fabricLinkId === null) : []}
                 resolved={resolved}
                 samplesEnabled={product.samplesEnabled}
               />
@@ -416,7 +427,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
               <p className="truncate text-sm font-medium">{product.title}</p>
               <p className="tabular truncate text-sm text-ink-soft">
                 {formatPLN(price.current)}
-                {configurable && resolved?.fabric ? ` · ${resolved.fabric.name} ${resolved.color?.name ?? ''}` : ''}
+                {configurable && resolved ? ` · ${resolved.fabric ? `${resolved.fabric.name} ${resolved.color?.name ?? ''}` : (photoVariant?.name ?? '')}` : ''}
               </p>
             </div>
             <button className={buttonClass({ size: 'md', className: 'shrink-0' })} onClick={addToCart} type="button">

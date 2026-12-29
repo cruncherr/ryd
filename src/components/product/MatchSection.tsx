@@ -65,7 +65,7 @@ function matchLine(match: MatchProduct, main: Main, follow: boolean | null): Car
       variantId: variant.id,
       config: hasConfigurator(match.options) ? toLineConfig(resolved) : undefined,
       title: match.title,
-      variantName: configLine(resolved) || variant.name,
+      variantName: configLine(resolved, variant.name),
       slug: match.slug,
       unitPrice: configuredPrice(match.price.current, resolved),
       imageUrl: variant.thumbUrl,

@@ -57,6 +57,11 @@ export type ConfigOptions = {
   legs: LegOption[]
   sideChoice: boolean
   defaultSide: Side
+  /**
+   * Mebel można zamówić w kolorze ze zdjęć, którego nie ma w próbniku: taki wybór to brak tkaniny w konfiguracji,
+   * a konkretny kolor wskazuje zestaw zdjęć (wariant).
+   */
+  photoColor?: boolean
 }
 
 const asNumber = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null)
@@ -107,6 +112,7 @@ export function configOptions(product: Product): ConfigOptions {
     })),
     sideChoice: Boolean(product.sideChoice),
     defaultSide: product.defaultSide === 'left' ? 'left' : 'right',
+    photoColor: fabrics.length > 0 && (product.variants ?? []).some((variant) => variant.available !== false && !variant.fabricLink),
   }
 }
 
@@ -134,7 +140,7 @@ export function resolveConfig(options: ConfigOptions, config: LineConfig | undef
 
   let fabric: FabricOption | null = null
   let color: FabricColorOption | null = null
-  if (options.fabrics.length > 0) {
+  if (options.fabrics.length > 0 && !(options.photoColor && chosen.fabric === undefined)) {
     fabric = chosen.fabric !== undefined ? (options.fabrics.find((item) => item.id === chosen.fabric) ?? null) : (options.fabrics[0] ?? null)
     if (!fabric) return null
     color = chosen.color ? (fabric.colors.find((item) => item.id === chosen.color) ?? null) : firstAvailableColor(fabric)
@@ -198,9 +204,15 @@ export function configuredPrice(base: number, resolved: ResolvedConfig | null): 
   return fromGrosze(toGrosze(base) + toGrosze(surcharge) + toGrosze(resolved.legs?.priceDelta ?? 0))
 }
 
+/** Dopłaty wszystkich wersji mebla; kolor ze zdjęć spoza próbnika jest zawsze w cenie podstawowej. */
+const surcharges = (options: ConfigOptions): number[] => [
+  ...(options.photoColor ? [0] : []),
+  ...options.fabrics.map((fabric) => fabric.surchargePercent),
+]
+
 /** Najniższa możliwa cena modelu — do napisu „od … zł” na liście produktów. */
 export function lowestConfiguredPrice(base: number, options: ConfigOptions): number {
-  const minPercent = options.fabrics.length > 0 ? Math.min(...options.fabrics.map((fabric) => fabric.surchargePercent)) : 0
+  const minPercent = options.fabrics.length > 0 ? Math.min(...surcharges(options)) : 0
   const minLegs = options.legs.length > 0 ? Math.min(...options.legs.map((leg) => leg.priceDelta)) : 0
   return fromGrosze(toGrosze(base) + toGrosze(fabricSurcharge(base, minPercent)) + toGrosze(minLegs))
 }
@@ -208,17 +220,18 @@ export function lowestConfiguredPrice(base: number, options: ConfigOptions): num
 /** Czy cena modelu zależy od wyboru klienta (wtedy na liście pokazujemy „od … zł”). */
 export function priceVaries(options: ConfigOptions): boolean {
   return (
-    new Set(options.fabrics.map((fabric) => fabric.surchargePercent)).size > 1 ||
+    new Set(surcharges(options)).size > 1 ||
     new Set(options.legs.map((leg) => leg.priceDelta)).size > 1
   )
 }
 
 export const sideText = (side: Side): string => (side === 'left' ? 'po lewej stronie' : 'po prawej stronie')
 
-/** Opis konfiguracji do koszyka, zamówienia, e-maili i panelu. */
-export function configSummary(resolved: ResolvedConfig | null): Array<{ label: string; value: string }> {
+/** Opis konfiguracji do koszyka, zamówienia, e-maili i panelu. `photoName` — kolor ze zdjęć, gdy klient nie wybrał tkaniny. */
+export function configSummary(resolved: ResolvedConfig | null, photoName?: string): Array<{ label: string; value: string }> {
   if (!resolved) return []
   const rows: Array<{ label: string; value: string }> = []
+  if (!resolved.fabric && photoName) rows.push({ label: 'Kolor', value: `${photoName} (jak na zdjęciach)` })
   if (resolved.fabric) rows.push({ label: 'Tkanina', value: `${resolved.fabric.name} (${resolved.fabric.typeLabel.toLowerCase()})` })
   if (resolved.color) rows.push({ label: 'Kolor', value: [resolved.color.name, resolved.color.code].filter(Boolean).join(' ') })
   if (resolved.legs) rows.push({ label: 'Nóżki', value: resolved.legs.name })
@@ -226,11 +239,14 @@ export function configSummary(resolved: ResolvedConfig | null): Array<{ label: s
   return rows
 }
 
-/** Jedna linijka pod nazwą produktu w koszyku: „Magic Velvet, 2225 · szezlong po lewej”. */
-export function configLine(resolved: ResolvedConfig | null): string {
-  if (!resolved) return ''
+/**
+ * Jedna linijka pod nazwą produktu w koszyku: „Magic Velvet, 2225 · szezlong po lewej”.
+ * Bez tkaniny z próbnika w jej miejsce wchodzi nazwa koloru ze zdjęć (`photoName`).
+ */
+export function configLine(resolved: ResolvedConfig | null, photoName = ''): string {
+  if (!resolved) return photoName
   return [
-    resolved.fabric && resolved.color ? `${resolved.fabric.name}, ${[resolved.color.name, resolved.color.code].filter(Boolean).join(' ')}` : '',
+    resolved.fabric && resolved.color ? `${resolved.fabric.name}, ${[resolved.color.name, resolved.color.code].filter(Boolean).join(' ')}` : photoName,
     resolved.legs ? `nóżki: ${resolved.legs.name.toLowerCase()}` : '',
     resolved.side ? `szezlong ${sideText(resolved.side).replace(' stronie', '')}` : '',
   ]

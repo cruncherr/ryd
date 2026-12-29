@@ -88,7 +88,7 @@ export const CATALOG_CATEGORIES: SeedCategory[] = [
   },
 ]
 
-const ALL_FABRICS = ['Magic Velvet', 'Rugia', 'Hygge', 'Cord', 'Baloo', 'Greta']
+export const ALL_FABRICS = ['Magic Velvet', 'Rugia', 'Hygge', 'Cord', 'Baloo', 'Greta']
 /** Wszystkie tkaniny, zaczynając od tej ze zdjęć. */
 const startingWith = (name: string) => [name, ...ALL_FABRICS.filter((item) => item !== name)]
 
@@ -104,7 +104,7 @@ const SHOT_ALT: Record<Shot, string> = {
   otwarte: 'z otwartym pojemnikiem',
 }
 
-const CARE_FABRIC =
+export const CARE_FABRIC =
   'Odkurzaj tkaninę miękką końcówką odkurzacza.\nŚwieże plamy osuszaj czystą, lekko wilgotną ściereczką — bez pocierania.\nNie używaj wybielaczy ani silnych detergentów.'
 const CARE_WOOD =
   'Przecieraj blat miękką, lekko wilgotną ściereczką i od razu wycieraj do sucha.\nPod gorące naczynia podkładaj podstawki.\nNie stawiaj mebla tuż przy grzejniku.'

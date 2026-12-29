@@ -1,9 +1,11 @@
+import { FileText } from 'lucide-react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { FunctionViewer } from '@/components/product/FunctionViewer'
 import { ProductCard } from '@/components/product/ProductCard'
-import { keyDimensions, ProductDetails } from '@/components/product/ProductDetails'
+import { ProductDetails } from '@/components/product/ProductDetails'
 import type { MatchProduct } from '@/components/product/MatchSection'
 import { ProductHero, type ProductHeroData } from '@/components/product/ProductHero'
 import { PurchaseInfo } from '@/components/product/PurchaseInfo'
@@ -26,6 +28,7 @@ import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
 import { pickMatches } from '@/lib/matching'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
+import { keyDimensions } from '@/lib/productInfo'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
 import { getProductReviews, getRatingSummaries } from '@/lib/reviewData'
 import { EMPTY_SUMMARY } from '@/lib/reviews'
@@ -214,6 +217,11 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
         <div className="grid gap-10 border-t border-line pt-14 md:pt-20 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4">
             <h2 className="display-2">Szczegóły</h2>
+            <Link className="group mt-6 inline-flex items-center gap-2.5 text-[0.9375rem] font-medium" href={`${productPath(product)}/karta`}>
+              <FileText aria-hidden="true" size={18} strokeWidth={1.75} />
+              <span className="link-line">Karta produktu</span>
+            </Link>
+            <p className="mt-2 max-w-[34ch] text-sm text-ink-soft">{noOrphans('Wszystkie wymiary, materiały i zasady pielęgnacji na jednej stronie, do wydruku lub zapisania.')}</p>
           </div>
           {/* min-w-0: szeroka treść przewija się w swoim polu, zamiast rozpychać stronę na telefonie. */}
           <div className="min-w-0 lg:col-span-8">

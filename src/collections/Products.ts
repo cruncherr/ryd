@@ -488,6 +488,24 @@ export const Products: CollectionConfig = {
                     { name: 'chaiseWidth', type: 'number', label: 'Narożnik: szerokość szezlonga', min: 0, admin: { width: '50%' } },
                   ],
                 },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'armWidth', type: 'number', label: 'Szerokość boku', min: 0, admin: { width: '33%' } },
+                    { name: 'armHeight', type: 'number', label: 'Wysokość boku', min: 0, admin: { width: '33%' } },
+                    { name: 'legHeight', type: 'number', label: 'Wysokość nóżek', min: 0, admin: { width: '33%' } },
+                  ],
+                },
+                {
+                  name: 'approximate',
+                  type: 'checkbox',
+                  label: 'Wymiary elementów są orientacyjne (sklep dopisze „ok.”)',
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      'Dotyczy siedziska, boków, nóżek i szezlonga. Szerokość, głębokość, wysokość i spanie zawsze pokazujemy dokładnie.',
+                  },
+                },
               ],
             },
             {
@@ -514,18 +532,66 @@ export const Products: CollectionConfig = {
               ],
             },
             {
+              name: 'fillings',
+              type: 'array',
+              label: 'Wypełnienie',
+              labels: { singular: 'Element', plural: 'Elementy' },
+              admin: {
+                description:
+                  'Z czego zrobiony jest każdy element: rodzaj pianki lub sprężyn i gęstość. Trafia do szczegółów produktu i na kartę produktu. Wpisuj tylko dane potwierdzone przez produkcję.',
+                initCollapsed: true,
+                components: {
+                  RowLabel: '@/components/admin/RowLabels#FillingRowLabel',
+                },
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'part',
+                      type: 'text',
+                      label: 'Element',
+                      required: true,
+                      admin: { width: '30%', placeholder: 'np. Siedzisko' },
+                    },
+                    {
+                      name: 'material',
+                      type: 'text',
+                      label: 'Rodzaj wypełnienia',
+                      required: true,
+                      admin: { width: '45%', placeholder: 'np. pianka wysokoelastyczna HR, sprężyna falista' },
+                    },
+                    {
+                      name: 'density',
+                      type: 'number',
+                      label: 'Gęstość (kg/m³)',
+                      min: 0,
+                      admin: { width: '25%', placeholder: 'np. 35' },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
               name: 'materials',
               type: 'textarea',
-              label: 'Materiały i wypełnienie',
+              label: 'Materiały',
               admin: {
-                description: 'Z czego zrobiony jest mebel: stelaż, wypełnienie, tkanina. Każdy akapit w nowej linii.',
+                description: 'Stelaż, sprężyny, tkanina — wszystko, co nie mieści się w tabeli wypełnienia. Każdy akapit w nowej linii.',
               },
             },
             {
               name: 'care',
               type: 'textarea',
-              label: 'Pielęgnacja',
-              admin: { description: 'Jak dbać o tkaninę i mebel.' },
+              label: 'Czyszczenie',
+              admin: { description: 'Jak czyścić tkaninę i mebel. Każda rada w nowej linii.' },
+            },
+            {
+              name: 'usage',
+              type: 'textarea',
+              label: 'Użytkowanie',
+              admin: { description: 'Jak używać mebla, żeby długo służył. Każda rada w nowej linii.' },
             },
           ],
         },

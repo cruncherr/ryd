@@ -33,12 +33,20 @@ test.describe('sprzedaż', () => {
   })
 
   test('strona produktu w promocji: oszczędność, najniższa cena z 30 dni i termin', async ({ page }) => {
-    await page.goto('/sklep?filtr=promocje')
-    await page.locator('main article a[href^="/produkt/"]').first().click()
+    await page.goto('/')
+    const dated = page.locator('#promocje article').filter({ hasText: /Promocja do|Kończy się za/ })
+    await dated.first().locator('a[href^="/produkt/"]').first().click()
     await page.waitForURL('**/produkt/**')
     await expect(page.getByText(/^Oszczędzasz /).first()).toBeVisible()
     await expect(page.getByText(/Najniższa cena z 30 dni przed obniżką/).first()).toBeVisible()
     await expect(page.getByText(/Promocja (trwa do|kończy się za)/).first()).toBeVisible()
+  })
+
+  test('promocja bez podanego terminu: jest obniżka, ale sklep nie wymyśla jej końca', async ({ page }) => {
+    await page.goto('/produkt/naroznik-auris-max')
+    await expect(page.getByText(/^Oszczędzasz /).first()).toBeVisible()
+    await expect(page.getByText(/Najniższa cena z 30 dni przed obniżką/).first()).toBeVisible()
+    await expect(page.getByText(/Promocja (trwa do|kończy się za)/)).toHaveCount(0)
   })
 
   test('zapis do newslettera na stronie głównej', async ({ page }) => {

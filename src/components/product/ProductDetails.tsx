@@ -3,17 +3,14 @@ import Link from 'next/link'
 import { Accordion, type AccordionItem } from '@/components/ui/Accordion'
 import { RichText, hasRichText } from '@/components/ui/RichText'
 import { LEGAL_SLUGS } from '@/lib/constants'
-import { asCategory } from '@/lib/catalog'
-import { isMattress } from '@/lib/matching'
 import { formatPLN } from '@/lib/money'
+import { dimensionRows, drawingSize, fillingRows, furnitureKind, hasFrontView, paragraphs, type FillingRow, type InfoRow } from '@/lib/productInfo'
 import { noOrphans } from '@/lib/typography'
 import type { Product, Setting, ShippingMethod } from '@/payload-types'
 
-import { DimensionDrawing, type DrawingSize } from './DimensionDrawing'
+import { DimensionDrawing, FrontDrawing } from './DimensionDrawing'
 
-const cm = (value: number) => `${String(value).replace('.', ',')} cm`
-
-function DefinitionRows({ rows }: { rows: Array<{ label: string; value: string }> }) {
+export function DefinitionRows({ rows }: { rows: InfoRow[] }) {
   return (
     <dl className="max-w-xl">
       {rows.map((row) => (
@@ -26,72 +23,57 @@ function DefinitionRows({ rows }: { rows: Array<{ label: string; value: string }
   )
 }
 
-function Paragraphs({ text }: { text: string }) {
+export function Paragraphs({ text }: { text: string }) {
   return (
     <div className="grid max-w-[66ch] gap-3 text-ink-soft">
-      {text
-        .split(/\n+/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line, index) => (
-          <p key={index}>{noOrphans(line)}</p>
-        ))}
+      {paragraphs(text).map((line, index) => (
+        <p key={index}>{noOrphans(line)}</p>
+      ))}
     </div>
   )
 }
 
-/** Łóżko: rama jest tylko trochę większa od materaca i nie ma szezlonga — po tym je poznajemy, bez osobnego pola w panelu. */
-export function isBed(product: Pick<Product, 'dimensions' | 'sideChoice'>): boolean {
-  const size = product.dimensions
-  if (!size?.width || !size.depth || !size.sleepWidth || !size.sleepLength || isMattress(product)) return false
-  if (size.bodyDepth || size.chaiseWidth || product.sideChoice) return false
-  const fits = (outer: number, mattress: number) => outer >= mattress && outer - mattress <= 60
-  return fits(size.width, size.sleepWidth) && fits(size.depth, size.sleepLength)
+/** Wypełnienie poszczególnych elementów: rodzaj pianki lub sprężyn i gęstość. */
+export function FillingTable({ rows }: { rows: FillingRow[] }) {
+  const withDensity = rows.some((row) => row.density)
+  return (
+    <table className="w-full max-w-xl border-collapse text-left">
+      <thead>
+        <tr className="border-b border-line text-sm text-ink-soft">
+          <th className="py-2 pr-4 font-normal" scope="col">Element</th>
+          <th className="py-2 pr-4 font-normal" scope="col">Wypełnienie</th>
+          {withDensity && <th className="py-2 text-right font-normal" scope="col">Gęstość</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, index) => (
+          <tr className="border-b border-line align-baseline last:border-b-0" key={index}>
+            <th className="py-3 pr-4 font-normal text-ink-soft" scope="row">{row.part}</th>
+            <td className="py-3 pr-4 font-medium">{noOrphans(row.material)}</td>
+            {withDensity && <td className="tabular py-3 text-right font-medium whitespace-nowrap">{row.density ?? '—'}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
 }
 
-/** Rzut z góry rysujemy dla sof, narożników i łóżek — krzesło czy stolik wyglądałyby na nim jak sofa. */
-function drawingSize(product: Product): DrawingSize | null {
-  const { dimensions } = product
-  if (!dimensions?.width || !dimensions.depth || isMattress(product)) return null
-  const slug = asCategory(product.category)?.slug ?? ''
-  const drawable = Boolean(dimensions.sleepWidth || dimensions.bodyDepth || product.sideChoice) || ['sofy', 'narozniki', 'lozka'].includes(slug)
-  if (!drawable) return null
-  return { width: dimensions.width, depth: dimensions.depth, bodyDepth: dimensions.bodyDepth, chaiseWidth: dimensions.chaiseWidth }
-}
-
-/** Najważniejsze wymiary przy cenie: gabaryty i miejsce do spania. */
-export function keyDimensions(product: Pick<Product, 'dimensions' | 'sideChoice'>): Array<{ label: string; value: string }> {
-  const size = product.dimensions
-  if (!size?.width || !size.depth) return []
-  const join = (...values: number[]) => `${values.map((value) => String(value).replace('.', ',')).join(' × ')} cm`
-  const lying = isBed(product) || isMattress(product)
-  const rows = [{ label: lying ? 'Szer. × dł. × wys.' : 'Szer. × gł. × wys.', value: join(size.width, size.depth, ...(size.height ? [size.height] : [])) }]
-  if (!size.height) rows[0]!.label = lying ? 'Szer. × dł.' : 'Szer. × gł.'
-  if (size.sleepWidth && size.sleepLength && !isMattress(product)) {
-    rows.push({ label: isBed(product) ? 'Materac' : 'Miejsce do spania', value: join(size.sleepWidth, size.sleepLength) })
-  }
-  return rows
-}
-
-export function dimensionRows(dimensions: Product['dimensions'], kind: 'bed' | 'mattress' | 'other' = 'other'): Array<{ label: string; value: string }> {
-  if (!dimensions) return []
-  const bed = kind === 'bed'
-  const rows: Array<{ label: string; value: string }> = []
-  const add = (label: string, value: number | null | undefined) => {
-    if (typeof value === 'number' && value > 0) rows.push({ label, value: cm(value) })
-  }
-  add('Szerokość', dimensions.width)
-  add(kind === 'other' ? 'Głębokość' : 'Długość', dimensions.depth)
-  add(bed ? 'Wysokość zagłówka' : 'Wysokość', dimensions.height)
-  add('Wysokość siedziska', dimensions.seatHeight)
-  add('Głębokość siedziska', dimensions.seatDepth)
-  if (dimensions.sleepWidth && dimensions.sleepLength && kind !== 'mattress') {
-    rows.push({
-      label: bed ? 'Rozmiar materaca' : 'Powierzchnia spania',
-      value: `${String(dimensions.sleepWidth).replace('.', ',')} × ${cm(dimensions.sleepLength)}`,
-    })
-  }
-  return rows
+/** Szkice z wymiarami: rzut z góry, a gdy znamy wysokości elementów — także widok z przodu. */
+export function ProductDrawings({ product, className }: { product: Product; className?: string }) {
+  const size = drawingSize(product)
+  if (!size) return null
+  const bed = furnitureKind(product) === 'bed'
+  const corner = Boolean(product.sideChoice || size.chaiseWidth || size.bodyDepth)
+  const side = product.defaultSide === 'left' ? 'left' : 'right'
+  return (
+    <div className={className}>
+      <DimensionDrawing bed={bed} corner={corner} side={side} size={size} />
+      {!bed && hasFrontView(size) && <FrontDrawing corner={corner} side={side} size={size} />}
+      {size.approximate && (
+        <p className="mt-1 px-2 text-center text-[0.8125rem] text-ink-soft">{noOrphans('Wymiary z „ok.” są orientacyjne i mogą różnić się o kilka centymetrów.')}</p>
+      )}
+    </div>
+  )
 }
 
 /** Producent do informacji wymaganej przez przepisy o bezpieczeństwie produktów (GPSR). */
@@ -140,25 +122,16 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
     open.push('opis')
   }
 
-  const dimensions = dimensionRows(product.dimensions, isMattress(product) ? 'mattress' : isBed(product) ? 'bed' : 'other')
+  const dimensions = dimensionRows(product.dimensions, furnitureKind(product))
   const drawing = drawingSize(product)
   if (dimensions.length > 0) {
     items.push({
       value: 'wymiary',
       title: 'Wymiary',
       content: (
-        <div className={drawing ? 'grid items-center gap-8 md:grid-cols-2' : undefined}>
+        <div className={drawing ? 'grid items-start gap-8 md:grid-cols-2' : undefined}>
           <DefinitionRows rows={dimensions} />
-          {drawing && (
-            <div className="rounded-xl bg-stage/60 px-3 pt-2 pb-3 max-md:order-first">
-              <DimensionDrawing
-                bed={isBed(product)}
-                corner={Boolean(product.sideChoice)}
-                side={product.defaultSide === 'left' ? 'left' : 'right'}
-                size={drawing}
-              />
-            </div>
-          )}
+          {drawing && <ProductDrawings className="rounded-xl bg-stage/60 px-3 pt-2 pb-3 max-md:order-first" product={product} />}
         </div>
       ),
     })
@@ -174,12 +147,41 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
     })
   }
 
-  if (product.materials?.trim()) {
-    items.push({ value: 'materialy', title: 'Materiały i wypełnienie', content: <Paragraphs text={product.materials} /> })
+  const fillings = fillingRows(product)
+  if (fillings.length > 0 || product.materials?.trim()) {
+    items.push({
+      value: 'materialy',
+      title: fillings.length > 0 ? 'Wypełnienie i materiały' : 'Materiały',
+      content: (
+        <div className="grid gap-6">
+          {fillings.length > 0 && <FillingTable rows={fillings} />}
+          {product.materials?.trim() && <Paragraphs text={product.materials} />}
+        </div>
+      ),
+    })
   }
 
-  if (product.care?.trim()) {
-    items.push({ value: 'pielegnacja', title: 'Pielęgnacja', content: <Paragraphs text={product.care} /> })
+  if (product.care?.trim() || product.usage?.trim()) {
+    items.push({
+      value: 'pielegnacja',
+      title: product.usage?.trim() ? 'Czyszczenie i użytkowanie' : 'Czyszczenie',
+      content: (
+        <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+          {[
+            { title: 'Czyszczenie', text: product.care },
+            { title: 'Użytkowanie', text: product.usage },
+          ].map(
+            (part) =>
+              part.text?.trim() && (
+                <div key={part.title}>
+                  <h3 className="mb-2 font-medium">{part.title}</h3>
+                  <Paragraphs text={part.text} />
+                </div>
+              ),
+          )}
+        </div>
+      ),
+    })
   }
 
   items.push({

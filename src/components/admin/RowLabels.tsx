@@ -48,6 +48,12 @@ export function SpecRowLabel() {
   return <Label>{data.value ? `${data.label}: ${data.value}` : data.label}</Label>
 }
 
+export function FillingRowLabel() {
+  const { data, rowNumber } = useRowLabel<{ part?: string; material?: string; density?: number | null }>()
+  if (!data?.part) return <Label>{`Element ${pad(rowNumber)}`}</Label>
+  return <Label>{[data.part, data.material, data.density ? `${data.density} kg/m³` : null].filter(Boolean).join(' · ')}</Label>
+}
+
 export function NavRowLabel() {
   const { data, rowNumber } = useRowLabel<{ label?: string; url?: string }>()
   if (!data?.label) return <Label>{`Pozycja ${pad(rowNumber)}`}</Label>
