@@ -1,6 +1,7 @@
 import { asCategory, productPath, variantImages } from '@/lib/catalog'
 import { shippingCostFor } from '@/lib/cart/totals'
-import { effectivePrice, isOnSale } from '@/lib/money'
+import { configOptions, shownPrice, sizeQuery } from '@/lib/configurator'
+import { effectivePrice, fromGrosze, isOnSale, toGrosze } from '@/lib/money'
 import { absoluteUrl, getSiteUrl } from '@/lib/site'
 import type { PublicReview } from '@/lib/reviewData'
 import type { RatingSummary } from '@/lib/reviews'
@@ -98,7 +99,8 @@ export function productJsonLd(
   const variants = product.variants ?? []
   const images = variants.flatMap((variant) => variantImages(variant)).map((image) => (image.url ? absoluteUrl(image.url) : null))
   const uniqueImages = [...new Set(images.filter((url): url is string => Boolean(url)))].slice(0, 8)
-  const price = effectivePrice(product)
+  const price = shownPrice(product, effectivePrice(product))
+  const sizes = (configOptions(product).sizes ?? []).filter((size) => size.available)
   const category = asCategory(product.category)
   const colors = variants.filter((variant) => variant.available !== false).map((variant) => variant.name)
   const sku = variants.find((variant) => variant.sku)?.sku
@@ -112,20 +114,42 @@ export function productJsonLd(
   const dimension = (value: number | null | undefined) =>
     typeof value === 'number' && value > 0 ? { '@type': 'QuantitativeValue', value, unitCode: 'CMT' } : undefined
 
+  const summary = product.metaDescription || product.shortDescription || undefined
+  const offer = (amount: number, query = '') =>
+    clean({
+      '@type': 'Offer',
+      price: amount.toFixed(2),
+      url: absoluteUrl(productPath(product)) + query,
+      priceCurrency: 'PLN',
+      // Cena promocyjna z terminem — wyszukiwarka wie, do kiedy obowiązuje.
+      priceValidUntil: isOnSale(product) && product.saleEndsAt ? product.saleEndsAt.slice(0, 10) : undefined,
+      availability: AVAILABILITY_URL[product.availability],
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: sellerReference(settings),
+      shippingDetails:
+        cheapestShipping !== null
+          ? {
+              '@type': 'OfferShippingDetails',
+              shippingRate: { '@type': 'MonetaryAmount', value: cheapestShipping.toFixed(2), currency: 'PLN' },
+              shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PL' },
+            }
+          : undefined,
+    })
+
   return clean({
     '@context': 'https://schema.org',
-    '@type': 'Product',
+    '@type': sizes.length > 0 ? 'ProductGroup' : 'Product',
     name: product.title,
-    description: product.metaDescription || product.shortDescription || undefined,
+    description: summary,
     image: uniqueImages,
     sku: sku || undefined,
     category: category?.title,
     color: colors.length > 0 ? colors.join(', ') : undefined,
     material: product.materials?.trim() || undefined,
-    width: dimension(width),
-    depth: dimension(depth),
+    width: sizes.length > 0 ? undefined : dimension(width),
+    depth: sizes.length > 0 ? undefined : dimension(depth),
     height: dimension(height),
-    brand: settings.storeName ? { '@type': 'Brand', name: settings.storeName } : undefined,
+    brand: product.manufacturer?.name?.trim() || settings.storeName ? { '@type': 'Brand', name: product.manufacturer?.name?.trim() || settings.storeName } : undefined,
     // Tylko prawdziwe, opublikowane opinie — Google karze za oceny, których klient nie zobaczy na stronie.
     aggregateRating:
       rating && rating.count > 0
@@ -144,25 +168,23 @@ export function productJsonLd(
             }),
           )
         : undefined,
-    offers: clean({
-      '@type': 'Offer',
-      url: absoluteUrl(productPath(product)),
-      priceCurrency: 'PLN',
-      price: price.toFixed(2),
-      // Cena promocyjna z terminem — wyszukiwarka wie, do kiedy obowiązuje.
-      priceValidUntil: isOnSale(product) && product.saleEndsAt ? product.saleEndsAt.slice(0, 10) : undefined,
-      availability: AVAILABILITY_URL[product.availability],
-      itemCondition: 'https://schema.org/NewCondition',
-      seller: sellerReference(settings),
-      shippingDetails:
-        cheapestShipping !== null
-          ? {
-              '@type': 'OfferShippingDetails',
-              shippingRate: { '@type': 'MonetaryAmount', value: cheapestShipping.toFixed(2), currency: 'PLN' },
-              shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PL' },
-            }
-          : undefined,
-    }),
+    ...(sizes.length > 0
+      ? {
+          // Materac: jeden model, a każdy rozmiar ma własną cenę i adres.
+          productGroupID: String(product.id),
+          variesBy: 'https://schema.org/size',
+          hasVariant: sizes.map((size) =>
+            clean({
+              '@type': 'Product',
+              name: `${product.title}, ${size.name}`,
+              description: summary,
+              image: uniqueImages[0],
+              size: size.name,
+              offers: offer(fromGrosze(toGrosze(effectivePrice(product)) + toGrosze(size.priceDelta)), sizeQuery(size)),
+            }),
+          ),
+        }
+      : { offers: offer(price) }),
   })
 }
 

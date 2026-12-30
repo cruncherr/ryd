@@ -37,7 +37,7 @@ export type WorkCard = {
   parts: WorkPart[]
 }
 
-type CardProduct = Pick<Product, 'id' | 'title' | '_status' | 'category' | 'dimensions' | 'sideChoice' | 'defaultSide' | 'variants' | 'sortOrder'>
+type CardProduct = Pick<Product, 'id' | 'title' | '_status' | 'category' | 'dimensions' | 'sideChoice' | 'defaultSide' | 'variants' | 'sortOrder' | 'resale'>
 
 export const relId = (value: unknown): number | null =>
   typeof value === 'number' ? value : typeof value === 'object' && value !== null && typeof (value as { id?: unknown }).id === 'number' ? (value as { id: number }).id : null
@@ -98,14 +98,16 @@ export async function loadWorkCards(payload: Payload, ids?: number[], req?: Payl
       where: { id: { in: productIds } },
       depth: 1,
       pagination: false,
-      select: { title: true, category: true, dimensions: true, sideChoice: true, defaultSide: true, variants: true, sortOrder: true, _status: true },
+      select: { title: true, category: true, dimensions: true, sideChoice: true, defaultSide: true, variants: true, sortOrder: true, resale: true, _status: true },
       req,
     }),
     loadPriceList(payload, req),
   ])
   const byId = new Map(products.docs.map((product) => [product.id, product as CardProduct]))
   const order = (card: WorkshopCard) => byId.get(relId(card.product) ?? 0)?.sortOrder ?? 9999
-  return cards.docs.sort((a, b) => order(a) - order(b)).map((card) => toWorkCard(card, byId.get(relId(card.product) ?? 0), priceList))
+  // Produkt kupowany gotowy znika z listy rysunków i zadań; jego dawna karta zostaje dla wpisanych już dni pracy.
+  const made = ids ? cards.docs : cards.docs.filter((card) => !byId.get(relId(card.product) ?? 0)?.resale)
+  return made.sort((a, b) => order(a) - order(b)).map((card) => toWorkCard(card, byId.get(relId(card.product) ?? 0), priceList))
 }
 
 export type TaskWork = { part: WorkPart; segment: Segment; needed: number; done: number; left: number }
@@ -204,4 +206,39 @@ export async function loadTasks(payload: Payload, segments?: Segment[]): Promise
       ]
     }),
   )
+}
+
+export type SupplierItem = { key: string; title: string; option: string; supplier: string; quantity: number; orders: string[] }
+
+/** Produkty kupowane gotowe, na które czekają potwierdzone zamówienia — razem, żeby zamówić je jednym telefonem. */
+export function groupSupplierItems(orders: Array<Pick<Order, 'orderNumber' | 'items'>>, products: Map<number, { supplier: string }>): SupplierItem[] {
+  const groups = new Map<string, SupplierItem>()
+  for (const order of orders) {
+    for (const item of order.items ?? []) {
+      const product = products.get(relId(item.product) ?? 0)
+      if (!product) continue
+      const option = item.variantName?.trim() ?? ''
+      const key = `${relId(item.product)}|${option}`
+      const group = groups.get(key) ?? { key, title: item.title, option, supplier: product.supplier, quantity: 0, orders: [] }
+      group.quantity += item.quantity
+      if (order.orderNumber && !group.orders.includes(order.orderNumber)) group.orders.push(order.orderNumber)
+      groups.set(key, group)
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.supplier.localeCompare(b.supplier, 'pl') || a.title.localeCompare(b.title, 'pl') || a.option.localeCompare(b.option, 'pl'))
+}
+
+export async function loadSupplierItems(payload: Payload): Promise<SupplierItem[]> {
+  const [orders, products] = await Promise.all([
+    payload.find({
+      collection: 'orders',
+      where: { and: [{ status: { equals: 'confirmed' } }, { isTest: { not_equals: true } }] },
+      depth: 0,
+      sort: 'createdAt',
+      limit: 200,
+      select: { orderNumber: true, items: true },
+    }),
+    payload.find({ collection: 'products', where: { resale: { equals: true } }, depth: 0, pagination: false, select: { manufacturer: true } }),
+  ])
+  return groupSupplierItems(orders.docs, new Map(products.docs.map((product) => [product.id, { supplier: product.manufacturer?.name?.trim() || 'Dostawca' }])))
 }

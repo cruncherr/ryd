@@ -3,8 +3,8 @@ import { fromGrosze, toGrosze } from '@/lib/money'
 import type { Fabric, Media, Product } from '@/payload-types'
 
 /**
- * Konfigurator mebla: tkanina z kolorem, nóżki i strona szezlonga. Wymiar jest stały — każdy model
- * ma jeden, standardowy (zakładka „Opis i wymiary”).
+ * Konfigurator: tkanina z kolorem, nóżki i strona szezlonga, a przy materacu — gotowy rozmiar z listy.
+ * Mebel ma jeden, standardowy wymiar (zakładka „Opis i wymiary”).
  * Te same funkcje liczą cenę w przeglądarce (na żywo, przy każdym kliknięciu) i na serwerze
  * (ostatecznie, przy zamówieniu) — dzięki temu klient zawsze widzi kwotę, którą zapłaci.
  */
@@ -15,6 +15,8 @@ export type LineConfig = {
   color?: string
   legs?: string
   side?: Side
+  /** Rozmiar materaca. Nie `size`: tak nazywało się pole w dawnych koszykach klientów. */
+  mattress?: string
 }
 
 export type FabricColorOption = {
@@ -52,8 +54,20 @@ export type LegOption = {
   priceDelta: number
 }
 
+/** Rozmiar materaca z listy producenta. Dopłata liczy się od ceny produktu, czyli najmniejszego rozmiaru. */
+export type SizeOption = {
+  id: string
+  name: string
+  width: number
+  length: number
+  priceDelta: number
+  available: boolean
+}
+
 export type ConfigOptions = {
   fabrics: FabricOption[]
+  /** Rozmiary do wyboru; puste przy meblach w jednym, stałym wymiarze. */
+  sizes?: SizeOption[]
   legs: LegOption[]
   sideChoice: boolean
   defaultSide: Side
@@ -95,6 +109,9 @@ export function fabricOption(fabric: Fabric): FabricOption {
   }
 }
 
+export const sizeName = (size: { width: number; length: number }): string =>
+  `${String(size.width).replace('.', ',')} × ${String(size.length).replace('.', ',')} cm`
+
 /** Opcje konfiguratora zapisane w produkcie (zakładka „Konfiguracja” w panelu). */
 export function configOptions(product: Product): ConfigOptions {
   const fabrics = (product.fabrics ?? [])
@@ -104,6 +121,15 @@ export function configOptions(product: Product): ConfigOptions {
 
   return {
     fabrics,
+    // Rozmiar rozpoznajemy po wymiarze, a nie po wierszu z panelu — koszyki klientów przetrwają porządki na liście.
+    sizes: (product.sizes ?? []).map((size) => ({
+      id: `${size.width}x${size.length}`,
+      name: sizeName(size),
+      width: size.width,
+      length: size.length,
+      priceDelta: typeof size.priceDelta === 'number' ? size.priceDelta : 0,
+      available: size.available !== false,
+    })),
     legs: (product.legs ?? []).map((leg, index) => ({
       id: leg.id ?? String(index),
       name: leg.name,
@@ -117,7 +143,7 @@ export function configOptions(product: Product): ConfigOptions {
 }
 
 export function hasConfigurator(options: ConfigOptions): boolean {
-  return options.fabrics.length > 0 || options.legs.length > 1 || options.sideChoice
+  return options.fabrics.length > 0 || Boolean(options.sizes?.length) || options.legs.length > 1 || options.sideChoice
 }
 
 export type ResolvedConfig = {
@@ -125,6 +151,7 @@ export type ResolvedConfig = {
   color: FabricColorOption | null
   legs: LegOption | null
   side: Side | null
+  size?: SizeOption | null
 }
 
 const firstAvailableColor = (fabric: FabricOption): FabricColorOption | null =>
@@ -158,7 +185,13 @@ export function resolveConfig(options: ConfigOptions, config: LineConfig | undef
     side = chosen.side === 'left' || chosen.side === 'right' ? chosen.side : options.defaultSide
   }
 
-  return { fabric, color, legs, side }
+  let size: SizeOption | null = null
+  if (options.sizes?.length) {
+    size = (chosen.mattress ? options.sizes.find((item) => item.id === chosen.mattress) : options.sizes.find((item) => item.available)) ?? null
+    if (!size?.available) return null
+  }
+
+  return { fabric, color, legs, side, size }
 }
 
 /** Wybór zapisany w koszyku — zawsze kompletny, żeby ta sama konfiguracja miała ten sam zapis. */
@@ -168,6 +201,7 @@ export function toLineConfig(resolved: ResolvedConfig): LineConfig {
   if (resolved.color) config.color = resolved.color.id
   if (resolved.legs) config.legs = resolved.legs.id
   if (resolved.side) config.side = resolved.side
+  if (resolved.size) config.mattress = resolved.size.id
   return config
 }
 
@@ -179,6 +213,7 @@ export function configKey(config: LineConfig | undefined): string {
     config.color ? `c=${config.color}` : '',
     config.legs ? `l=${config.legs}` : '',
     config.side ? `d=${config.side}` : '',
+    config.mattress ? `m=${config.mattress}` : '',
   ]
     .filter(Boolean)
     .join('|')
@@ -196,12 +231,12 @@ export function fabricSurcharge(base: number, surchargePercent: number): number 
 
 /**
  * Cena mebla w danej konfiguracji: cena podstawowa (regularna albo promocyjna) + procent za tkaninę
- * + dopłata za nóżki.
+ * + dopłata za nóżki albo rozmiar.
  */
 export function configuredPrice(base: number, resolved: ResolvedConfig | null): number {
   if (!resolved) return base
   const surcharge = fabricSurcharge(base, resolved.fabric?.surchargePercent ?? 0)
-  return fromGrosze(toGrosze(base) + toGrosze(surcharge) + toGrosze(resolved.legs?.priceDelta ?? 0))
+  return fromGrosze(toGrosze(base) + toGrosze(surcharge) + toGrosze(resolved.legs?.priceDelta ?? 0) + toGrosze(resolved.size?.priceDelta ?? 0))
 }
 
 /** Dopłaty wszystkich wersji mebla; kolor ze zdjęć spoza próbnika jest zawsze w cenie podstawowej. */
@@ -210,18 +245,28 @@ const surcharges = (options: ConfigOptions): number[] => [
   ...options.fabrics.map((fabric) => fabric.surchargePercent),
 ]
 
+/** Rozmiary, które da się kupić; gdy nie ma żadnego — wszystkie, żeby karta produktu miała jakąś cenę. */
+const pricedSizes = (options: ConfigOptions): SizeOption[] => {
+  const sizes = options.sizes ?? []
+  const available = sizes.filter((size) => size.available)
+  return available.length > 0 ? available : sizes
+}
+
 /** Najniższa możliwa cena modelu — do napisu „od … zł” na liście produktów. */
 export function lowestConfiguredPrice(base: number, options: ConfigOptions): number {
   const minPercent = options.fabrics.length > 0 ? Math.min(...surcharges(options)) : 0
   const minLegs = options.legs.length > 0 ? Math.min(...options.legs.map((leg) => leg.priceDelta)) : 0
-  return fromGrosze(toGrosze(base) + toGrosze(fabricSurcharge(base, minPercent)) + toGrosze(minLegs))
+  const sizes = pricedSizes(options)
+  const minSize = sizes.length > 0 ? Math.min(...sizes.map((size) => size.priceDelta)) : 0
+  return fromGrosze(toGrosze(base) + toGrosze(fabricSurcharge(base, minPercent)) + toGrosze(minLegs) + toGrosze(minSize))
 }
 
 /** Czy cena modelu zależy od wyboru klienta (wtedy na liście pokazujemy „od … zł”). */
 export function priceVaries(options: ConfigOptions): boolean {
   return (
     new Set(surcharges(options)).size > 1 ||
-    new Set(options.legs.map((leg) => leg.priceDelta)).size > 1
+    new Set(options.legs.map((leg) => leg.priceDelta)).size > 1 ||
+    new Set(pricedSizes(options).map((size) => size.priceDelta)).size > 1
   )
 }
 
@@ -231,6 +276,7 @@ export const sideText = (side: Side): string => (side === 'left' ? 'po lewej str
 export function configSummary(resolved: ResolvedConfig | null, photoName?: string): Array<{ label: string; value: string }> {
   if (!resolved) return []
   const rows: Array<{ label: string; value: string }> = []
+  if (resolved.size) rows.push({ label: 'Rozmiar', value: resolved.size.name })
   if (!resolved.fabric && photoName) rows.push({ label: 'Kolor', value: `${photoName} (jak na zdjęciach)` })
   if (resolved.fabric) rows.push({ label: 'Tkanina', value: `${resolved.fabric.name} (${resolved.fabric.typeLabel.toLowerCase()})` })
   if (resolved.color) rows.push({ label: 'Kolor', value: [resolved.color.name, resolved.color.code].filter(Boolean).join(' ') })
@@ -246,6 +292,7 @@ export function configSummary(resolved: ResolvedConfig | null, photoName?: strin
 export function configLine(resolved: ResolvedConfig | null, photoName = ''): string {
   if (!resolved) return photoName
   return [
+    resolved.size?.name ?? '',
     resolved.fabric && resolved.color ? `${resolved.fabric.name}, ${[resolved.color.name, resolved.color.code].filter(Boolean).join(' ')}` : photoName,
     resolved.legs ? `nóżki: ${resolved.legs.name.toLowerCase()}` : '',
     resolved.side ? `szezlong ${sideText(resolved.side).replace(' stronie', '')}` : '',
@@ -297,6 +344,26 @@ export function photoConfig(options: ConfigOptions, photo: PhotoVariant | undefi
 }
 
 /**
+ * Cena, którą klient widzi po wejściu na stronę produktu: kolor ze zdjęć razem z dopłatą za jego tkaninę.
+ * Tę samą kwotę podajemy wyszukiwarkom i porównywarkom — inna niż na stronie byłaby wprowadzaniem w błąd.
+ */
+export function shownPrice(product: Product, base: number): number {
+  const options = configOptions(product)
+  const index = Math.max((product.variants ?? []).findIndex((variant) => variant.available !== false), 0)
+  return configuredPrice(base, resolveConfig(options, photoConfig(options, photoVariants(product)[index])) ?? resolveConfig(options, {}))
+}
+
+/** Adres strony produktu z wybranym rozmiarem materaca. */
+export const sizeQuery = (size: Pick<SizeOption, 'id'>): string => `?rozmiar=${size.id}`
+
+/** Powierzchnia spania wybranego produktu: rozmiar materaca albo miejsce na materac w łóżku. */
+export type SleepSize = { width: number; length: number }
+
+/** Rozmiar materaca pasujący do łóżka; `null`, gdy materac nie ma takiego w sprzedaży. */
+export const sizeFor = (options: ConfigOptions, sleep: SleepSize): SizeOption | null =>
+  options.sizes?.find((size) => size.available && size.width === sleep.width && size.length === sleep.length) ?? null
+
+/**
  * Tkanina produktu dobieranego do kompletu: ta sama, co w wybranym meblu (`follow`), a gdy to niemożliwe — kolor ze zdjęć.
  * Bez wyraźnego życzenia klienta (`follow` = null) powtarzamy tkaninę tylko wtedy, gdy produkt ma w niej zdjęcia
  * albo wybrany mebel i tak jest szyty na zamówienie.
@@ -304,13 +371,15 @@ export function photoConfig(options: ConfigOptions, photo: PhotoVariant | undefi
 export function configForMatch(
   options: ConfigOptions,
   photos: PhotoVariant[],
-  source: { fabric?: number; color?: string; customMade?: boolean },
+  source: { fabric?: number; color?: string; customMade?: boolean; sleep?: SleepSize | null },
   follow: boolean | null = null,
 ): LineConfig {
+  const size = source.sleep ? sizeFor(options, source.sleep) : null
+  const sized = size ? { mattress: size.id } : {}
   const fabric = options.fabrics.find((item) => item.id === source.fabric)
   const color = fabric?.colors.find((item) => item.id === source.color && item.available)
   if (fabric && color && (follow ?? (source.customMade || matchingVariantIndex(photos, fabric.id, color.name) >= 0))) {
-    return { fabric: fabric.id, color: color.id }
+    return { fabric: fabric.id, color: color.id, ...sized }
   }
-  return photoConfig(options, photos.find((photo) => photoConfig(options, photo).fabric !== undefined))
+  return { ...photoConfig(options, photos.find((photo) => photoConfig(options, photo).fabric !== undefined)), ...sized }
 }

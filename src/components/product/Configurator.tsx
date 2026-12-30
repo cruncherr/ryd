@@ -60,7 +60,7 @@ function SideIcon({ side }: { side: Side }) {
 }
 
 /**
- * Wybór tkaniny, koloru i — zależnie od modelu — strony szezlonga lub nóżek. Każda opcja pokazuje, ile kosztuje,
+ * Wybór tkaniny, koloru i — zależnie od modelu — rozmiaru, strony szezlonga lub nóżek. Każda opcja pokazuje, ile kosztuje,
  * zanim klient ją kliknie — bez zgadywania i bez niespodzianek w koszyku.
  */
 export function Configurator({
@@ -82,6 +82,32 @@ export function Configurator({
 
   return (
     <div className="mt-8 grid gap-6">
+      {options.sizes && options.sizes.length > 0 && resolved.size && (
+        <Step number={++step} title="Rozmiar" value={<span className="text-ink">{resolved.size.name}</span>}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {options.sizes.map((size) => (
+              <label
+                className={cn('choice flex min-h-14 flex-col justify-center px-3.5 py-2', !size.available && 'cursor-not-allowed opacity-45')}
+                key={size.id}
+                title={size.available ? undefined : `${size.name} — niedostępny`}
+              >
+                <input
+                  checked={size.id === resolved.size?.id}
+                  className="sr-only"
+                  disabled={!size.available}
+                  name="rozmiar"
+                  onChange={() => onChange({ mattress: size.id })}
+                  type="radio"
+                  value={size.id}
+                />
+                <span className="tabular text-[0.9375rem] leading-snug font-medium whitespace-nowrap">{size.name}</span>
+                <span className="tabular text-[0.8125rem] text-ink-soft">{size.available ? formatPLN(basePrice + size.priceDelta) : 'niedostępny'}</span>
+              </label>
+            ))}
+          </div>
+        </Step>
+      )}
+
       {options.fabrics.length > 0 && ((chosenFabric && chosenColor) || photoColor) && (
         <Step
           number={++step}

@@ -1,10 +1,11 @@
 'use server'
 
 import { configForMatch, configOptions, isCustomMade, photoVariants, resolveConfig } from '@/lib/configurator'
-import { pickMatches } from '@/lib/matching'
+import { isMattress, pickMatches, sleepSizes } from '@/lib/matching'
 import { getPayloadClient } from '@/lib/payload'
 import { getProducts } from '@/lib/queries'
 import { clientFingerprint, rateLimit } from '@/lib/rateLimit'
+import type { Product } from '@/payload-types'
 
 import { findDiscountCode, type CodeLookup } from './discountCode'
 import type { CartLine } from './store'
@@ -38,8 +39,12 @@ export async function suggestForCart(raw: unknown): Promise<CartLine[]> {
       fabric: resolved?.fabric?.id,
       color: resolved?.color?.id,
       customMade: isCustomMade(resolved, photoVariants(product)),
+      sleep: resolved?.size ?? sleepSizes(product)[0] ?? null,
     }
-    return [pickMatches(product, all).map((match) => ({ match, source }))]
+    // Do materaca 160 × 200 nie podpowiadamy łóżka 140 × 200 (i odwrotnie).
+    const fits = (match: Product) =>
+      !(isMattress(product) || isMattress(match)) || sleepSizes(match).some((size) => size.width === source.sleep?.width && size.length === source.sleep.length)
+    return [pickMatches(product, all).filter(fits).map((match) => ({ match, source }))]
   })
 
   const picked: CartInput = []

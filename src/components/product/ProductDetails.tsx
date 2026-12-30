@@ -122,7 +122,7 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
     open.push('opis')
   }
 
-  const dimensions = dimensionRows(product.dimensions, furnitureKind(product))
+  const dimensions = dimensionRows(product.dimensions, furnitureKind(product), product.sizes)
   const drawing = drawingSize(product)
   if (dimensions.length > 0) {
     items.push({

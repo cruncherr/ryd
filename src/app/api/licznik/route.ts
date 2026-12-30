@@ -9,6 +9,7 @@ import { clientFingerprint, rateLimit } from '@/lib/rateLimit'
 import { ROOMS } from '@/lib/constants'
 import { roomPath } from '@/lib/rooms'
 import { getSiteUrl } from '@/lib/site'
+import { TOPICS, topicPath } from '@/lib/topics'
 import { countedPath, isBot, sourceName } from '@/lib/visits'
 
 const body = z.object({ path: z.string().startsWith('/').max(300), first: z.boolean(), referrer: z.string().max(500), tag: z.string().max(60) })
@@ -36,6 +37,7 @@ export async function POST(request: Request): Promise<Response> {
     '/ulubione',
     ...products.map(productPath),
     ...categories.map(categoryPath),
+    ...TOPICS.map(topicPath),
     ...ROOMS.map((room) => roomPath(room.value)),
     ...pages.map((page) => `/${page.slug}`),
   ])

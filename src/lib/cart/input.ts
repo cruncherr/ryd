@@ -16,6 +16,7 @@ const configSchema = z
     color: id.optional(),
     legs: id.optional(),
     side: z.enum(['left', 'right']).optional(),
+    mattress: id.optional(),
   })
   .strip()
 

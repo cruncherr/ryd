@@ -361,8 +361,36 @@ export const Products: CollectionConfig = {
         {
           label: 'Konfiguracja',
           description:
-            'Co klient wybiera sam: tkaninę z kolorem i — przy narożniku — stronę szezlonga. Wymiar jest stały (zakładka „Opis i wymiary”). Chcesz sprzedawać ten sam model w innym wymiarze? Powiel produkt.',
+            'Co klient wybiera sam: tkaninę z kolorem, przy narożniku stronę szezlonga, a przy materacu rozmiar. Wymiar mebla jest stały (zakładka „Opis i wymiary”). Chcesz sprzedawać ten sam mebel w innym wymiarze? Powiel produkt.',
           fields: [
+            {
+              name: 'sizes',
+              type: 'array',
+              label: 'Rozmiary materaca do wyboru',
+              labels: { singular: 'Rozmiar', plural: 'Rozmiary' },
+              maxRows: 24,
+              admin: {
+                description:
+                  'Tylko dla materacy. Cena produktu dotyczy pierwszego, najmniejszego rozmiaru; przy większych wpisz dopłatę. Sklep sam dobierze materac do łóżka w tym samym rozmiarze.',
+                initCollapsed: true,
+                components: { RowLabel: '@/components/admin/RowLabels#SizeRowLabel' },
+              },
+              validate: (value: unknown) => {
+                const seen = (Array.isArray(value) ? value : []).map((row: { width?: number; length?: number }) => `${row.width}x${row.length}`)
+                return new Set(seen).size === seen.length ? true : 'Ten sam rozmiar jest na liście dwa razy.'
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'width', type: 'number', label: 'Szerokość (cm)', required: true, min: 40, max: 300, admin: { width: '25%' } },
+                    { name: 'length', type: 'number', label: 'Długość (cm)', required: true, min: 60, max: 300, defaultValue: 200, admin: { width: '25%' } },
+                    amountField({ name: 'priceDelta', label: 'Dopłata (zł)', defaultValue: 0, width: '25%' }),
+                    { name: 'available', type: 'checkbox', label: 'W sprzedaży', defaultValue: true, admin: { width: '25%', style: { alignSelf: 'flex-end' } } },
+                  ],
+                },
+              ],
+            },
             {
               name: 'fabrics',
               type: 'relationship',
@@ -633,6 +661,15 @@ export const Products: CollectionConfig = {
           description:
             'Przepisy o bezpieczeństwie produktów (GPSR) wymagają podania w ofercie danych producenta. Domyślnie sklep pokazuje dane z Ustawień sklepu.',
           fields: [
+            {
+              name: 'resale',
+              type: 'checkbox',
+              label: 'Kupuję ten produkt gotowy od producenta',
+              defaultValue: false,
+              admin: {
+                description: 'Np. materac. Taki produkt nie ma karty warsztatowej i nie trafia do zadań pracowników, tylko na Twoją listę „Zamów u dostawcy” (/praca/zadania).',
+              },
+            },
             {
               name: 'manufacturer',
               type: 'group',

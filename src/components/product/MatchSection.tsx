@@ -21,8 +21,10 @@ import {
   lineKey,
   matchingVariantIndex,
   resolveConfig,
+  sizeFor,
   toLineConfig,
   type ConfigOptions,
+  type SleepSize,
 } from '@/lib/configurator'
 import { CUSTOM_MADE_NOTE } from '@/lib/constants'
 import { formatPLN, sum } from '@/lib/money'
@@ -35,6 +37,8 @@ export type MatchProduct = {
   price: PriceView
   options: ConfigOptions
   variants: Array<{ id: string; name: string; fabricLinkId: number | null; thumbUrl: string | null }>
+  /** Miejsce na materac w łóżku (albo stały rozmiar materaca). */
+  sleep?: SleepSize | null
 }
 
 type Main = {
@@ -43,6 +47,9 @@ type Main = {
   fabric?: number
   color?: string
   fabricName: string | null
+  sleep: SleepSize | null
+  /** Główny produkt to materac w wybranym rozmiarze. */
+  mattress: boolean
 }
 
 const withKey = (line: Omit<CartLine, 'key' | 'quantity'>, quantity: number): CartLine => ({
@@ -53,7 +60,10 @@ const withKey = (line: Omit<CartLine, 'key' | 'quantity'>, quantity: number): Ca
 
 /** Pozycja koszyka dla pasującego produktu — w tkaninie wybranego mebla albo w kolorze ze zdjęć. */
 function matchLine(match: MatchProduct, main: Main, follow: boolean | null): CartLine | null {
-  const source = { fabric: main.fabric, color: main.color, customMade: main.line.customMade }
+  // Materac i łóżko tworzą komplet tylko w tym samym rozmiarze.
+  if (match.options.sizes?.length && main.sleep && !sizeFor(match.options, main.sleep)) return null
+  if (main.mattress && match.sleep && (match.sleep.width !== main.sleep?.width || match.sleep.length !== main.sleep.length)) return null
+  const source = { fabric: main.fabric, color: main.color, customMade: main.line.customMade, sleep: main.sleep }
   const resolved = resolveConfig(match.options, configForMatch(match.options, match.variants, source, follow))
   if (!resolved) return null
   const index = matchingVariantIndex(match.variants, resolved.fabric?.id, resolved.color?.name)
@@ -65,7 +75,7 @@ function matchLine(match: MatchProduct, main: Main, follow: boolean | null): Car
       variantId: variant.id,
       config: hasConfigurator(match.options) ? toLineConfig(resolved) : undefined,
       title: match.title,
-      variantName: configLine(resolved, variant.name),
+      variantName: configLine(resolved, resolved.size ? '' : variant.name),
       slug: match.slug,
       unitPrice: configuredPrice(match.price.current, resolved),
       imageUrl: variant.thumbUrl,

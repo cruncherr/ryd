@@ -1,4 +1,5 @@
 import { asCategory } from '@/lib/catalog'
+import { sizeName } from '@/lib/configurator'
 import { isMattress } from '@/lib/matching'
 import type { Product } from '@/payload-types'
 
@@ -9,8 +10,10 @@ export type InfoRow = { label: string; value: string }
 const number = (value: number) => String(value).replace('.', ',')
 const cm = (value: number) => `${number(value)} cm`
 
+type Shape = Pick<Product, 'dimensions' | 'sideChoice'> & Partial<Pick<Product, 'sizes'>>
+
 /** Łóżko: rama jest tylko trochę większa od materaca i nie ma szezlonga — po tym je poznajemy, bez osobnego pola w panelu. */
-export function isBed(product: Pick<Product, 'dimensions' | 'sideChoice'>): boolean {
+export function isBed(product: Shape): boolean {
   const size = product.dimensions
   if (!size?.width || !size.depth || !size.sleepWidth || !size.sleepLength || isMattress(product)) return false
   if (size.bodyDepth || size.chaiseWidth || product.sideChoice) return false
@@ -19,8 +22,10 @@ export function isBed(product: Pick<Product, 'dimensions' | 'sideChoice'>): bool
 }
 
 /** Najważniejsze wymiary przy cenie: gabaryty i miejsce do spania. */
-export function keyDimensions(product: Pick<Product, 'dimensions' | 'sideChoice'>): InfoRow[] {
+export function keyDimensions(product: Shape): InfoRow[] {
   const size = product.dimensions
+  // Rozmiar materaca klient wybiera niżej — przy cenie zostaje to, co wspólne dla wszystkich.
+  if (product.sizes?.length) return size?.height ? [{ label: 'Wysokość', value: cm(size.height) }] : []
   if (!size?.width || !size.depth) return []
   const join = (...values: number[]) => `${values.map(number).join(' × ')} cm`
   const lying = isBed(product) || isMattress(product)
@@ -34,12 +39,18 @@ export function keyDimensions(product: Pick<Product, 'dimensions' | 'sideChoice'
 
 export type FurnitureKind = 'bed' | 'mattress' | 'other'
 
-export const furnitureKind = (product: Pick<Product, 'dimensions' | 'sideChoice'>): FurnitureKind =>
+export const furnitureKind = (product: Shape): FurnitureKind =>
   isMattress(product) ? 'mattress' : isBed(product) ? 'bed' : 'other'
 
 /** Wszystkie wymiary: najpierw całego mebla, potem jego elementów (te mogą być orientacyjne — „ok.”). */
-export function dimensionRows(dimensions: Product['dimensions'], kind: FurnitureKind = 'other'): InfoRow[] {
+export function dimensionRows(dimensions: Product['dimensions'], kind: FurnitureKind = 'other', sizes?: Product['sizes']): InfoRow[] {
   if (!dimensions) return []
+  if (sizes?.length) {
+    return [
+      ...(dimensions.height ? [{ label: 'Wysokość', value: cm(dimensions.height) }] : []),
+      { label: 'Rozmiary', value: sizes.filter((size) => size.available !== false).map(sizeName).join(', ') || 'chwilowo niedostępne' },
+    ]
+  }
   const bed = kind === 'bed'
   const rows: InfoRow[] = []
   const add = (label: string, value: number | null | undefined, prefix = '') => {
@@ -80,7 +91,7 @@ export type DrawingSize = {
 }
 
 /** Szkic rysujemy dla sof, narożników i łóżek — krzesło czy stolik wyglądałyby na nim jak sofa. */
-export function drawingSize(product: Pick<Product, 'dimensions' | 'sideChoice' | 'category'>): DrawingSize | null {
+export function drawingSize(product: Shape & Pick<Product, 'category'>): DrawingSize | null {
   const { dimensions } = product
   if (!dimensions?.width || !dimensions.depth || isMattress(product)) return null
   const slug = asCategory(product.category)?.slug ?? ''

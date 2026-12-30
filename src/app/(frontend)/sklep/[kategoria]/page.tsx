@@ -9,13 +9,14 @@ import { pageMetadata } from '@/lib/metadata'
 import { getRatingSummaries } from '@/lib/reviewData'
 import { getCategories, getCategoryBySlug, getProducts, getSwatches, parseSort } from '@/lib/queries'
 import { breadcrumbJsonLd, productListJsonLd } from '@/lib/seo'
+import { topicLinks } from '@/lib/topics'
 
 export async function generateMetadata({ params }: PageProps<'/sklep/[kategoria]'>): Promise<Metadata> {
   const { kategoria } = await params
   const category = await getCategoryBySlug(kategoria)
   if (!category) return { title: 'Nie znaleziono kategorii' }
 
-  return pageMetadata({ title: category.title, description: category.description, path: categoryPath(category) })
+  return pageMetadata({ title: category.metaTitle?.trim() || category.title, description: category.description, path: categoryPath(category) })
 }
 
 export default async function CategoryPage({ params, searchParams }: PageProps<'/sklep/[kategoria]'>) {
@@ -52,8 +53,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
         products={products}
         sort={sort}
         state={state}
-        swatches={swatches}
+        swatches={category.slug === 'materace' ? [] : swatches}
         title={category.title}
+        topics={topicLinks(category.slug, all)}
       />
     </>
   )

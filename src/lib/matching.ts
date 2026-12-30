@@ -1,5 +1,5 @@
 import { asCategory, isPurchasable } from '@/lib/catalog'
-import { photoVariants } from '@/lib/configurator'
+import { photoVariants, type SleepSize } from '@/lib/configurator'
 import type { Product } from '@/payload-types'
 
 /**
@@ -9,15 +9,26 @@ import type { Product } from '@/payload-types'
 
 const MAX_MATCHES = 4
 
-/** Materac: jego wymiar to jednocześnie powierzchnia spania. */
-export function isMattress(product: Pick<Product, 'dimensions'>): boolean {
+type Sleeping = Pick<Product, 'dimensions'> & Partial<Pick<Product, 'sizes'>>
+
+/** Materac: ma rozmiary do wyboru albo jego wymiar to jednocześnie powierzchnia spania. */
+export function isMattress(product: Sleeping): boolean {
+  if (product.sizes?.length) return true
   const size = product.dimensions
   return Boolean(size?.width && size.depth && size.width === size.sleepWidth && size.depth === size.sleepLength)
 }
 
+/** Powierzchnie spania, w jakich można kupić produkt: rozmiary materaca albo jedno miejsce w łóżku. */
+export function sleepSizes(product: Sleeping): SleepSize[] {
+  if (product.sizes?.length) return product.sizes.filter((size) => size.available !== false).map(({ width, length }) => ({ width, length }))
+  const { sleepWidth, sleepLength } = product.dimensions ?? {}
+  return sleepWidth && sleepLength ? [{ width: sleepWidth, length: sleepLength }] : []
+}
+
 /** Materac pasuje tylko do łóżka w swoim rozmiarze (i odwrotnie). */
 function sameBedSize(a: Product, b: Product): boolean {
-  return Boolean(a.dimensions?.sleepWidth) && a.dimensions?.sleepWidth === b.dimensions?.sleepWidth && a.dimensions?.sleepLength === b.dimensions?.sleepLength
+  const other = sleepSizes(b)
+  return sleepSizes(a).some((size) => other.some((item) => item.width === size.width && item.length === size.length))
 }
 
 function score(product: Product, candidate: Product): number {

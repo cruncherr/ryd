@@ -26,14 +26,18 @@ import { extraItemPercentOf } from '@/lib/cart/discounts'
 import { cn } from '@/lib/cn'
 import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
-import { pickMatches } from '@/lib/matching'
+import { isMattress, pickMatches, sleepSizes } from '@/lib/matching'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
-import { keyDimensions } from '@/lib/productInfo'
+import { isBed, keyDimensions } from '@/lib/productInfo'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
 import { getProductReviews, getRatingSummaries } from '@/lib/reviewData'
 import { EMPTY_SUMMARY } from '@/lib/reviews'
 import { breadcrumbJsonLd, productJsonLd } from '@/lib/seo'
 import { noOrphans } from '@/lib/typography'
+import type { Product } from '@/payload-types'
+
+/** Rozmiar materaca, jeśli to łóżko albo materac — sofa z funkcją spania nie potrzebuje materaca. */
+const bedSleep = (product: Product) => (isBed(product) || isMattress(product) ? (sleepSizes(product)[0] ?? null) : null)
 
 export async function generateStaticParams() {
   const products = await getProducts()
@@ -88,6 +92,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
       slug: item.slug,
       title: item.title,
       price: priceView(item),
+      sleep: itemOptions.sizes?.length ? null : bedSleep(item),
       options: {
         ...itemOptions,
         fabrics: itemOptions.fabrics.map((fabric) => {
@@ -138,6 +143,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     dimensions: keyDimensions(product),
     options,
     configurable: hasConfigurator(options),
+    sleep: bedSleep(product),
     samplesEnabled: settings.samples?.enabled !== false,
     rating,
   }

@@ -94,6 +94,9 @@ test.describe('witryna', () => {
     expect(robots.status()).toBe(200)
     const sitemap = await request.get('/sitemap.xml')
     expect(sitemap.status()).toBe(200)
+    const feed = await request.get('/produkty.xml')
+    expect(feed.status()).toBe(200)
+    expect(feed.headers()['content-type']).toContain('application/xml')
 
     await page.goto('/')
     const preparing = (await page.getByText('Sklep w przygotowaniu', { exact: false }).count()) > 0
@@ -103,6 +106,7 @@ test.describe('witryna', () => {
       expect(robotsMeta).toContain('noindex')
       expect(await robots.text()).toContain('Disallow: /')
       expect(await sitemap.text()).not.toContain('<loc>')
+      expect(await feed.text()).not.toContain('<item>')
     } else {
       expect(robotsMeta ?? '').not.toContain('noindex')
       expect(await robots.text()).toContain('Sitemap:')

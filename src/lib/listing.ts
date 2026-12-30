@@ -24,13 +24,16 @@ const range = (value: string, label: string, get: (product: Product) => number |
   },
 })
 
-const width = (product: Product) => product.dimensions?.width ?? null
+/** Materac wybiera się po rozmiarze (osobny filtr), więc szerokość dotyczy tylko mebli. */
+const width = (product: Product) => (product.sizes?.length ? null : (product.dimensions?.width ?? null))
 
-const specSays = (product: Product, name: RegExp) =>
+export const specSays = (product: Product, name: RegExp) =>
   (product.specs ?? []).some((spec) => name.test(spec.label) && !/^(nie|brak)\b/i.test(spec.value.trim()))
 
-const bedSize = (product: Product, size: number) =>
-  product.dimensions?.sleepWidth === size && Math.abs((product.dimensions?.width ?? 0) - size) <= 60 && !product.sideChoice
+export const bedSize = (product: Product, size: number) =>
+  product.sizes?.length
+    ? product.sizes.some((item) => item.available !== false && item.width === size && item.length === 200)
+    : product.dimensions?.sleepWidth === size && Math.abs((product.dimensions?.width ?? 0) - size) <= 60 && !product.sideChoice
 
 const bedOption = (size: number): Option => ({ value: `${size}x200`, label: `${size} × 200 cm`, test: (product) => bedSize(product, size) })
 
@@ -56,7 +59,7 @@ export const FACETS = [
       range('od-250', 'od 250 cm', width, 250, Infinity),
     ],
   },
-  { param: 'materac', label: 'Rozmiar materaca', options: [bedOption(90), bedOption(120), bedOption(140), bedOption(160), bedOption(180), bedOption(200)] },
+  { param: 'materac', label: 'Rozmiar materaca', options: [80, 90, 100, 120, 140, 160, 180, 200].map(bedOption) },
   {
     param: 'funkcja',
     label: 'Funkcje',

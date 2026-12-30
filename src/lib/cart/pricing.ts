@@ -108,9 +108,10 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       variantId: line.variantId,
       quantity: line.quantity,
       config,
-      configuration: configSummary(resolved, configurable ? variant.name : undefined),
+      // Materac ma jeden pokrowiec, więc w opisie zamówienia liczy się tylko rozmiar.
+      configuration: configSummary(resolved, configurable && !resolved.size ? variant.name : undefined),
       title: product.title,
-      variantName: configLine(resolved, variant.name),
+      variantName: configLine(resolved, resolved.size ? '' : variant.name),
       sku: variant.sku ?? null,
       slug: product.slug,
       unitPrice,

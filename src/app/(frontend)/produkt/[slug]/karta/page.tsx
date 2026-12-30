@@ -47,7 +47,7 @@ export default async function ProductSheetPage({ params }: PageProps<'/produkt/[
   if (!product) notFound()
 
   const image = primaryImage(product)
-  const dimensions = dimensionRows(product.dimensions, furnitureKind(product))
+  const dimensions = dimensionRows(product.dimensions, furnitureKind(product), product.sizes)
   const drawing = drawingSize(product)
   const fillings = fillingRows(product)
   const options = configOptions(product)

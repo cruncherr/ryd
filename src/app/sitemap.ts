@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next'
 
-import { categoryPath, primaryImage, productPath } from '@/lib/catalog'
+import { asCategory, categoryPath, primaryImage, productPath } from '@/lib/catalog'
 import { WITHDRAWAL_PATH } from '@/lib/constants'
 import { roomPath, roomsWithCategories } from '@/lib/rooms'
 import { getCategories, getProducts, getPublishedPageSlugs, getSettings } from '@/lib/queries'
 import { absoluteUrl } from '@/lib/site'
+import { topicLinks } from '@/lib/topics'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     })),
+    ...categories.flatMap((category) =>
+      topicLinks(category.slug, products.filter((product) => asCategory(product.category)?.id === category.id)).map((topic) => ({
+        url: absoluteUrl(topic.href),
+        lastModified: newest,
+        changeFrequency: 'weekly' as const,
+        priority: 0.7,
+      })),
+    ),
     ...products.map((product) => {
       const image = primaryImage(product)
       return {

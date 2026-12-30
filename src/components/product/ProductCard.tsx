@@ -15,7 +15,7 @@ import {
 } from '@/lib/catalog'
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import { cn } from '@/lib/cn'
-import { configOptions, lowestConfiguredPrice, priceVaries } from '@/lib/configurator'
+import { configOptions, configuredPrice, lowestConfiguredPrice, priceVaries, resolveConfig, sizeQuery } from '@/lib/configurator'
 import { discountPercent } from '@/lib/money'
 import type { RatingSummary } from '@/lib/reviews'
 import { plural } from '@/lib/typography'
@@ -35,27 +35,30 @@ type Props = {
   rating?: RatingSummary
   /** Karta w siatce, która na telefonie ma dwie kolumny: mniejszy tytuł i odstępy. */
   dense?: boolean
+  /** Rozmiar materaca wybrany na liście, np. „160x200”: karta pokazuje jego cenę i prowadzi prosto do niego. */
+  mattress?: string
 }
 
-export function ProductCard({ product, sizes, eager = false, headingLevel: Heading = 'h3', className, showSaleEnd = false, rating, dense = false }: Props) {
+export function ProductCard({ product, sizes, eager = false, headingLevel: Heading = 'h3', className, showSaleEnd = false, rating, dense = false, mattress }: Props) {
   const first = primaryImage(product)
   const second = secondaryImage(product)
   const basePrice = priceView(product)
   const options = configOptions(product)
-  const varies = priceVaries(options)
+  const chosen = options.sizes?.find((size) => size.id === mattress && size.available)
+  const varies = !chosen && priceVaries(options)
   // Gdy cena zależy od tkaniny, karta pokazuje najniższą możliwą — „od … zł”.
-  const price = varies
-    ? {
-        current: lowestConfiguredPrice(basePrice.current, options),
-        regular: basePrice.regular !== null ? lowestConfiguredPrice(basePrice.regular, options) : null,
-        lowest30: basePrice.lowest30 !== null ? lowestConfiguredPrice(basePrice.lowest30, options) : null,
-        saleEndsAt: basePrice.saleEndsAt,
-      }
-    : basePrice
+  const priced = (base: number) => (chosen ? configuredPrice(base, resolveConfig(options, { mattress: chosen.id })) : varies ? lowestConfiguredPrice(base, options) : base)
+  const price = {
+    current: priced(basePrice.current),
+    regular: basePrice.regular !== null ? priced(basePrice.regular) : null,
+    lowest30: basePrice.lowest30 !== null ? priced(basePrice.lowest30) : null,
+    saleEndsAt: basePrice.saleEndsAt,
+  }
   const variants = availableVariants(product)
   const fabricColors = options.fabrics.flatMap((fabric) =>
     fabric.colors.filter((color) => color.available).map((color) => ({ ...color, type: fabric.type, key: `${fabric.id}-${color.id}` })),
   )
+  const sizeCount = options.sizes?.filter((size) => size.available).length ?? 0
   const unavailable = product.availability === 'unavailable'
   const badge = unavailable
     ? 'Chwilowo niedostępny'
@@ -104,11 +107,15 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
         <div className="min-w-0 flex-1 basis-48">
           <Heading className={cn('display-4 line-clamp-3', dense && 'max-md:text-[1.0625rem]')}>
             {/* Link rozciągnięty na całą kartę: klikalne jest zdjęcie i opis. */}
-            <Link className="outline-none after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ink" href={productPath(product)}>
+            <Link className="outline-none after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ink" href={productPath(product) + (chosen ? sizeQuery(chosen) : '')}>
               {noOrphans(product.title)}
             </Link>
           </Heading>
-          {fabricColors.length > 0 ? (
+          {chosen || sizeCount > 1 ? (
+            <p className="mt-2 text-sm text-ink-soft">
+              {[product.dimensions?.height ? `wysokość ${String(product.dimensions.height).replace('.', ',')} cm` : null, chosen ? chosen.name : `${sizeCount} ${plural(sizeCount, 'rozmiar', 'rozmiary', 'rozmiarów')}`].filter(Boolean).join(' · ')}
+            </p>
+          ) : fabricColors.length > 0 ? (
             <div className="mt-2 flex items-center gap-2.5 text-sm text-ink-soft">
               <span aria-hidden="true" className="flex -space-x-1">
                 {fabricColors.slice(0, 6).map((color) => (

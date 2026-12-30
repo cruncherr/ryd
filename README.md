@@ -104,12 +104,15 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - W produkcie, w zakładce *Konfiguracja*: tkaniny do wyboru i — przy narożniku — strona szezlonga. Nóżki są nieobowiązkowe: gdy lista jest pusta, klient nic nie wybiera. Na start zaznaczony jest kolor ze zdjęć.
 - Wymiar wpisujesz raz, w zakładce *Opis i wymiary*. Ten sam model w innym wymiarze to osobny produkt: otwórz go i wybierz *Powiel*, a potem zmień nazwę, wymiary i cenę.
 - **Zwroty liczą się same**: kolor, który ma zdjęcia w *Zdjęcia i kolory*, jest wersją standardową z 14-dniowym zwrotem. Każda inna tkanina to szycie na zamówienie, bez zwrotu. Tę zasadę potwierdź z prawnikiem: przepisy wyłączają zwrot rzeczy wykonanych na zamówienie, ale przy tkaninie wybieranej z gotowej listy bywa to sporne. Reklamacja przysługuje zawsze.
+- **Materac albo inny towar kupowany gotowy**: w *Konfiguracji* dodaj rozmiary, każdy z dopłatą do ceny podstawowej, a w *Producent i bezpieczeństwo* zaznacz *Kupuję ten produkt gotowy od producenta*. Taki produkt nie dostaje karty warsztatowej, a po potwierdzeniu zamówienia trafia w *Zadaniach* na listę „Zamów u dostawcy”. Do łóżka sklep podpowiada materac w tym samym rozmiarze.
 - Masz zdjęcia mebla w innym kolorze? Dodaj je w *Zdjęcia i kolory* jako nowy kolor, wskaż tkaninę z próbnika i nazwij kolor tak samo jak w Tkaninach — sklep pokaże je po wybraniu tego koloru.
 - Cenę liczy serwer: cena mebla + procent za tkaninę (zaokrąglony do pełnych 10 zł) + ewentualna dopłata za nóżki.
 
 **Kategorie i pomieszczenia** (*Sklep → Kategorie*)
 
 - Zaznacz przy kategorii pomieszczenia, a jej produkty pojawią się na stronach *Salon*, *Sypialnia*, *Jadalnia* i *Przedpokój*, w menu i na stronie głównej. Pusta kategoria nie jest widoczna.
+- *Tytuł w Google* w kategorii to tekst, który widać w wynikach wyszukiwania. Pisz go tak, jak szukają klienci, np. „Narożniki rozkładane z funkcją spania”.
+- Sklep sam tworzy strony pod częste wyszukiwania, np. „Łóżka tapicerowane 160×200” albo „Materace kieszeniowe”. Strona powstaje, gdy pasują do niej co najmniej dwa produkty, i trafia pod listę kategorii oraz do mapy strony.
 - Zdjęcie kategorii jest nieobowiązkowe — bez niego sklep pokazuje pierwszy produkt.
 - Zdjęcia pomieszczeń na stronie głównej: *Treści → Strona główna → Pomieszczenia*.
 
@@ -177,6 +180,8 @@ Nazwy sekcji w panelu Stripe mogą się różnić od podanych — szukaj częśc
 Klient płaci na stronie Stripe — sklep nie widzi i nie przechowuje danych kart.
 
 ### Statystyki i reklamy (opcjonalnie)
+
+**Plik z produktami** jest pod adresem `https://twojadomena.pl/produkty.xml`. Wklej go w Google Merchant Center (*Produkty → Źródła danych → Plik*) albo w katalogu Meta. Ceny, promocje i dostępność aktualizują się same. Dopóki sklep jest w przygotowaniu, plik jest pusty.
 
 Wpisz identyfikator **Google Analytics 4** lub **Meta Pixel** w *Ustawienia sklepu → Wyszukiwarki i analityka*. Sklep sam pokaże klientom baner zgody i uruchomi pomiar **dopiero po zgodzie**. Mierzone są: obejrzenie produktu, dodanie do koszyka, rozpoczęcie zamówienia i zakup. Bez wpisanych identyfikatorów baner się nie pojawia, bo sklep nie używa wtedy żadnych ciasteczek śledzących.
 

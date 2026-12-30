@@ -6,7 +6,7 @@ import { ButtonLink } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { formatPLN } from '@/lib/money'
 import { getPayloadClient } from '@/lib/payload'
-import { loadTasks, type WorkTask } from '@/lib/production/board'
+import { loadSupplierItems, loadTasks, type WorkTask } from '@/lib/production/board'
 import { dayLabel, isDay, isEditableDay, today } from '@/lib/production/days'
 import { SEGMENTS } from '@/lib/production/parts'
 import { requireViewer } from '@/lib/production/session'
@@ -21,7 +21,8 @@ export default async function TasksPage({ searchParams }: PageProps<'/praca/zada
   const now = today()
   const date = isDay(asked) && isEditableDay(asked) ? asked : now
   const worker = viewer.role === 'employee'
-  const tasks = await loadTasks(await getPayloadClient(), worker ? viewer.segments : undefined)
+  const payload = await getPayloadClient()
+  const [tasks, toBuy] = await Promise.all([loadTasks(payload, worker ? viewer.segments : undefined), worker ? [] : loadSupplierItems(payload)])
   const waiting = tasks.filter((task) => task.work.some((item) => item.left > 0))
   const query = date === now ? '' : `?dzien=${date}`
 
@@ -40,6 +41,28 @@ export default async function TasksPage({ searchParams }: PageProps<'/praca/zada
             Zmień na dzisiaj
           </Link>
         </p>
+      )}
+
+      {toBuy.length > 0 && (
+        <section aria-labelledby="dostawca" className="mt-8 rounded-[var(--radius-panel)] border border-line bg-surface p-5 sm:p-6">
+          <h2 className="text-lg font-medium" id="dostawca">
+            Zamów u dostawcy
+          </h2>
+          <p className="mt-1 max-w-[60ch] text-sm text-ink-soft">Tych produktów nie robi warsztat. Po złożeniu zamówienia u dostawcy zmień status zamówienia klienta na „W realizacji”, a pozycja zniknie z listy.</p>
+          <ul className="mt-3 divide-y divide-line">
+            {toBuy.map((item) => (
+              <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3" key={item.key}>
+                <p className="min-w-0 font-medium">
+                  <span className="tabular">{item.quantity} ×</span> {item.title}
+                  {item.option && <span className="font-normal">, {item.option}</span>}
+                </p>
+                <p className="text-sm text-ink-soft">
+                  {item.supplier} · {item.orders.join(', ')}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {waiting.length === 0 ? (

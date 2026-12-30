@@ -11,6 +11,7 @@ import * as migration_20261229_233445_prawdziwe_meble from './20261229_233445_pr
 import * as migration_20261229_235854_produkcja from './20261229_235854_produkcja';
 import * as migration_20261230_001102_kalendarz_i_odwiedziny from './20261230_001102_kalendarz_i_odwiedziny';
 import * as migration_20261230_003526_biuro from './20261230_003526_biuro';
+import * as migration_20261230_010122_materace from './20261230_010122_materace';
 
 export const migrations = [
   {
@@ -76,6 +77,11 @@ export const migrations = [
   {
     up: migration_20261230_003526_biuro.up,
     down: migration_20261230_003526_biuro.down,
-    name: '20261230_003526_biuro'
+    name: '20261230_003526_biuro',
+  },
+  {
+    up: migration_20261230_010122_materace.up,
+    down: migration_20261230_010122_materace.down,
+    name: '20261230_010122_materace'
   },
 ];

@@ -1,6 +1,7 @@
 import { default as default_2d3b6dcbebce75fc2ef5ac094f4218f0 } from '@/components/admin/ColorField'
 import { VariantRowLabel as VariantRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { FunctionViewRowLabel as FunctionViewRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
+import { SizeRowLabel as SizeRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { OptionRowLabel as OptionRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { TitleRowLabel as TitleRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -48,6 +49,7 @@ export const importMap = {
   "@/components/admin/ColorField#default": default_2d3b6dcbebce75fc2ef5ac094f4218f0,
   "@/components/admin/RowLabels#VariantRowLabel": VariantRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/RowLabels#FunctionViewRowLabel": FunctionViewRowLabel_602181e9d445b98d48bce238807017cb,
+  "@/components/admin/RowLabels#SizeRowLabel": SizeRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/RowLabels#OptionRowLabel": OptionRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/RowLabels#TitleRowLabel": TitleRowLabel_602181e9d445b98d48bce238807017cb,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,

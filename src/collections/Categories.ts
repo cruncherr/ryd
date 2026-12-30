@@ -38,6 +38,15 @@ export const Categories: CollectionConfig = {
       },
     },
     {
+      name: 'metaTitle',
+      type: 'text',
+      label: 'Tytuł w Google',
+      maxLength: 60,
+      admin: {
+        description: 'Tak, jak szukają klienci, np. „Narożniki rozkładane z funkcją spania”. Puste — nazwa kategorii.',
+      },
+    },
+    {
       name: 'rooms',
       type: 'select',
       hasMany: true,

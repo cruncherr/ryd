@@ -30,6 +30,7 @@ export function catalogItem(product: Product): CatalogItem {
     ...(category?.rooms ?? []).map((room) => ROOMS.find((item) => item.value === room)?.label),
     ...(product.features ?? []).map((feature) => feature.title),
     ...(product.specs ?? []).map((spec) => (spec.value.trim().toLowerCase() === 'nie' ? null : `${spec.label} ${spec.value}`)),
+    ...(options.sizes ?? []).filter((size) => size.available).map((size) => `${size.width}x${size.length} ${size.width} ${size.length}`),
     product.dimensions?.sleepWidth ? `${product.dimensions.sleepWidth} ${product.dimensions.sleepLength ?? ''}` : null,
   ]
     .filter(Boolean)

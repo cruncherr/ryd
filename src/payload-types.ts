@@ -255,6 +255,18 @@ export interface Product {
       }[]
     | null;
   /**
+   * Tylko dla materacy. Cena produktu dotyczy pierwszego, najmniejszego rozmiaru; przy większych wpisz dopłatę. Sklep sam dobierze materac do łóżka w tym samym rozmiarze.
+   */
+  sizes?:
+    | {
+        width: number;
+        length: number;
+        priceDelta?: number | null;
+        available?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Tkaniny z próbnika (Sklep → Tkaniny), w których szyjesz ten model. Kolor ze zdjęć (zakładka „Zdjęcia i kolory”) to wersja standardowa z 14-dniowym zwrotem; każdy inny szyjesz na zamówienie, bez prawa do zwrotu — sklep sam o tym informuje. Zostaw puste, a klient wybierze tylko spośród kolorów ze zdjęć.
    */
   fabrics?: (number | Fabric)[] | null;
@@ -361,6 +373,10 @@ export interface Product {
    */
   matches?: (number | Product)[] | null;
   /**
+   * Np. materac. Taki produkt nie ma karty warsztatowej i nie trafia do zadań pracowników, tylko na Twoją listę „Zamów u dostawcy” (/praca/zadania).
+   */
+  resale?: boolean | null;
+  /**
    * Wypełnij tylko wtedy, gdy ten produkt ma innego producenta niż podany w Ustawieniach sklepu.
    */
   manufacturer?: {
@@ -432,6 +448,10 @@ export interface Category {
    * Dwa–trzy zdania wyświetlane nad listą produktów.
    */
   description?: string | null;
+  /**
+   * Tak, jak szukają klienci, np. „Narożniki rozkładane z funkcją spania”. Puste — nazwa kategorii.
+   */
+  metaTitle?: string | null;
   /**
    * W których pomieszczeniach pokazać produkty z tej kategorii (zakupy według pomieszczeń, np. „Salon”).
    */
@@ -1454,6 +1474,15 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         id?: T;
       };
+  sizes?:
+    | T
+    | {
+        width?: T;
+        length?: T;
+        priceDelta?: T;
+        available?: T;
+        id?: T;
+      };
   fabrics?: T;
   legs?:
     | T
@@ -1509,6 +1538,7 @@ export interface ProductsSelect<T extends boolean = true> {
   care?: T;
   usage?: T;
   matches?: T;
+  resale?: T;
   manufacturer?:
     | T
     | {
@@ -1576,6 +1606,7 @@ export interface CategoriesSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   description?: T;
+  metaTitle?: T;
   rooms?: T;
   image?: T;
   sortOrder?: T;

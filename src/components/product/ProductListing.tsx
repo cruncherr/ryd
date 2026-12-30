@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { hasFilters, LISTING_FILTERS, listingHref, type FacetView, type ListingFilter, type ListingState } from '@/lib/listing'
 import type { RatingSummary } from '@/lib/reviews'
 import type { ProductSort } from '@/lib/queries'
+import type { TopicLink } from '@/lib/topics'
 import { noOrphans, plural } from '@/lib/typography'
 import type { Category, Product } from '@/payload-types'
 
@@ -34,6 +35,10 @@ type Props = {
   counts: Record<NonNullable<ListingFilter>, number>
   /** Średnie ocen klientów (gwiazdki na kartach). */
   ratings?: Map<number, RatingSummary>
+  /** Gotowe wybory pod listą, np. „Materace 160 × 200 cm” — skrót dla klienta i osobna strona dla wyszukiwarki. */
+  topics?: TopicLink[]
+  /** Strona jednego rozmiaru materaca, np. „160x200”: karty pokazują jego cenę. */
+  mattress?: string
 }
 
 // Kafelek próbnika domyka ostatni rząd siatki: zajmuje wolne kolumny (pełne nazwy klas — Tailwind ich szuka).
@@ -73,7 +78,7 @@ function SamplesPromo({ swatches, count }: { swatches: NonNullable<Props['swatch
 }
 
 /** Lista produktów: wspólna dla całego sklepu i pojedynczej kategorii. */
-export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, state, facets, all = { label: 'Wszystkie', href: '/sklep' }, counts, ratings }: Props) {
+export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, state, facets, all = { label: 'Wszystkie', href: '/sklep' }, counts, ratings, topics = [], mattress }: Props) {
   const { filter } = state
   const filtered = hasFilters(state)
   const quickFilters = LISTING_FILTERS.filter((item) => counts[item.value] > 0 || item.value === filter)
@@ -198,6 +203,7 @@ export function ProductListing({ title, description, products, categories, activ
               eager={index < 3}
               headingLevel="h2"
               key={product.id}
+              mattress={mattress ?? state.facets.materac}
               product={product}
               rating={ratings?.get(product.id)}
               sizes="(min-width: 1024px) 31vw, 46vw"
@@ -205,6 +211,23 @@ export function ProductListing({ title, description, products, categories, activ
           ))}
           {swatches.length > 0 && <SamplesPromo count={products.length} swatches={swatches} />}
         </div>
+      )}
+
+      {topics.length > 0 && (
+        <nav aria-labelledby="zawez-wybor" className="mt-16 border-t border-line pt-8 md:mt-20">
+          <h2 className="display-4" id="zawez-wybor">
+            Zawęź wybór
+          </h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {topics.map((topic) => (
+              <li key={topic.href}>
+                <Link className={chip(false)} href={topic.href}>
+                  {topic.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
     </div>
   )

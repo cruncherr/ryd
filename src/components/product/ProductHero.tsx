@@ -2,7 +2,7 @@
 
 import { Check, Minus, Plus } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice'
 import { FavoriteButton } from '@/components/favorites/FavoriteButton'
@@ -25,6 +25,7 @@ import {
   type ConfigOptions,
   photoConfig,
   type LineConfig,
+  type SleepSize,
 } from '@/lib/configurator'
 import { CART_LIMITS } from '@/lib/constants'
 import { discountPercent, formatPLN } from '@/lib/money'
@@ -64,6 +65,8 @@ export type ProductHeroData = {
   /** Opcje konfiguratora (tkaniny, nóżki, strona). */
   options: ConfigOptions
   configurable: boolean
+  /** Rozmiar materaca, na który jest łóżko — do dobrania materaca w komplecie. */
+  sleep?: SleepSize | null
   samplesEnabled: boolean
   /** Średnia ocen klientów — gwiazdki pod nazwą z odnośnikiem do opinii. */
   rating?: RatingSummary
@@ -78,6 +81,9 @@ type Props = {
   matches?: MatchProduct[]
   extraItemPercent?: number
 }
+
+const noSubscription = () => () => undefined
+const sizeFromAddress = () => new URLSearchParams(window.location.search).get('rozmiar') ?? undefined
 
 /**
  * Górna część strony produktu: galeria i panel zakupu z konfiguratorem.
@@ -98,7 +104,12 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
 
   const { options, configurable } = product
   const usesFabrics = options.fabrics.length > 0
-  const resolved = useMemo(() => resolveConfig(options, config) ?? resolveConfig(options, {}), [options, config])
+  // Adres z rozmiarem (`?rozmiar=160x200`, np. z filtra albo reklamy) otwiera stronę od razu z tym materacem.
+  const linkedSize = useSyncExternalStore(noSubscription, sizeFromAddress, () => undefined)
+  const resolved = useMemo(
+    () => resolveConfig(options, { ...config, mattress: config.mattress ?? linkedSize }) ?? resolveConfig(options, config) ?? resolveConfig(options, {}),
+    [options, config, linkedSize],
+  )
 
   // Zdjęcia: przy tkaninach z próbnika — wariant w wybranym kolorze, jeśli sprzedawca go sfotografował.
   const matchedIndex = resolved?.fabric
@@ -148,7 +159,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   }, [productId, productTitle, basePrice])
 
   const onSale = price.regular !== null
-  const variantName = configLine(resolved, photoVariant?.name)
+  const variantName = configLine(resolved, resolved?.size ? '' : photoVariant?.name)
   /** Wybrany mebel jako pozycja koszyka. */
   const line =
     photoVariant && purchasable
@@ -254,7 +265,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
                 </p>
                 <SaleDetails price={price} />
                 <p className="mt-1.5 text-sm text-ink-soft">
-                  {[product.priceNote, resolved?.fabric ? 'cena w wybranej tkaninie' : options.photoColor ? 'cena w kolorze ze zdjęć' : null].filter(Boolean).join(' · ')}
+                  {[product.priceNote, resolved?.size ? `rozmiar ${resolved.size.name}` : resolved?.fabric ? 'cena w wybranej tkaninie' : options.photoColor ? 'cena w kolorze ze zdjęć' : null].filter(Boolean).join(' · ')}
                 </p>
               </div>
             ) : (
@@ -408,7 +419,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
       {line && matches.length > 0 && (
         <MatchSection
           extraItemPercent={extraItemPercent}
-          main={{ line, quantity, fabric: resolved?.fabric?.id, color: resolved?.color?.id, fabricName: resolved?.fabric && resolved.color ? `${resolved.fabric.name} ${resolved.color.name}` : null }}
+          main={{ line, quantity, sleep: resolved?.size ?? product.sleep ?? null, mattress: Boolean(resolved?.size), fabric: resolved?.fabric?.id, color: resolved?.color?.id, fabricName: resolved?.fabric && resolved.color ? `${resolved.fabric.name} ${resolved.color.name}` : null }}
           matches={matches}
         />
       )}
@@ -427,7 +438,9 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
               <p className="truncate text-sm font-medium">{product.title}</p>
               <p className="tabular truncate text-sm text-ink-soft">
                 {formatPLN(price.current)}
-                {configurable && resolved ? ` · ${resolved.fabric ? `${resolved.fabric.name} ${resolved.color?.name ?? ''}` : (photoVariant?.name ?? '')}` : ''}
+                {configurable && resolved
+                  ? ` · ${resolved.size?.name ?? (resolved.fabric ? `${resolved.fabric.name} ${resolved.color?.name ?? ''}` : (photoVariant?.name ?? ''))}`
+                  : ''}
               </p>
             </div>
             <button className={buttonClass({ size: 'md', className: 'shrink-0' })} onClick={addToCart} type="button">
