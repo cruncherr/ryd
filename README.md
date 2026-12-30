@@ -105,7 +105,7 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - Wymiar wpisujesz raz, w zakładce *Opis i wymiary*. Ten sam model w innym wymiarze to osobny produkt: otwórz go i wybierz *Powiel*, a potem zmień nazwę, wymiary i cenę.
 - **Zwroty liczą się same**: kolor, który ma zdjęcia w *Zdjęcia i kolory*, jest wersją standardową z 14-dniowym zwrotem. Każda inna tkanina to szycie na zamówienie, bez zwrotu. Tę zasadę potwierdź z prawnikiem: przepisy wyłączają zwrot rzeczy wykonanych na zamówienie, ale przy tkaninie wybieranej z gotowej listy bywa to sporne. Reklamacja przysługuje zawsze.
 - **Materac albo inny towar kupowany gotowy**: w *Konfiguracji* dodaj rozmiary, każdy z dopłatą do ceny podstawowej, a w *Producent i bezpieczeństwo* zaznacz *Kupuję ten produkt gotowy od producenta*. Taki produkt nie dostaje karty warsztatowej, a po potwierdzeniu zamówienia trafia w *Zadaniach* na listę „Zamów u dostawcy”. Do łóżka sklep podpowiada materac w tym samym rozmiarze. Jeśli model ma kilka wysokości, przy każdym rozmiarze wpisz też *Wysokość*: klient wybierze ją osobno. Wersje nazwane „Pokrowiec …” (np. „Pokrowiec Aloevera”) sklep pokazuje jako wybór pokrowca, a pozostałe jako kolor.
-- **Materace producenta FDM**: 89 modeli i 22 nakładki są w `src/seed/mattresses.json` (warstwy, rozmiary i ceny z grudnia 2026). Po wgraniu zmieniasz je już tylko w panelu. Cen nie pobieramy sami, więc po zmianie cennika producenta popraw je ręcznie.
+- **Materace producenta FDM**: 90 modeli i 21 nakładek jest w `src/seed/mattresses.json` (warstwy, rozmiary i ceny z grudnia 2026). Po wgraniu zmieniasz je już tylko w panelu. Cen nie pobieramy sami, więc po zmianie cennika producenta popraw je ręcznie.
 - **Długie listy** otwierają się po 24 produkty, a przycisk *Pokaż więcej* dokłada następne.
 - Masz zdjęcia mebla w innym kolorze? Dodaj je w *Zdjęcia i kolory* jako nowy kolor, wskaż tkaninę z próbnika i nazwij kolor tak samo jak w Tkaninach — sklep pokaże je po wybraniu tego koloru.
 - Cenę liczy serwer: cena mebla + procent za tkaninę (zaokrąglony do pełnych 10 zł) + ewentualna dopłata za nóżki.
@@ -161,6 +161,8 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - *KSeF*: strona przygotowuje plik w formacie FA(3), sprawdzony z urzędowym wzorem. Wczytujesz go w bezpłatnej Aplikacji Podatnika KSeF, a nadany numer wpisujesz przy fakturze. Strona sama nie łączy się z KSeF.
 - *Zakupy*: dodaj fakturę z terminem płatności, a strona przypomni o niej, zanim minie. Tej samej faktury nie da się wpisać dwa razy.
 - *Zgłoszenia anonimowe*: adres `/zgloszenie` daj zespołowi. Zapisuje się tylko temat, treść i dzień. Autor dostaje kod, którym przeczyta Twoją odpowiedź.
+
+**Codzienny dozór** (`node deploy/dozor.mjs`) — otwiera wszystkie strony i zdjęcia, porównuje ceny na stronie z panelem, pilnuje końca promocji i sprawdza, czy dane klientów są zamknięte. Z dopiskiem `--dostawca` porównuje też ceny materacy z cenami producenta. Niczego nie zmienia. Uruchamia go codzienne zadanie, które przysyła właścicielowi raport; liczby o zamówieniach dołącza po zapisaniu klucza z `/praca/kalendarz`.
 
 **Wejścia do sklepu** — pulpit pokazuje wejścia i ich źródła z 7 dni. Licznik nie używa plików cookie i nie rozpoznaje osób. Linki w reklamach zakończ `?utm_source=nazwa` (np. `?utm_source=ulotka`), a zobaczysz, ile osób z nich weszło.
 
