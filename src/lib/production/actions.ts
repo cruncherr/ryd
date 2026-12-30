@@ -231,12 +231,13 @@ async function review(dayId: unknown, change: (day: WorkDay) => Partial<Pick<Wor
     await inTransaction(payload, async (req, lock) => {
       const found = await payload.findByID({ collection: 'work-days', id: dayId, depth: 0, disableErrors: true, req })
       if (!found) throw new WorkError('Nie ma już tego dnia. Odśwież stronę.')
+      await lock(`wyplata:${relId(found.employee)}`)
       await lock(`dzien:${relId(found.employee)}:${found.date}`)
       const day = await payload.findByID({ collection: 'work-days', id: dayId, depth: 0, req })
       await payload.update({ collection: 'work-days', id: dayId, data: change(day), depth: 0, req })
     })
   } catch (error) {
-    if (error instanceof WorkError || (error instanceof Error && error.message.startsWith('Nie można zatwierdzić'))) return fail(error.message)
+    if (error instanceof WorkError || (error instanceof Error && /^(Nie można zatwierdzić|Ten dzień jest już wypłacony)/.test(error.message))) return fail(error.message)
     payload.logger.error({ err: error }, 'Błąd zatwierdzania dnia pracy')
     return fail(FAILED)
   }

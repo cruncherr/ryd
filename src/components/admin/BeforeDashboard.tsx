@@ -162,6 +162,14 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
           </li>
           <li className="ryd-dash__item">
             <div className="ryd-dash__item-body">
+              <Link className="ryd-dash__item-label" href="/praca/biuro" prefetch={false}>
+                Biuro: wypłaty, faktury, raport miesiąca
+              </Link>
+              <p className="ryd-dash__hint">Lista rzeczy do zamknięcia do 10. dnia każdego miesiąca i zgłoszenia anonimowe.</p>
+            </div>
+          </li>
+          <li className="ryd-dash__item">
+            <div className="ryd-dash__item-body">
               <Link className="ryd-dash__item-label" href="/admin/collections/workshop-cards" prefetch={false}>
                 Karty warsztatowe
               </Link>

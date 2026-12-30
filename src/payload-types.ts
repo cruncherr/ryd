@@ -83,6 +83,10 @@ export interface Config {
     'workshop-cards': WorkshopCard;
     'workshop-files': WorkshopFile;
     employees: Employee;
+    payouts: Payout;
+    invoices: Invoice;
+    'invoice-files': InvoiceFile;
+    reports: Report;
     users: User;
     visits: Visit;
     counters: Counter;
@@ -108,6 +112,10 @@ export interface Config {
     'workshop-cards': WorkshopCardsSelect<false> | WorkshopCardsSelect<true>;
     'workshop-files': WorkshopFilesSelect<false> | WorkshopFilesSelect<true>;
     employees: EmployeesSelect<false> | EmployeesSelect<true>;
+    payouts: PayoutsSelect<false> | PayoutsSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
+    'invoice-files': InvoiceFilesSelect<false> | InvoiceFilesSelect<true>;
+    reports: ReportsSelect<false> | ReportsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     visits: VisitsSelect<false> | VisitsSelect<true>;
     counters: CountersSelect<false> | CountersSelect<true>;
@@ -924,6 +932,10 @@ export interface WorkDay {
   total?: number | null;
   missing?: number | null;
   minutes?: number | null;
+  /**
+   * Dzień objęty wypłatą jest zamknięty. Żeby go zmienić, cofnij wypłatę na stronie /praca/wyplaty.
+   */
+  payout?: (number | null) | Payout;
   submittedAt?: string | null;
   approvedAt?: string | null;
   updatedAt: string;
@@ -942,6 +954,10 @@ export interface Employee {
    * Pracownik widzi rysunki, zadania i stawki tylko z tych działów. Możesz wybrać kilka.
    */
   segments: ('stolarnia' | 'wyklejarnia' | 'szycie' | 'tapicernia')[];
+  /**
+   * Widzisz go tylko Ty. Pokazuje się przy wypłacie na stronie /praca/wyplaty.
+   */
+  bankAccount?: string | null;
   /**
    * Odznacz, gdy ktoś przestaje u Ciebie pracować. Straci dostęp od razu, a jego rozliczenia zostaną.
    */
@@ -1078,6 +1094,116 @@ export interface WorkshopFile {
   focalY?: number | null;
 }
 /**
+ * Historia wypłat. Nowe wypłaty przygotowujesz na stronie /praca/wyplaty.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payouts".
+ */
+export interface Payout {
+  id: number;
+  employee: number | Employee;
+  month: string;
+  status: 'draft' | 'paid';
+  base?: number | null;
+  days?: number | null;
+  total?: number | null;
+  adjustments?:
+    | {
+        kind: 'bonus' | 'tax' | 'advance' | 'deduction';
+        amount: number;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  paidAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Rejestr faktur. Tu dodajesz faktury za zakupy (tkaniny, pianki, drewno). Faktury sprzedaży wystawia strona /praca/faktury.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices".
+ */
+export interface Invoice {
+  id: number;
+  kind: 'cost' | 'sale';
+  number: string;
+  partner: string;
+  partnerNip?: string | null;
+  issueDate: string;
+  dueDate?: string | null;
+  /**
+   * Puste = jeszcze niezapłacona.
+   */
+  paidAt?: string | null;
+  gross: number;
+  net?: number | null;
+  vat?: number | null;
+  file?: (number | null) | InvoiceFile;
+  /**
+   * np. za co jest ta faktura
+   */
+  note?: string | null;
+  ksefNumber?: string | null;
+  order?: (number | null) | Order;
+  /**
+   * Zaznacz, gdy po zwrocie lub anulowaniu wystawisz fakturę korygującą.
+   */
+  corrected?: boolean | null;
+  period?: string | null;
+  sequence?: number | null;
+  document?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoice-files".
+ */
+export interface InvoiceFile {
+  id: number;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Zgłoszenia bez podpisu. Najwygodniej odpowiadać na stronie /praca/zgloszenia.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports".
+ */
+export interface Report {
+  id: number;
+  day: string;
+  topic: 'safety' | 'pay' | 'people' | 'quality' | 'idea' | 'other';
+  status: 'new' | 'open' | 'closed';
+  message: string;
+  /**
+   * Zobaczy ją tylko osoba, która zna kod zgłoszenia.
+   */
+  reply?: string | null;
+  codeHash: string;
+}
+/**
  * Osoby, które mogą logować się do panelu sklepu.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1212,6 +1338,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'employees';
         value: number | Employee;
+      } | null)
+    | ({
+        relationTo: 'payouts';
+        value: number | Payout;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: number | Invoice;
+      } | null)
+    | ({
+        relationTo: 'invoice-files';
+        value: number | InvoiceFile;
+      } | null)
+    | ({
+        relationTo: 'reports';
+        value: number | Report;
       } | null)
     | ({
         relationTo: 'users';
@@ -1698,6 +1840,7 @@ export interface WorkDaysSelect<T extends boolean = true> {
   total?: T;
   missing?: T;
   minutes?: T;
+  payout?: T;
   submittedAt?: T;
   approvedAt?: T;
   updatedAt?: T;
@@ -1777,6 +1920,7 @@ export interface WorkshopFilesSelect<T extends boolean = true> {
 export interface EmployeesSelect<T extends boolean = true> {
   name?: T;
   segments?: T;
+  bankAccount?: T;
   active?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1796,6 +1940,86 @@ export interface EmployeesSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payouts_select".
+ */
+export interface PayoutsSelect<T extends boolean = true> {
+  employee?: T;
+  month?: T;
+  status?: T;
+  base?: T;
+  days?: T;
+  total?: T;
+  adjustments?:
+    | T
+    | {
+        kind?: T;
+        amount?: T;
+        note?: T;
+        id?: T;
+      };
+  paidAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices_select".
+ */
+export interface InvoicesSelect<T extends boolean = true> {
+  kind?: T;
+  number?: T;
+  partner?: T;
+  partnerNip?: T;
+  issueDate?: T;
+  dueDate?: T;
+  paidAt?: T;
+  gross?: T;
+  net?: T;
+  vat?: T;
+  file?: T;
+  note?: T;
+  ksefNumber?: T;
+  order?: T;
+  corrected?: T;
+  period?: T;
+  sequence?: T;
+  document?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoice-files_select".
+ */
+export interface InvoiceFilesSelect<T extends boolean = true> {
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports_select".
+ */
+export interface ReportsSelect<T extends boolean = true> {
+  day?: T;
+  topic?: T;
+  status?: T;
+  message?: T;
+  reply?: T;
+  codeHash?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2260,6 +2484,17 @@ export interface Setting {
     registry?: string | null;
   };
   /**
+   * Potrzebne, żeby strona /praca/faktury mogła wystawiać faktury. Odpowiedzi zna Twoja księgowość.
+   */
+  invoicing?: {
+    vat?: ('23' | 'zw') | null;
+    /**
+     * np. FV da numer FV/1/01/2027. Jeśli wystawiasz faktury także gdzie indziej, wpisz tu coś innego, np. SKLEP.
+     */
+    prefix?: string | null;
+    exemption?: string | null;
+  };
+  /**
    * Przepisy o bezpieczeństwie produktów wymagają podania w ofercie nazwy, adresu i kontaktu elektronicznego producenta.
    */
   manufacturer?: {
@@ -2661,6 +2896,13 @@ export interface SettingsSelect<T extends boolean = true> {
         nip?: T;
         regon?: T;
         registry?: T;
+      };
+  invoicing?:
+    | T
+    | {
+        vat?: T;
+        prefix?: T;
+        exemption?: T;
       };
   manufacturer?:
     | T

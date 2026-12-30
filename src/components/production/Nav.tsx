@@ -4,6 +4,7 @@ import { CalendarDays, ClipboardCheck, ClipboardList, Ruler, Wallet, type Lucide
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { isOfficePath } from '@/components/office/OfficeNav'
 import { cn } from '@/lib/cn'
 
 type Item = { href: string; label: string; icon: LucideIcon }
@@ -20,7 +21,7 @@ const OWNER: Item[] = [
   { href: '/praca/kalendarz', label: 'Kalendarz', icon: CalendarDays },
   { href: '/praca/zadania', label: 'Zadania', icon: ClipboardList },
   { href: '/praca/meble', label: 'Rysunki', icon: Ruler },
-  { href: '/praca/rozliczenie', label: 'Rozliczenie', icon: Wallet },
+  { href: '/praca/biuro', label: 'Biuro', icon: Wallet },
 ]
 
 /** Na telefonie pasek przy dolnej krawędzi, pod kciukiem; na komputerze zwykłe menu u góry. */
@@ -33,7 +34,7 @@ export function Nav({ role }: { role: 'employee' | 'owner' }) {
     >
       <ul className="flex md:gap-1">
         {(role === 'owner' ? OWNER : WORKER).map(({ href, label, icon: Icon }) => {
-          const current = href === '/praca' ? pathname === href : pathname.startsWith(href)
+          const current = href === '/praca' ? pathname === href : href === '/praca/biuro' ? isOfficePath(pathname) : pathname.startsWith(href)
           return (
             <li className="min-w-0 flex-1 md:flex-none" key={href}>
               <Link

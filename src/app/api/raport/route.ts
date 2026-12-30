@@ -1,3 +1,4 @@
+import { officeReport } from '@/lib/office/daily'
 import { getPayloadClient } from '@/lib/payload'
 import { hasKey } from '@/lib/production/keys'
 import { clientFingerprint, rateLimit } from '@/lib/rateLimit'
@@ -13,5 +14,7 @@ export async function GET(request: Request): Promise<Response> {
   const payload = await getPayloadClient()
   const key = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
   if (!(await hasKey(payload, 'reportKey', key))) return Response.json({ message: 'Brak dostępu.' }, { status: 401, headers })
-  return Response.json(await buildReport(payload), { headers })
+  // Osobny moduł biura korzysta z raportu, więc łączymy je dopiero tutaj.
+  const [report, office] = await Promise.all([buildReport(payload), officeReport(payload)])
+  return Response.json({ ...report, office }, { headers })
 }

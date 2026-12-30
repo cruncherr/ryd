@@ -149,6 +149,14 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 
 **Kalendarz zamówień** (`/praca/kalendarz`) — dzień wysyłki każdego zamówienia w toku. Termin liczy się z czasu realizacji, a Ty możesz wpisać własny. Przycisk *Utwórz link* daje adres do kalendarza w telefonie (Google, iPhone); nie ma w nim danych klientów. Obok jest klucz do codziennego raportu.
 
+**Biuro** (`/praca/biuro`) — cztery kroki, które wracają co miesiąc: zatwierdź dni pracy, wypłać wynagrodzenia, wystaw faktury, zapłać za zakupy. Strona otwiera się na poprzednim miesiącu, czyli tym do zamknięcia do 10. dnia. Na dole jest raport do wydruku i pliki do Excela.
+
+- *Wypłaty*: kwota to zatwierdzone dni plus premie, minus zaliczki, podatek i składki, które podaje księgowość. Termin to 10. dzień następnego miesiąca, a gdy wypada w dzień wolny — ostatni dzień roboczy przed nim. **Przelew robisz w swoim banku**: strona podaje numer konta, kwotę i tytuł, a Ty potem klikasz *Zapisz jako wypłacone*. Od tej chwili dni są zamknięte, a pracownik widzi wypłatę u siebie. Potrącenie inne niż podatek, składki i zaliczka zwykle wymaga pisemnej zgody pracownika.
+- *Faktury*: opłacone albo wysłane zamówienie firmowe czeka na liście *Do wystawienia*. Klientowi prywatnemu wystawisz fakturę po numerze zamówienia. Najpierw uzupełnij *Ustawienia → Firma*: dane firmy, NIP i to, czy jesteś płatnikiem VAT. Wystawionej faktury nie da się zmienić; korektę po zwrocie zrób z księgowością.
+- *KSeF*: strona przygotowuje plik w formacie FA(3), sprawdzony z urzędowym wzorem. Wczytujesz go w bezpłatnej Aplikacji Podatnika KSeF, a nadany numer wpisujesz przy fakturze. Strona sama nie łączy się z KSeF.
+- *Zakupy*: dodaj fakturę z terminem płatności, a strona przypomni o niej, zanim minie. Tej samej faktury nie da się wpisać dwa razy.
+- *Zgłoszenia anonimowe*: adres `/zgloszenie` daj zespołowi. Zapisuje się tylko temat, treść i dzień. Autor dostaje kod, którym przeczyta Twoją odpowiedź.
+
 **Wejścia do sklepu** — pulpit pokazuje wejścia i ich źródła z 7 dni. Licznik nie używa plików cookie i nie rozpoznaje osób. Linki w reklamach zakończ `?utm_source=nazwa` (np. `?utm_source=ulotka`), a zobaczysz, ile osób z nich weszło.
 
 **Treści** — strony informacyjne, teksty strony głównej, menu i stopka (*Ustawienia sklepu → Menu i stopka*). Stronę „Kontakt” możesz dostosować, tworząc w *Stronach* stronę o adresie `kontakt`.
@@ -183,11 +191,13 @@ Wpisz identyfikator **Google Analytics 4** lub **Meta Pixel** w *Ustawienia skle
 - instalacja na pustej bazie oraz kolejne wdrożenie (migracje);
 - dostępność: automatyczna kontrola reguł WCAG 2.1 A i AA na najważniejszych stronach — bez zastrzeżeń (nie zastępuje to próby z czytnikiem ekranu);
 - szybkość na symulowanym wolnym telefonie: główna treść stron z ofertą pojawia się w 1–1,6 s, układ nie „skacze” w trakcie ładowania;
-- ponad 140 testów jednostkowych i 70 testów przeglądarkowych (`pnpm test`, `pnpm test:e2e`).
+- plik faktury do KSeF: zgodny z urzędowym wzorem FA(3) — dla firmy, osoby prywatnej i sprzedawcy zwolnionego z VAT;
+- ponad 180 testów jednostkowych i 100 testów przeglądarkowych (`pnpm test`, `pnpm test:e2e`).
 
 **Niesprawdzone — zrób to przed startem:**
 
 - **Płatności online.** Obsługa powiadomień od Stripe była testowana podpisanymi zgłoszeniami próbnymi; prawdziwe połączenie ze Stripe — nie (wymaga Twojego konta). Przetestuj na kluczach testowych.
+- **Faktura w prawdziwym KSeF.** Pierwszy plik wczytaj razem z księgową i sprawdź, czy system nadał numer.
 - **Dostarczalność e-maili** u Twojego dostawcy poczty (ustaw rekordy SPF i DKIM domeny, inaczej wiadomości mogą trafiać do spamu).
 - **Prawdziwe telefony i przeglądarki inne niż Chrome** (Safari, Firefox) — sprawdzono w emulacji telefonu w Chromium.
 - **Google Analytics i Meta Pixel** — sprawdzono, że uruchamiają się dopiero po zgodzie i dostają zdarzenia; nie sprawdzono, co widać w ich panelach.
@@ -262,6 +272,7 @@ Kilka zasad, na których opiera się sklep:
 - **Zamówienia i wiadomości** są dostępne wyłącznie dla zalogowanych administratorów; witryna zapisuje je przez serwer. Strona zamówienia klienta jest chroniona losowym kluczem w adresie.
 - **Uruchomienie sklepu** blokuje walidacja pola „Stan sklepu” (`src/lib/launch.ts`).
 - **Pracownicy** mają osobną kolekcję kont (`employees`). Uprawnienia do sklepu daje wyłącznie konto z kolekcji `users` (`src/access`), a ciasteczko pracownika jest zaszyfrowane i działa tylko pod `/praca`.
+- **Biuro** (`src/lib/office`): wypłaty i zgłoszenia zapisuje tylko serwer, wystawione faktury są niezmienne, a zgłoszenie anonimowe nie ma daty z godziną, adresu IP ani konta.
 - **Ruch i dotyk**: animacje tylko `transform`/`opacity`, krótkie, z wariantem dla „ograniczonego ruchu”; efekty najechania tylko na urządzeniach ze wskaźnikiem.
 
 ### Serwer VPS w home.pl (lub innym dostawcy)

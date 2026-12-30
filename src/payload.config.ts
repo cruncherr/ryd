@@ -14,11 +14,15 @@ import { Counters } from './collections/Counters'
 import { DiscountCodes } from './collections/DiscountCodes'
 import { Employees } from './collections/Employees'
 import { Fabrics } from './collections/Fabrics'
+import { InvoiceFiles } from './collections/InvoiceFiles'
+import { Invoices } from './collections/Invoices'
 import { Media } from './collections/Media'
 import { Messages } from './collections/Messages'
 import { Orders } from './collections/Orders'
 import { Pages } from './collections/Pages'
+import { Payouts } from './collections/Payouts'
 import { Products } from './collections/Products'
+import { Reports } from './collections/Reports'
 import { Reviews } from './collections/Reviews'
 import { ShippingMethods } from './collections/ShippingMethods'
 import { Visits } from './collections/Visits'
@@ -62,7 +66,7 @@ export default buildConfig({
       beforeDashboard: ['@/components/admin/BeforeDashboard'],
     },
   },
-  collections: [Products, Fabrics, Categories, DiscountCodes, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, WorkDays, WorkshopCards, WorkshopFiles, Employees, Users, Visits, Counters],
+  collections: [Products, Fabrics, Categories, DiscountCodes, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, WorkDays, WorkshopCards, WorkshopFiles, Employees, Payouts, Invoices, InvoiceFiles, Reports, Users, Visits, Counters],
   globals: [Homepage, Production, Settings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
@@ -121,10 +125,10 @@ export default buildConfig({
       clientUploads: { access: ({ req }) => isShopUser(req) },
       alwaysInsertFields: true,
     }),
-    // Rysunki warsztatowe nie są publiczne: panel sprawdza uprawnienia przy każdym otwarciu,
+    // Rysunki warsztatowe i pliki faktur nie są publiczne: panel sprawdza uprawnienia przy każdym otwarciu,
     // a losowa końcówka nazwy sprawia, że adresu w magazynie nie da się zgadnąć.
     vercelBlobStorage({
-      collections: { 'workshop-files': true },
+      collections: { 'workshop-files': true, 'invoice-files': true },
       token: process.env.BLOB_READ_WRITE_TOKEN,
       addRandomSuffix: true,
       clientUploads: { access: ({ req }) => isShopUser(req) },

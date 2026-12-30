@@ -1,12 +1,16 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { OfficeNav } from '@/components/office/OfficeNav'
 import { DayStatusBadge } from '@/components/production/DayStatusBadge'
+import { MonthSwitch } from '@/components/production/MonthSwitch'
 import { EmptyState } from '@/components/production/Work'
 import { formatPLN } from '@/lib/money'
+import { dateText } from '@/lib/office/dates'
+import { ADJUSTMENTS, loadOwnPayout, signOf } from '@/lib/office/payouts'
 import { getPayloadClient } from '@/lib/payload'
-import { addMonths, isMonth, monthLabel, shortDayLabel, today } from '@/lib/production/days'
+import { isMonth, shortDayLabel, today } from '@/lib/production/days'
 import { plural } from '@/lib/production/format'
 import { hoursText } from '@/lib/production/pay'
 import { loadMonth } from '@/lib/production/reports'
@@ -20,26 +24,40 @@ export default async function SettlementPage({ searchParams }: PageProps<'/praca
   const current = today().slice(0, 7)
   const month = isMonth(asked) && asked <= current ? asked : current
   const owner = viewer.role === 'owner'
-  const rows = await loadMonth(await getPayloadClient(), month, owner ? undefined : viewer.id)
+  const payload = await getPayloadClient()
+  const [rows, payout] = await Promise.all([loadMonth(payload, month, owner ? undefined : viewer.id), owner ? null : loadOwnPayout(payload, month, viewer.id)])
 
   return (
     <>
+      {owner && <OfficeNav />}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display-3">Rozliczenie</h1>
-        <div className="flex items-center gap-1">
-          <Link aria-label="Poprzedni miesiąc" className="icon-btn" href={`/praca/rozliczenie?miesiac=${addMonths(month, -1)}`}>
-            <ChevronLeft aria-hidden="true" size={20} strokeWidth={1.75} />
-          </Link>
-          <p className="min-w-36 text-center font-medium">{monthLabel(month)}</p>
-          {month < current ? (
-            <Link aria-label="Następny miesiąc" className="icon-btn" href={`/praca/rozliczenie?miesiac=${addMonths(month, 1)}`}>
-              <ChevronRight aria-hidden="true" size={20} strokeWidth={1.75} />
-            </Link>
-          ) : (
-            <span className="size-11" />
-          )}
-        </div>
+        <h1 className="display-3">{owner ? 'Rozliczenie pracy' : 'Rozliczenie'}</h1>
+        <MonthSwitch base="/praca/rozliczenie" max={current} month={month} />
       </div>
+
+      {payout && (
+        <section aria-label="Wypłata" className="mt-8 rounded-[var(--radius-panel)] bg-stage p-5 sm:p-6">
+          <p className="text-sm text-ink-soft">Wypłacono {dateText(payout.paidAt?.slice(0, 10) ?? today())}</p>
+          <p className="tabular text-3xl font-medium">{formatPLN(payout.total ?? 0)}</p>
+          {(payout.adjustments ?? []).length > 0 && (
+            <ul className="mt-4 border-t border-line-strong pt-3">
+              <li className="flex justify-between gap-4 py-1">
+                <span>Zatwierdzona praca</span>
+                <span className="tabular font-medium">{formatPLN(payout.base ?? 0)}</span>
+              </li>
+              {(payout.adjustments ?? []).map((row) => (
+                <li className="flex justify-between gap-4 py-1" key={row.id}>
+                  <span>
+                    {ADJUSTMENTS.find((item) => item.value === row.kind)?.label}
+                    {row.note && <span className="text-ink-soft"> · {row.note}</span>}
+                  </span>
+                  <span className="tabular font-medium">{formatPLN(row.amount * signOf(row.kind))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {rows.length === 0 ? (
         <div className="mt-8">
@@ -134,7 +152,7 @@ export default async function SettlementPage({ searchParams }: PageProps<'/praca
       )}
       {owner && rows.length > 0 && (
         <p className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5 text-sm text-ink-soft">
-          <span className="max-w-[60ch]">To jest wyliczenie z wpisanej pracy, a nie lista płac. Podatki, składki i godziny rozlicza księgowość.</span>
+          <span className="max-w-[60ch]">To jest wyliczenie z wpisanej pracy, a nie lista płac. Podatki, składki i godziny rozlicza księgowość. Przelewy przygotujesz w zakładce Wypłaty.</span>
           <a className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4" href={`/praca/rozliczenie/csv?miesiac=${month}`}>
             Pobierz do Excela
           </a>

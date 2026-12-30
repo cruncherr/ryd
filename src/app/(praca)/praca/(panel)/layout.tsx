@@ -33,7 +33,17 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <Nav role={viewer.role} />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pt-7 pb-28 md:pt-10 md:pb-20 print:max-w-none print:p-0">{children}</main>
+      <main className={`mx-auto w-full max-w-5xl flex-1 px-5 pt-7 md:pt-10 md:pb-20 ${viewer.role === 'owner' ? 'pb-28' : 'pb-12'} print:max-w-none print:p-0`}>{children}</main>
+      {viewer.role === 'employee' && (
+        <footer className="mx-auto w-full max-w-5xl px-5 pb-28 text-sm text-ink-soft md:pb-8 print:hidden">
+          Coś jest nie tak, a nie chcesz się podpisywać?{' '}
+          {/* Zwykły odnośnik, nie <Link>: zgłoszenie ma się otworzyć jako osobna strona, bez śladu tej. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="font-medium text-ink underline underline-offset-4" href="/zgloszenie" rel="noreferrer">
+            Zgłoś anonimowo
+          </a>
+        </footer>
+      )}
     </>
   )
 }

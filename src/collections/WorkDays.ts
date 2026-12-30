@@ -124,12 +124,29 @@ export const WorkDays: CollectionConfig = {
         { name: 'minutes', type: 'number', label: 'Czas pracy (min)', admin: { readOnly: true, width: '34%' } },
       ],
     },
+    {
+      name: 'payout',
+      type: 'relationship',
+      relationTo: 'payouts',
+      label: 'Wypłata',
+      index: true,
+      admin: { position: 'sidebar', readOnly: true, description: 'Dzień objęty wypłatą jest zamknięty. Żeby go zmienić, cofnij wypłatę na stronie /praca/wyplaty.' },
+    },
     { name: 'submittedAt', type: 'date', label: 'Wysłano', admin: { position: 'sidebar', readOnly: true } },
     { name: 'approvedAt', type: 'date', label: 'Zatwierdzono', admin: { position: 'sidebar', readOnly: true } },
   ],
   hooks: {
+    beforeDelete: [
+      async ({ id, req }) => {
+        const day = await req.payload.findByID({ collection: 'work-days', id, depth: 0, req, select: { payout: true } })
+        if (day.payout) throw new APIError('Ten dzień jest już wypłacony. Żeby go usunąć, cofnij najpierw wypłatę.', 400, null, true)
+      },
+    ],
     beforeChange: [
       async ({ data, originalDoc, req }) => {
+        // Wypłacony dzień jest zamknięty: wypłata zmienia tylko powiązanie, a treść i stan zostają.
+        if (originalDoc?.payout && data.payout === undefined) data.payout = originalDoc.payout
+        if (originalDoc?.payout && data.payout) throw new APIError('Ten dzień jest już wypłacony. Żeby go zmienić, cofnij najpierw wypłatę.', 400, null, true)
         const next = { ...originalDoc, ...data }
         const status = next.status ?? 'draft'
         // Stawka zapisuje się przy elemencie, więc późniejsza zmiana cennika nie rusza pracy już wykonanej.

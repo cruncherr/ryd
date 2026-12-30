@@ -1,6 +1,7 @@
 import { APIError, ValidationError, type CollectionConfig, type Endpoint } from 'payload'
 
 import { isAdmin } from '@/access'
+import { formatAccount, isAccount } from '@/lib/office/account'
 import { SEGMENTS } from '@/lib/production/parts'
 
 const MIN_PASSWORD = 8
@@ -58,6 +59,14 @@ export const Employees: CollectionConfig = {
       admin: { description: 'Pracownik widzi rysunki, zadania i stawki tylko z tych działów. Możesz wybrać kilka.' },
     },
     {
+      name: 'bankAccount',
+      type: 'text',
+      label: 'Numer konta do wypłat',
+      validate: (value: unknown) => !value || isAccount(value) || 'Sprawdź numer konta: powinien mieć 26 cyfr, a ten ma literówkę.',
+      hooks: { beforeChange: [({ value }) => (value ? formatAccount(String(value)) : value)] },
+      admin: { placeholder: '00 0000 0000 0000 0000 0000 0000', description: 'Widzisz go tylko Ty. Pokazuje się przy wypłacie na stronie /praca/wyplaty.' },
+    },
+    {
       name: 'active',
       type: 'checkbox',
       label: 'Aktywne konto',
@@ -86,9 +95,12 @@ export const Employees: CollectionConfig = {
     ],
     beforeDelete: [
       async ({ id, req }) => {
-        const days = await req.payload.count({ collection: 'work-days', where: { employee: { equals: id } }, req })
-        if (days.totalDocs > 0) {
-          throw new APIError('Ten pracownik ma zapisane dni pracy. Zamiast usuwać, odznacz „Aktywne konto” — rozliczenia zostaną.', 400, null, true)
+        const [days, payouts] = await Promise.all([
+          req.payload.count({ collection: 'work-days', where: { employee: { equals: id } }, req }),
+          req.payload.count({ collection: 'payouts', where: { employee: { equals: id } }, req }),
+        ])
+        if (days.totalDocs + payouts.totalDocs > 0) {
+          throw new APIError('Ten pracownik ma zapisane dni pracy lub wypłaty. Zamiast usuwać, odznacz „Aktywne konto” — rozliczenia zostaną.', 400, null, true)
         }
       },
     ],

@@ -4,6 +4,7 @@ import { anyone, isAdmin, isAdminField } from '@/access'
 import { amountField } from '@/fields/amount'
 import { revalidateGlobalAfterChange } from '@/hooks/revalidate'
 import { blockingProblems, getLaunchChecklist } from '@/lib/launch'
+import { DEFAULT_EXEMPTION, VAT_RATES } from '@/lib/office/invoices'
 import type { Setting } from '@/payload-types'
 
 const navFields = [
@@ -171,6 +172,37 @@ export const Settings: GlobalConfig = {
                     placeholder: 'np. CEIDG albo KRS 0000000000, Sąd Rejonowy…',
                     description: 'Dla spółek: numer KRS i sąd rejestrowy. Dla działalności jednoosobowej: CEIDG.',
                   },
+                },
+              ],
+            },
+            {
+              name: 'invoicing',
+              type: 'group',
+              label: 'Faktury',
+              admin: { description: 'Potrzebne, żeby strona /praca/faktury mogła wystawiać faktury. Odpowiedzi zna Twoja księgowość.' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'vat', type: 'select', label: 'VAT', options: VAT_RATES.map(({ value, label }) => ({ value, label })), admin: { width: '60%' } },
+                    {
+                      name: 'prefix',
+                      type: 'text',
+                      label: 'Początek numeru faktury',
+                      defaultValue: 'FV',
+                      maxLength: 12,
+                      validate: (value: unknown) => !value || (typeof value === 'string' && /^[A-Za-z0-9-]+$/.test(value)) || 'Użyj liter, cyfr i myślnika.',
+                      admin: { width: '40%', description: 'np. FV da numer FV/1/01/2027. Jeśli wystawiasz faktury także gdzie indziej, wpisz tu coś innego, np. SKLEP.' },
+                    },
+                  ],
+                },
+                {
+                  name: 'exemption',
+                  type: 'text',
+                  label: 'Podstawa zwolnienia z VAT',
+                  defaultValue: DEFAULT_EXEMPTION,
+                  maxLength: 200,
+                  admin: { condition: (_, siblingData) => siblingData?.vat === 'zw' },
                 },
               ],
             },
