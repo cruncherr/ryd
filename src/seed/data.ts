@@ -672,7 +672,7 @@ export const HOMEPAGE_V4 = {
 
 /** Numer ostatniej jednorazowej aktualizacji danych startowych (Ustawienia → pole ukryte `seedVersion`). */
 /** Numer najnowszej jednorazowej aktualizacji danych startowych (patrz `upgradeSeed`). */
-export const SEED_VERSION = 7
+export const SEED_VERSION = 8
 
 /** Wspólne dane techniczne łóżek; zdjęcia to wizualizacje, więc mówimy o tym wprost. */
 const BED_SPECS = [
@@ -851,5 +851,8 @@ export const SHIPPED_PAGES: Record<string, string[]> = {
     '1c0c2fc63237269f77566f2a40a66908d4d3cfccd4680ebe69976bfdc6898057',
   ],
   'o-nas': ['8a302673a869466b0d37b4b0b0981e27ee5dafb2a23722ef2fdfef8a8ebce70e'],
-  'polityka-prywatnosci': ['05da86836798e3fa38db709ea6d7187417d4bb7cb0da956c0be5ea3088e0a9d1'],
+  'polityka-prywatnosci': [
+    '05da86836798e3fa38db709ea6d7187417d4bb7cb0da956c0be5ea3088e0a9d1',
+    '167b5b87087b5389c3ef1940abbef34dcc994f64f319c71847e15e4aa9608d14',
+  ],
 }

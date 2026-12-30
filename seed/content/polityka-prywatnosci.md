@@ -22,6 +22,8 @@ Administratorem danych osobowych jest Sprzedawca prowadzący sklep. Jego pełne 
 
 **Statystyka i marketing.** Narzędzia analityczne i marketingowe uruchamiamy wyłącznie wtedy, gdy wyrazisz na to zgodę w banerze plików cookie (art. 6 ust. 1 lit. a RODO). Zgodę możesz w każdej chwili wycofać.
 
+**Licznik odwiedzin.** Sklep liczy, ile razy w ciągu dnia otwarto poszczególne strony i skąd przyszły wejścia, np. z wyszukiwarki. Zapisujemy same łączne liczby. Licznik nie używa plików cookie, nie zapisuje adresów IP i nie pozwala rozpoznać konkretnej osoby.
+
 Podanie danych jest dobrowolne, ale niezbędne do złożenia zamówienia, uzyskania odpowiedzi na zapytanie lub skorzystania z wybranej usługi, np. wysyłki próbek.
 
 ## Komu przekazujemy dane

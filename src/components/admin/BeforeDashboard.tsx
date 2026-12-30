@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { ORDER_STATUSES, PAYMENT_STATUSES, labelOf } from '@/lib/constants'
 import { blockingProblems, getLaunchChecklist } from '@/lib/launch'
 import { formatPLN } from '@/lib/money'
+import { addDays, today } from '@/lib/production/days'
 import { missingForSale } from '@/lib/productInfo'
+import { loadVisits } from '@/lib/report'
 
 import './dashboard.css'
 
@@ -13,7 +15,8 @@ import './dashboard.css'
  * Pulpit panelu: stan sklepu, lista kontrolna przed startem i ostatnie zamówienia.
  */
 export default async function BeforeDashboard({ payload }: { payload: Payload }) {
-  const [settings, checklist, recentOrders, newOrders, openMessages, pendingReviews, newWithdrawals, drafts] = await Promise.all([
+  const day = today()
+  const [settings, checklist, recentOrders, newOrders, openMessages, pendingReviews, newWithdrawals, drafts, daysToApprove, employees, uncheckedCards, visits] = await Promise.all([
     payload.findGlobal({ slug: 'settings', depth: 0 }),
     getLaunchChecklist(payload),
     payload.find({ collection: 'orders', limit: 5, sort: '-createdAt', depth: 0 }),
@@ -29,6 +32,10 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
       sort: 'sortOrder',
       select: { title: true, price: true, dimensions: true, variants: true },
     }),
+    payload.count({ collection: 'work-days', where: { status: { equals: 'submitted' } } }),
+    payload.count({ collection: 'employees' }),
+    payload.count({ collection: 'workshop-cards', where: { verified: { not_equals: true } } }),
+    loadVisits(payload, addDays(day, -6), day),
   ])
 
   const isLive = settings.storeStatus === 'live'
@@ -74,6 +81,10 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
         <Link className="ryd-dash__stat" href="/admin/collections/withdrawals?where[status][equals]=new">
           <span className="ryd-dash__stat-value">{newWithdrawals.totalDocs}</span>
           <span className="ryd-dash__stat-label">nowe odstąpienia od umowy</span>
+        </Link>
+        <Link className="ryd-dash__stat" href="/praca/zatwierdzanie" prefetch={false}>
+          <span className="ryd-dash__stat-value">{daysToApprove.totalDocs}</span>
+          <span className="ryd-dash__stat-label">dni pracy do zatwierdzenia</span>
         </Link>
         <Link className="ryd-dash__stat" href="/" target="_blank">
           <span className="ryd-dash__stat-value">↗</span>
@@ -129,6 +140,67 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
           </ul>
         </section>
       )}
+
+      <section className="ryd-dash__card">
+        <h3 className="ryd-dash__card-title">Produkcja i terminy</h3>
+        <ul className="ryd-dash__list">
+          <li className="ryd-dash__item">
+            <div className="ryd-dash__item-body">
+              <Link className="ryd-dash__item-label" href="/praca/kalendarz" prefetch={false}>
+                Kalendarz zamówień
+              </Link>
+              <p className="ryd-dash__hint">Dni wysyłki wszystkich zamówień w toku. Możesz go też dodać do kalendarza w telefonie.</p>
+            </div>
+          </li>
+          <li className="ryd-dash__item">
+            <div className="ryd-dash__item-body">
+              <Link className="ryd-dash__item-label" href={employees.totalDocs === 0 ? '/admin/collections/employees/create' : '/praca/zatwierdzanie'} prefetch={false}>
+                {employees.totalDocs === 0 ? 'Dodaj pierwszego pracownika' : 'Dni pracy pracowników'}
+              </Link>
+              <p className="ryd-dash__hint">Pracownicy logują się na stronie /praca i wpisują wykonane elementy. Ty zatwierdzasz dzień i widzisz rozliczenie miesiąca.</p>
+            </div>
+          </li>
+          <li className="ryd-dash__item">
+            <div className="ryd-dash__item-body">
+              <Link className="ryd-dash__item-label" href="/admin/collections/workshop-cards" prefetch={false}>
+                Karty warsztatowe
+              </Link>
+              <p className="ryd-dash__hint">
+                {uncheckedCards.totalDocs > 0
+                  ? `Do sprawdzenia: ${uncheckedCards.totalDocs}. Popraw elementy i wymiary, a potem zaznacz „Wymiary sprawdzone”.`
+                  : 'Wszystkie wymiary są sprawdzone.'}
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section className="ryd-dash__card">
+        <h3 className="ryd-dash__card-title">
+          Wejścia do sklepu z ostatnich 7 dni
+          <span className="ryd-dash__count">{visits.visits}</span>
+        </h3>
+        {visits.sources.length === 0 ? (
+          <p className="ryd-dash__empty">Nie ma jeszcze wejść. Twoje nie są liczone, jeśli w tej samej przeglądarce masz otwarty panel.</p>
+        ) : (
+          <table className="ryd-dash__table">
+            <thead>
+              <tr>
+                <th>Skąd przyszli goście</th>
+                <th className="is-number">Wejścia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visits.sources.map((source) => (
+                <tr key={source.name}>
+                  <td>{source.name}</td>
+                  <td className="is-number">{source.visits}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       <section className="ryd-dash__card">
         <h3 className="ryd-dash__card-title">Ostatnie zamówienia</h3>

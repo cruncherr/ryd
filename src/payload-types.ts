@@ -63,6 +63,7 @@ export type SupportedTimezones =
 
 export interface Config {
   auth: {
+    employees: EmployeeAuthOperations;
     users: UserAuthOperations;
   };
   blocks: {};
@@ -78,7 +79,12 @@ export interface Config {
     messages: Message;
     pages: Page;
     media: Media;
+    'work-days': WorkDay;
+    'workshop-cards': WorkshopCard;
+    'workshop-files': WorkshopFile;
+    employees: Employee;
     users: User;
+    visits: Visit;
     counters: Counter;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -98,7 +104,12 @@ export interface Config {
     messages: MessagesSelect<false> | MessagesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'work-days': WorkDaysSelect<false> | WorkDaysSelect<true>;
+    'workshop-cards': WorkshopCardsSelect<false> | WorkshopCardsSelect<true>;
+    'workshop-files': WorkshopFilesSelect<false> | WorkshopFilesSelect<true>;
+    employees: EmployeesSelect<false> | EmployeesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    visits: VisitsSelect<false> | VisitsSelect<true>;
     counters: CountersSelect<false> | CountersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -111,20 +122,38 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     homepage: Homepage;
+    production: Production;
     settings: Setting;
   };
   globalsSelect: {
     homepage: HomepageSelect<false> | HomepageSelect<true>;
+    production: ProductionSelect<false> | ProductionSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
   };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User;
+  user: Employee | User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
+  };
+}
+export interface EmployeeAuthOperations {
+  forgotPassword: {
+    username: string;
+  };
+  login: {
+    password: string;
+    username: string;
+  };
+  registerFirstUser: {
+    password: string;
+    username: string;
+  };
+  unlock: {
+    username: string;
   };
 }
 export interface UserAuthOperations {
@@ -672,6 +701,10 @@ export interface Order {
    */
   internalNote?: string | null;
   /**
+   * Widać ją w kalendarzu zamówień. Puste pole = termin wyliczony z czasu realizacji mebla.
+   */
+  dueDate?: string | null;
+  /**
    * Złożone, gdy sklep był w trybie przygotowania.
    */
   isTest?: boolean | null;
@@ -846,6 +879,205 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Zapis pracy. Najwygodniej zatwierdzać dni na stronie /praca/zatwierdzanie — tutaj możesz coś poprawić ręcznie.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work-days".
+ */
+export interface WorkDay {
+  id: number;
+  employee: number | Employee;
+  date: string;
+  status: 'draft' | 'submitted' | 'returned' | 'approved';
+  start?: string | null;
+  end?: string | null;
+  breakMinutes?: number | null;
+  entries?:
+    | {
+        partName: string;
+        productTitle: string;
+        segment: 'stolarnia' | 'wyklejarnia' | 'szycie' | 'tapicernia';
+        quantity: number;
+        rate?: number | null;
+        note?: string | null;
+        orderNumber?: string | null;
+        card?: (number | null) | WorkshopCard;
+        partId?: string | null;
+        shopOrder?: (number | null) | Order;
+        orderItem?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  extras?:
+    | {
+        description: string;
+        minutes?: number | null;
+        amount?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  workerNote?: string | null;
+  /**
+   * Pracownik zobaczy ją przy tym dniu.
+   */
+  ownerComment?: string | null;
+  total?: number | null;
+  missing?: number | null;
+  minutes?: number | null;
+  submittedAt?: string | null;
+  approvedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Konta do panelu pracownika pod adresem /praca. Pracownik nie widzi panelu sklepu, danych klientów, cen sprzedaży ani pracy innych osób.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employees".
+ */
+export interface Employee {
+  id: number;
+  name: string;
+  /**
+   * Pracownik widzi rysunki, zadania i stawki tylko z tych działów. Możesz wybrać kilka.
+   */
+  segments: ('stolarnia' | 'wyklejarnia' | 'szycie' | 'tapicernia')[];
+  /**
+   * Odznacz, gdy ktoś przestaje u Ciebie pracować. Straci dostęp od razu, a jego rozliczenia zostaną.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  email?: string | null;
+  username: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'employees';
+}
+/**
+ * Elementy, wymiary i stawki dla każdego mebla. Karta powstaje sama razem z produktem — wystarczy ją sprawdzić.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workshop-cards".
+ */
+export interface WorkshopCard {
+  id: number;
+  title?: string | null;
+  product: number | Product;
+  /**
+   * Zaznacz, gdy elementy i wymiary się zgadzają. Do tego czasu pracownik widzi na rysunku ostrzeżenie „Projekt”.
+   */
+  verified?: boolean | null;
+  /**
+   * Kolejność ustala numery na rysunku.
+   */
+  parts?:
+    | {
+        name: string;
+        /**
+         * Ustala miejsce na rysunku i stawkę z cennika.
+         */
+        kind:
+          | 'seat'
+          | 'chaise'
+          | 'arm'
+          | 'back'
+          | 'headrest'
+          | 'sleeper'
+          | 'headboard'
+          | 'rail'
+          | 'footboard'
+          | 'body'
+          | 'top'
+          | 'base'
+          | 'panel'
+          | 'cushion'
+          | 'mattress'
+          | 'assembly'
+          | 'other';
+        quantity: number;
+        segments: ('stolarnia' | 'wyklejarnia' | 'szycie' | 'tapicernia')[];
+        width?: number | null;
+        depth?: number | null;
+        height?: number | null;
+        materials?: string | null;
+        rates?: {
+          stolarnia?: number | null;
+          wyklejarnia?: number | null;
+          szycie?: number | null;
+          tapicernia?: number | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  instructions?: {
+    /**
+     * Tylko to, co dotyczy tego mebla. Ogólne zasady działu są w „Cennik i zasady pracy”.
+     */
+    stolarnia?: string | null;
+    /**
+     * Tylko to, co dotyczy tego mebla. Ogólne zasady działu są w „Cennik i zasady pracy”.
+     */
+    wyklejarnia?: string | null;
+    /**
+     * Tylko to, co dotyczy tego mebla. Ogólne zasady działu są w „Cennik i zasady pracy”.
+     */
+    szycie?: string | null;
+    /**
+     * Tylko to, co dotyczy tego mebla. Ogólne zasady działu są w „Cennik i zasady pracy”.
+     */
+    tapicernia?: string | null;
+  };
+  drawings?:
+    | {
+        file: number | WorkshopFile;
+        /**
+         * Puste = dla wszystkich.
+         */
+        segments?: ('stolarnia' | 'wyklejarnia' | 'szycie' | 'tapicernia')[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Twoje rysunki i zdjęcia dla warsztatu (PDF, JPG, PNG). Nie są widoczne w sklepie.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workshop-files".
+ */
+export interface WorkshopFile {
+  id: number;
+  title?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * Osoby, które mogą logować się do panelu sklepu.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -873,6 +1105,18 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "visits".
+ */
+export interface Visit {
+  id: number;
+  day: string;
+  path: string;
+  source: string;
+  views: number;
+  visits: number;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -954,18 +1198,43 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'work-days';
+        value: number | WorkDay;
+      } | null)
+    | ({
+        relationTo: 'workshop-cards';
+        value: number | WorkshopCard;
+      } | null)
+    | ({
+        relationTo: 'workshop-files';
+        value: number | WorkshopFile;
+      } | null)
+    | ({
+        relationTo: 'employees';
+        value: number | Employee;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'visits';
+        value: number | Visit;
       } | null)
     | ({
         relationTo: 'counters';
         value: number | Counter;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'employees';
+        value: number | Employee;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -975,10 +1244,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'employees';
+        value: number | Employee;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   key?: string | null;
   value?:
     | {
@@ -1263,6 +1537,7 @@ export interface OrdersSelect<T extends boolean = true> {
   trackingNumber?: T;
   trackingUrl?: T;
   internalNote?: T;
+  dueDate?: T;
   isTest?: T;
   shippingMethod?: T;
   termsAcceptedAt?: T;
@@ -1385,6 +1660,145 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work-days_select".
+ */
+export interface WorkDaysSelect<T extends boolean = true> {
+  employee?: T;
+  date?: T;
+  status?: T;
+  start?: T;
+  end?: T;
+  breakMinutes?: T;
+  entries?:
+    | T
+    | {
+        partName?: T;
+        productTitle?: T;
+        segment?: T;
+        quantity?: T;
+        rate?: T;
+        note?: T;
+        orderNumber?: T;
+        card?: T;
+        partId?: T;
+        shopOrder?: T;
+        orderItem?: T;
+        id?: T;
+      };
+  extras?:
+    | T
+    | {
+        description?: T;
+        minutes?: T;
+        amount?: T;
+        id?: T;
+      };
+  workerNote?: T;
+  ownerComment?: T;
+  total?: T;
+  missing?: T;
+  minutes?: T;
+  submittedAt?: T;
+  approvedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workshop-cards_select".
+ */
+export interface WorkshopCardsSelect<T extends boolean = true> {
+  title?: T;
+  product?: T;
+  verified?: T;
+  parts?:
+    | T
+    | {
+        name?: T;
+        kind?: T;
+        quantity?: T;
+        segments?: T;
+        width?: T;
+        depth?: T;
+        height?: T;
+        materials?: T;
+        rates?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        id?: T;
+      };
+  instructions?:
+    | T
+    | {
+        stolarnia?: T;
+        wyklejarnia?: T;
+        szycie?: T;
+        tapicernia?: T;
+      };
+  drawings?:
+    | T
+    | {
+        file?: T;
+        segments?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workshop-files_select".
+ */
+export interface WorkshopFilesSelect<T extends boolean = true> {
+  title?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employees_select".
+ */
+export interface EmployeesSelect<T extends boolean = true> {
+  name?: T;
+  segments?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  username?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -1406,6 +1820,17 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "visits_select".
+ */
+export interface VisitsSelect<T extends boolean = true> {
+  day?: T;
+  path?: T;
+  source?: T;
+  views?: T;
+  visits?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1672,6 +2097,123 @@ export interface Homepage {
   createdAt?: string | null;
 }
 /**
+ * Ile płacisz za jedną sztukę elementu w każdym dziale. Puste pole znaczy „stawka do ustalenia”. Gdy konkretny mebel ma inną stawkę, wpisz ją w jego karcie warsztatowej.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "production".
+ */
+export interface Production {
+  id: number;
+  rates?: {
+    seat?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    chaise?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    arm?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    back?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    headrest?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    sleeper?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    headboard?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    rail?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    footboard?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    body?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    top?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    base?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    panel?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    cushion?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    mattress?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+    assembly?: {
+      stolarnia?: number | null;
+      wyklejarnia?: number | null;
+      szycie?: number | null;
+      tapicernia?: number | null;
+    };
+  };
+  rules?: {
+    stolarnia?: string | null;
+    wyklejarnia?: string | null;
+    szycie?: string | null;
+    tapicernia?: string | null;
+  };
+  calendarKey?: string | null;
+  reportKey?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Nazwa sklepu, dane firmy, płatności i menu. Zmiany widać w sklepie od razu po zapisaniu.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1931,6 +2473,157 @@ export interface HomepageSelect<T extends boolean = true> {
         title?: T;
         text?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "production_select".
+ */
+export interface ProductionSelect<T extends boolean = true> {
+  rates?:
+    | T
+    | {
+        seat?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        chaise?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        arm?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        back?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        headrest?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        sleeper?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        headboard?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        rail?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        footboard?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        body?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        top?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        base?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        panel?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        cushion?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        mattress?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+        assembly?:
+          | T
+          | {
+              stolarnia?: T;
+              wyklejarnia?: T;
+              szycie?: T;
+              tapicernia?: T;
+            };
+      };
+  rules?:
+    | T
+    | {
+        stolarnia?: T;
+        wyklejarnia?: T;
+        szycie?: T;
+        tapicernia?: T;
+      };
+  calendarKey?: T;
+  reportKey?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

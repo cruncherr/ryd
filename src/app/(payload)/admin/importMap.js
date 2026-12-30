@@ -32,6 +32,9 @@ import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloa
 import { FabricColorRowLabel as FabricColorRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { OrderItemRowLabel as OrderItemRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { default as default_68cb5732f6bc7c014dfa2820e3e9c596 } from '@/components/admin/OrderSidebar'
+import { WorkEntryRowLabel as WorkEntryRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
+import { PartRowLabel as PartRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
+import { WorkshopLink as WorkshopLink_11223b9c8328d74373a59622cc11bdf6 } from '@/components/admin/WorkshopLink'
 import { default as default_bbc5fe463cfe36a69c8401a7b88a9430 } from '@/components/admin/ExtraItemInfo'
 import { NavRowLabel as NavRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { default as default_534076e2c753ea5d539a54b05f456b1b } from '@/components/admin/Icon'
@@ -76,6 +79,9 @@ export const importMap = {
   "@/components/admin/RowLabels#FabricColorRowLabel": FabricColorRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/RowLabels#OrderItemRowLabel": OrderItemRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/OrderSidebar#default": default_68cb5732f6bc7c014dfa2820e3e9c596,
+  "@/components/admin/RowLabels#WorkEntryRowLabel": WorkEntryRowLabel_602181e9d445b98d48bce238807017cb,
+  "@/components/admin/RowLabels#PartRowLabel": PartRowLabel_602181e9d445b98d48bce238807017cb,
+  "@/components/admin/WorkshopLink#WorkshopLink": WorkshopLink_11223b9c8328d74373a59622cc11bdf6,
   "@/components/admin/ExtraItemInfo#default": default_bbc5fe463cfe36a69c8401a7b88a9430,
   "@/components/admin/RowLabels#NavRowLabel": NavRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/Icon#default": default_534076e2c753ea5d539a54b05f456b1b,

@@ -1,6 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 
-import { isAdmin } from '@/access'
+import { isAdmin, isShopUser } from '@/access'
 import { amountField } from '@/fields/amount'
 import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '@/lib/constants'
 
@@ -295,6 +295,17 @@ export const Orders: CollectionConfig = {
       },
     },
     {
+      name: 'dueDate',
+      type: 'date',
+      label: 'Planowana wysyłka',
+      index: true,
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'd.MM.yyyy' },
+        description: 'Widać ją w kalendarzu zamówień. Puste pole = termin wyliczony z czasu realizacji mebla.',
+      },
+    },
+    {
       name: 'isTest',
       type: 'checkbox',
       label: 'Zamówienie testowe',
@@ -352,7 +363,7 @@ export const Orders: CollectionConfig = {
       path: '/:id/resend-emails',
       method: 'post',
       handler: async (req) => {
-        if (!req.user) return Response.json({ message: 'Brak uprawnień.' }, { status: 401 })
+        if (!isShopUser(req)) return Response.json({ message: 'Brak uprawnień.' }, { status: 401 })
         const id = Number(req.routeParams?.id)
         if (!Number.isInteger(id) || id <= 0) return Response.json({ message: 'Nieprawidłowe zamówienie.' }, { status: 400 })
 

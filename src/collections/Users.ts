@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { isAdmin } from '@/access'
+import { isAdmin, isShopUser } from '@/access'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -17,11 +17,12 @@ export const Users: CollectionConfig = {
     lockTime: 10 * 60 * 1000,
   },
   access: {
-    admin: ({ req }) => Boolean(req.user),
+    admin: ({ req }) => isShopUser(req),
     read: isAdmin,
     create: isAdmin,
     update: isAdmin,
     delete: isAdmin,
+    unlock: isAdmin,
   },
   fields: [
     {

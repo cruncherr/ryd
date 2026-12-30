@@ -22,7 +22,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       userAgent: '*',
       // Zdjęcia produktów wgrane lokalnie są podawane spod /api/media — muszą pozostać dostępne.
       allow: ['/', '/api/media/'],
-      disallow: ['/admin', '/api/', '/koszyk', '/zamowienie', '/platnosc'],
+      disallow: ['/admin', '/api/', '/koszyk', '/zamowienie', '/platnosc', '/praca'],
     },
     sitemap: `${getSiteUrl()}/sitemap.xml`,
   }

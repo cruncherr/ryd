@@ -1229,3 +1229,26 @@
     break-inside: avoid;
   }
 }
+
+/* Pasek postępu w panelu pracy: ten sam wygląd w każdej przeglądarce. */
+.work-progress {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-stage);
+
+  &::-webkit-progress-bar {
+    background: var(--color-stage);
+  }
+
+  &::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--color-success);
+  }
+
+  &::-moz-progress-bar {
+    border-radius: 999px;
+    background: var(--color-success);
+  }
+}

@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import { createLocalReq, type Payload } from 'payload'
 
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import fs from 'node:fs/promises'
@@ -56,7 +56,9 @@ import {
   SHIPPED_CARE,
   USAGE_BY_CATEGORY,
 } from './furniture'
+import { WORKSHOP_RULES } from './production'
 
+import { ensureWorkshopCard } from '@/lib/production/cards'
 import { richTextToPlainText } from '@/lib/richtext/plaintext'
 
 const SEED_DIR = path.resolve(process.cwd(), 'seed')
@@ -610,6 +612,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await upgradeToFixedSizes(payload)))
   done.push(...(await upgradeToFullCatalog(payload)))
   done.push(...(await upgradeToRealFurniture(payload)))
+  done.push(...(await upgradeToProduction(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
   // Podmieniamy tylko szkice, których nikt nie zmieniał w panelu.
@@ -932,7 +935,7 @@ async function upgradeToFullCatalog(payload: Payload): Promise<string[]> {
  */
 async function upgradeToRealFurniture(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 7) return []
   const done: string[] = []
 
   const [categories, fabrics, existing] = await Promise.all([
@@ -1055,6 +1058,37 @@ async function upgradeToRealFurniture(payload: Payload): Promise<string[]> {
       await payload.updateGlobal({ slug: 'homepage', data, context: { ...context } })
       done.push(`strona główna: ${Object.keys(data).join(', ')}`)
     }
+  }
+
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: 7 }, context: { ...context } })
+  return done
+}
+
+/**
+ * Jednorazowa aktualizacja nr 8: panel produkcji. Karty warsztatowe dla wszystkich mebli i ogólne zasady działów.
+ * Stawek nie wpisujemy — ustala je wyłącznie właściciel.
+ */
+async function upgradeToProduction(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+  const req = await createLocalReq({ context: { ...context } }, payload)
+
+  const products = await payload.find({
+    collection: 'products',
+    depth: 1,
+    limit: 500,
+    pagination: false,
+    select: { title: true, category: true, dimensions: true, sideChoice: true },
+  })
+  let created = 0
+  for (const product of products.docs) if (await ensureWorkshopCard(req, product)) created += 1
+  if (created > 0) done.push(`karty warsztatowe: ${created}`)
+
+  const production = await payload.findGlobal({ slug: 'production', depth: 0 })
+  if (!Object.values(production.rules ?? {}).some(Boolean)) {
+    await payload.updateGlobal({ slug: 'production', data: { rules: WORKSHOP_RULES }, context: { ...context } })
+    done.push('zasady działów')
   }
 
   await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })

@@ -1,6 +1,7 @@
 import type { Side } from '@/lib/constants'
 import { cn } from '@/lib/cn'
 import type { DrawingSize } from '@/lib/productInfo'
+import type { PartKind } from '@/lib/production/parts'
 
 type Props = {
   size: DrawingSize
@@ -9,6 +10,8 @@ type Props = {
   /** Narożnik: po której stronie jest szezlong. */
   side?: Side | null
   corner?: boolean
+  /** Numery elementów (karta warsztatowa); zwykły rysunek w sklepie ich nie ma. */
+  marks?: Partial<Record<PartKind, string>>
   className?: string
 }
 
@@ -67,6 +70,19 @@ function Measure({ x, y, length, label, vertical = false, small = false, outside
   )
 }
 
+/** Kółko z numerem elementu z listy pod rysunkiem. */
+function Mark({ x, y, label }: { x: number; y: number; label: string }) {
+  const width = Math.max(18, label.length * 6.4 + 9)
+  return (
+    <g>
+      <rect fill="var(--color-brand)" height={18} rx={9} width={width} x={x - width / 2} y={y - 9} />
+      <text className="tabular" fill="var(--color-paper)" fontSize={11} fontWeight={600} textAnchor="middle" x={x} y={y + 3.9}>
+        {label}
+      </text>
+    </g>
+  )
+}
+
 /** Łóżko z góry: gruby zagłówek, dwie poduszki i brzeg kołdry. */
 function BedLines({ x0, y0, w, d }: { x0: number; y0: number; w: number; d: number }) {
   const head = d * 0.065
@@ -99,7 +115,7 @@ function cushionLines(start: number, end: number, scale: number): number[] {
 }
 
 /** Rzut z góry z naniesionymi wymiarami. */
-export function DimensionDrawing({ size, bed = false, side = 'right', corner = false, className }: Props) {
+export function DimensionDrawing({ size, bed = false, side = 'right', corner = false, marks, className }: Props) {
   const scale = Math.min((VIEW_W - PAD_X * 2) / size.width, (bed ? MAX_BED_H : MAX_DRAWING_H) / size.depth)
   const isCorner = !bed && (corner || Boolean(size.bodyDepth || size.chaiseWidth))
   const about = size.approximate ? 'ok. ' : ''
@@ -129,6 +145,26 @@ export function DimensionDrawing({ size, bed = false, side = 'right', corner = f
   // Podział siedziska na poduchy (bez szezlonga).
   const seatStart = isCorner ? (right ? x0 + arm : x0 + chaise) : x0 + arm
   const seatEnd = isCorner ? (right ? x0 + w - chaise : x0 + w - arm) : x0 + w - arm
+
+  const seatX = (seatStart + seatEnd) / 2
+  const seatY = y0 + back + (bodyDepth - back) / 2
+  const markPlaces: Partial<Record<PartKind, Array<[number, number]>>> = bed
+    ? {
+        headboard: [[x0 + w / 2, y0 + d * 0.0325]],
+        rail: [
+          [x0, y0 + d * 0.6],
+          [x0 + w, y0 + d * 0.6],
+        ],
+        footboard: [[x0 + w / 2, y0 + d]],
+      }
+    : {
+        seat: [[seatX, seatY - (marks?.sleeper ? 11 : 0)]],
+        sleeper: [[seatX, seatY + 13]],
+        chaise: [[right ? x0 + w - chaise / 2 : x0 + chaise / 2, y0 + d * 0.72]],
+        back: [[seatX + 26, y0 + back / 2]],
+        headrest: [[seatX - 26, y0 + back / 2]],
+        arm: [...(!isCorner || right ? [[x0 + arm / 2, seatY] as [number, number]] : []), ...(!isCorner || !right ? [[x0 + w - arm / 2, seatY] as [number, number]] : [])],
+      }
 
   return (
     <figure className={cn('m-0', className)}>
@@ -176,6 +212,12 @@ export function DimensionDrawing({ size, bed = false, side = 'right', corner = f
             ))}
           </>
         )}
+
+        {marks &&
+          Object.entries(markPlaces).flatMap(([kind, places]) => {
+            const label = marks[kind as PartKind]
+            return label ? places.map(([x, y]) => <Mark key={`${kind}-${x}`} label={label} x={x} y={y} />) : []
+          })}
 
         <Measure label={cm(size.width)} length={w} x={x0} y={y0 - 16} />
         {/* Pełna głębokość zawsze po stronie szezlonga, a głębokość samego siedziska — po przeciwnej. */}

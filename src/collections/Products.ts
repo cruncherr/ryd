@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig } from 'payload'
 
 import { isAdmin, nobodyField, publishedOrAdmin } from '@/access'
 import { amountField } from '@/fields/amount'
@@ -7,6 +7,7 @@ import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate
 import { AVAILABILITY, SIDES } from '@/lib/constants'
 import { effectivePrice } from '@/lib/money'
 import { appendPriceHistory, type PriceHistoryEntry } from '@/lib/priceHistory'
+import type { Product } from '@/payload-types'
 
 /**
  * Zapisuje historię cen opublikowanego produktu. Dzięki niej sklep sam pokazuje
@@ -41,6 +42,17 @@ const recordPriceHistory: CollectionBeforeChangeHook = ({ data, originalDoc, con
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 
+/** Każdy produkt ma swoją kartę warsztatową (elementy, wymiary, stawki dla pracowników). */
+const keepWorkshopCard: CollectionAfterChangeHook<Product> = async ({ doc, req }) => {
+  const { ensureWorkshopCard } = await import('@/lib/production/cards')
+  await ensureWorkshopCard(req, doc)
+  return doc
+}
+
+const removeWorkshopCard: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({ collection: 'workshop-cards', where: { product: { equals: id } }, req })
+}
+
 export const Products: CollectionConfig = {
   slug: 'products',
   labels: { singular: 'Produkt', plural: 'Produkty' },
@@ -58,6 +70,7 @@ export const Products: CollectionConfig = {
     create: isAdmin,
     update: isAdmin,
     delete: isAdmin,
+    readVersions: isAdmin,
   },
   versions: {
     drafts: true,
@@ -716,7 +729,8 @@ export const Products: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [recordPriceHistory],
-    afterChange: [revalidateAfterChange],
+    afterChange: [revalidateAfterChange, keepWorkshopCard],
+    beforeDelete: [removeWorkshopCard],
     afterDelete: [revalidateAfterDelete],
   },
 }

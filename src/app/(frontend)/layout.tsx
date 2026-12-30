@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom'
 import { CartDrawer } from '@/components/cart/CartDrawer'
 import { Analytics } from '@/components/consent/Analytics'
 import { ConsentBanner } from '@/components/consent/ConsentBanner'
+import { VisitCounter } from '@/components/consent/VisitCounter'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar'
@@ -119,6 +120,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         <Footer categories={categories} settings={settings} shippingMethods={shippingMethods} />
         <CartDrawer extraItemPercent={extraItemPercentOf(settings)} freeFrom={freeShippingFrom(shippingMethods)} />
         <Toaster />
+        <VisitCounter />
       </body>
     </html>
   )

@@ -8,6 +8,8 @@ import * as migration_20261228_061504_odstapienie from './20261228_061504_odstap
 import * as migration_20261228_082928_stale_wymiary from './20261228_082928_stale_wymiary';
 import * as migration_20261228_181730_pelna_oferta from './20261228_181730_pelna_oferta';
 import * as migration_20261229_233445_prawdziwe_meble from './20261229_233445_prawdziwe_meble';
+import * as migration_20261229_235854_produkcja from './20261229_235854_produkcja';
+import * as migration_20261230_001102_kalendarz_i_odwiedziny from './20261230_001102_kalendarz_i_odwiedziny';
 
 export const migrations = [
   {
@@ -58,6 +60,16 @@ export const migrations = [
   {
     up: migration_20261229_233445_prawdziwe_meble.up,
     down: migration_20261229_233445_prawdziwe_meble.down,
-    name: '20261229_233445_prawdziwe_meble'
+    name: '20261229_233445_prawdziwe_meble',
+  },
+  {
+    up: migration_20261229_235854_produkcja.up,
+    down: migration_20261229_235854_produkcja.down,
+    name: '20261229_235854_produkcja',
+  },
+  {
+    up: migration_20261230_001102_kalendarz_i_odwiedziny.up,
+    down: migration_20261230_001102_kalendarz_i_odwiedziny.down,
+    name: '20261230_001102_kalendarz_i_odwiedziny'
   },
 ];

@@ -138,6 +138,19 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 
 **Wiadomości** (*Sprzedaż → Wiadomości*) — zapytania z formularza kontaktowego, zamówienia bezpłatnych próbek tkanin (rodzaj „Próbki tkanin”, z listą kolorów i adresem), zapisy do newslettera i prośby o powiadomienie, gdy niedostępny produkt wróci do sprzedaży (rodzaj „Newsletter / powiadomienie”; przy prośbie widać produkt). Ustawienia próbek (włączenie, limit, tekst dla klienta) są w *Ustawieniach sklepu*. Odpowiadasz zwykłym e-mailem (odpowiedź na powiadomienie trafia prosto do klienta).
 
+**Panel pracy** (`/praca`)
+
+- *Produkcja → Pracownicy*: załóż każdemu konto (nazwa użytkownika, hasło, działy). Pracownik loguje się na telefonie na stronie `/praca`. Nie widzi panelu sklepu, danych klientów, cen sprzedaży ani pracy innych osób. Gdy odchodzi, odznacz *Aktywne konto* — straci dostęp od razu.
+- *Produkcja → Cennik i zasady pracy*: stawka za sztukę elementu w każdym dziale. Mebel z inną stawką ma ją w swojej karcie warsztatowej. Bez stawki pracownik widzi „stawka do ustalenia”, a dnia nie da się zatwierdzić.
+- *Produkcja → Karty warsztatowe*: elementy, wymiary i działy każdego mebla. Karta powstaje sama z produktu; wymiary z dopiskiem „ok.” są wyliczone, więc rysunek ma ostrzeżenie „Projekt”, dopóki nie zaznaczysz *Wymiary sprawdzone*. Własny rysunek (PDF, zdjęcie) dodasz w tej samej karcie.
+- Zamówienie ze statusem *Potwierdzone* albo *W realizacji* trafia samo do *Zadań*. Jednego elementu nie da się wpisać więcej razy, niż jest w zamówieniu.
+- Pracownik wysyła dzień, Ty go zatwierdzasz albo odsyłasz do poprawy (`/praca/zatwierdzanie`). Stawka zapisuje się przy pracy, więc późniejsza zmiana cennika nie rusza dni już zatwierdzonych.
+- Przed założeniem kont poinformuj pracowników, jakie dane o ich pracy zapisujesz (RODO).
+
+**Kalendarz zamówień** (`/praca/kalendarz`) — dzień wysyłki każdego zamówienia w toku. Termin liczy się z czasu realizacji, a Ty możesz wpisać własny. Przycisk *Utwórz link* daje adres do kalendarza w telefonie (Google, iPhone); nie ma w nim danych klientów. Obok jest klucz do codziennego raportu.
+
+**Wejścia do sklepu** — pulpit pokazuje wejścia i ich źródła z 7 dni. Licznik nie używa plików cookie i nie rozpoznaje osób. Linki w reklamach zakończ `?utm_source=nazwa` (np. `?utm_source=ulotka`), a zobaczysz, ile osób z nich weszło.
+
 **Treści** — strony informacyjne, teksty strony głównej, menu i stopka (*Ustawienia sklepu → Menu i stopka*). Stronę „Kontakt” możesz dostosować, tworząc w *Stronach* stronę o adresie `kontakt`.
 
 ### Płatności online (opcjonalnie)
@@ -233,6 +246,8 @@ Bez danych SMTP e-maile nie są wysyłane — sklep zapisuje ostrzeżenie w dzie
 src/
   app/(frontend)/        witryna sklepu (strony, układ, style)
   app/(payload)/         panel administracyjny i API Payload
+  app/(praca)/           panel pracowników i właściciela (/praca), osobne logowanie
+  app/api/               licznik wejść i dane do codziennego raportu
   collections/, globals/ model danych: produkty, zamówienia, strony, ustawienia…
   components/            komponenty witryny (ui, product, cart, checkout, consent…) i panelu (admin)
   lib/                   logika: ceny, koszyk, zamówienia, e-maile, płatności, SEO, walidacja
@@ -246,6 +261,7 @@ Kilka zasad, na których opiera się sklep:
 - **Kwoty powstają tylko na serwerze** (`src/lib/cart/pricing.ts`). Przeglądarka przysyła identyfikatory i ilości; jeśli suma różni się od tej, którą widział klient, zamówienie nie powstaje i klient potwierdza nowe podsumowanie.
 - **Zamówienia i wiadomości** są dostępne wyłącznie dla zalogowanych administratorów; witryna zapisuje je przez serwer. Strona zamówienia klienta jest chroniona losowym kluczem w adresie.
 - **Uruchomienie sklepu** blokuje walidacja pola „Stan sklepu” (`src/lib/launch.ts`).
+- **Pracownicy** mają osobną kolekcję kont (`employees`). Uprawnienia do sklepu daje wyłącznie konto z kolekcji `users` (`src/access`), a ciasteczko pracownika jest zaszyfrowane i działa tylko pod `/praca`.
 - **Ruch i dotyk**: animacje tylko `transform`/`opacity`, krótkie, z wariantem dla „ograniczonego ruchu”; efekty najechania tylko na urządzeniach ze wskaźnikiem.
 
 ### Serwer VPS w home.pl (lub innym dostawcy)

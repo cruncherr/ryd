@@ -104,3 +104,23 @@ export function OptionRowLabel() {
   const delta = typeof data.priceDelta === 'number' && data.priceDelta !== 0 ? ` · +${data.priceDelta} zł` : ''
   return <Label>{`${data.name}${delta}`}</Label>
 }
+
+export function PartRowLabel() {
+  const { data, rowNumber } = useRowLabel<{ name?: string; quantity?: number; width?: number; depth?: number; height?: number }>()
+  const size = [data?.width, data?.depth, data?.height]
+  const sizeText = size.some(Boolean) ? ` · ${size.map((value) => value || '?').join(' × ')} cm` : ''
+  return (
+    <Label>
+      {(rowNumber ?? 0) + 1}. {data?.name || 'Element'}
+      {data?.quantity && data.quantity > 1 ? ` × ${data.quantity}` : ''}
+      {sizeText}
+    </Label>
+  )
+}
+
+export function WorkEntryRowLabel() {
+  const { data, rowNumber } = useRowLabel<{ partName?: string; productTitle?: string; quantity?: number; rate?: number | null }>()
+  if (!data?.partName) return <Label>{`Element ${pad(rowNumber)}`}</Label>
+  const rate = typeof data.rate === 'number' ? `${data.rate} zł/szt.` : 'brak stawki'
+  return <Label>{[`${data.partName} × ${data.quantity ?? 1}`, data.productTitle, rate].filter(Boolean).join(' · ')}</Label>
+}

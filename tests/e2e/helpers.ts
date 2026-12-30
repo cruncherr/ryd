@@ -82,12 +82,27 @@ export async function expectAccessible(page: Page, label: string): Promise<void>
   expect(summary, `Problemy z dostępnością na stronie: ${label}`).toEqual([])
 }
 
+/**
+ * Loguje administratora i sprawdza, czy sesja się utrzymała: dwa równoległe przebiegi testów (komputer i telefon),
+ * które zalogują się w tej samej chwili na to samo konto, mogą nadpisać sobie sesję.
+ */
+export async function signInAdmin(request: APIRequestContext): Promise<string> {
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
+  let token = ''
+  await expect(async () => {
+    const response = await request.post('/api/users/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })
+    expect(response.ok()).toBe(true)
+    token = ((await response.json()) as { token: string }).token
+    await new Promise((resolve) => setTimeout(resolve, 200 + Math.random() * 300))
+    const me = await request.get('/api/users/me', { headers: { Authorization: `JWT ${token}` } })
+    expect(((await me.json()) as { user: unknown }).user).toBeTruthy()
+  }).toPass({ timeout: 15_000 })
+  return token
+}
+
 /** Nagłówki do API panelu — tylko w testach na lokalnym sklepie (dane administratora z .env). */
 export async function adminHeaders(request: APIRequestContext): Promise<Record<string, string>> {
-  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
-  const response = await request.post('/api/users/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })
-  expect(response.ok()).toBe(true)
-  return { Authorization: `JWT ${((await response.json()) as { token: string }).token}` }
+  return { Authorization: `JWT ${await signInAdmin(request)}` }
 }
 
 /** Składa zamówienie z przelewem na wskazany produkt; zwraca adres strony zamówienia i jej klucz. */
