@@ -1,6 +1,6 @@
 import { asCategory, productPath, variantImages } from '@/lib/catalog'
 import { shippingCostFor } from '@/lib/cart/totals'
-import { configOptions, shownPrice, sizeQuery } from '@/lib/configurator'
+import { configOptions, shownPrice, sizeQuery, versionLabel } from '@/lib/configurator'
 import { effectivePrice, fromGrosze, isOnSale, toGrosze } from '@/lib/money'
 import { absoluteUrl, getSiteUrl } from '@/lib/site'
 import type { PublicReview } from '@/lib/reviewData'
@@ -102,7 +102,7 @@ export function productJsonLd(
   const price = shownPrice(product, effectivePrice(product))
   const sizes = (configOptions(product).sizes ?? []).filter((size) => size.available)
   const category = asCategory(product.category)
-  const colors = variants.filter((variant) => variant.available !== false).map((variant) => variant.name)
+  const colors = variants.filter((variant) => variant.available !== false && versionLabel(variant.name).label === 'Kolor').map((variant) => variant.name)
   const sku = variants.find((variant) => variant.sku)?.sku
 
   const cheapestShipping = shippingMethods.reduce<number | null>((lowest, method) => {
@@ -148,7 +148,8 @@ export function productJsonLd(
     material: product.materials?.trim() || undefined,
     width: sizes.length > 0 ? undefined : dimension(width),
     depth: sizes.length > 0 ? undefined : dimension(depth),
-    height: dimension(height),
+    // Przy kilku wysokościach materaca podaje ją każdy wariant osobno.
+    height: sizes.some((size) => size.height) ? undefined : dimension(height),
     brand: product.manufacturer?.name?.trim() || settings.storeName ? { '@type': 'Brand', name: product.manufacturer?.name?.trim() || settings.storeName } : undefined,
     // Tylko prawdziwe, opublikowane opinie — Google karze za oceny, których klient nie zobaczy na stronie.
     aggregateRating:
@@ -180,6 +181,7 @@ export function productJsonLd(
               description: summary,
               image: uniqueImages[0],
               size: size.name,
+              height: dimension(size.height),
               offers: offer(fromGrosze(toGrosze(effectivePrice(product)) + toGrosze(size.priceDelta)), sizeQuery(size)),
             }),
           ),

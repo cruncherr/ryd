@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { asCategory } from '@/lib/catalog'
-import { applyListing, facetViews, filterCounts, parseListing, sortProducts } from '@/lib/listing'
+import { applyListing, facetViews, filterCounts, parseListing, parsePage, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
 import { getCategories, getProducts, getSwatches, parseSort } from '@/lib/queries'
 import { getRatingSummaries } from '@/lib/reviewData'
@@ -43,6 +43,7 @@ export default async function RoomPage({ params, searchParams }: PageProps<'/pom
         counts={filterCounts(all, state)}
         description={room.lead}
         facets={facetViews(all, state)}
+        page={parsePage(query.strona)}
         path={path}
         products={products}
         ratings={ratings}

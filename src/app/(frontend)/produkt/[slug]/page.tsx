@@ -26,7 +26,7 @@ import { extraItemPercentOf } from '@/lib/cart/discounts'
 import { cn } from '@/lib/cn'
 import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
-import { isMattress, pickMatches, sleepSizes } from '@/lib/matching'
+import { isMattress, pickMatches, relatedProducts, sleepSizes } from '@/lib/matching'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
 import { isBed, keyDimensions } from '@/lib/productInfo'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
@@ -73,12 +73,8 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
 
   const category = asCategory(product.category)
   const views = functionViews(product)
-  // Najpierw modele z tej samej kategorii, potem reszta oferty.
-  const others = allProducts.filter((item) => item.id !== product.id)
-  const sameCategory = (item: (typeof others)[number]) => Boolean(category) && asCategory(item.category)?.id === category?.id
   const matching = pickMatches(product, allProducts)
-  const matchIds = new Set(matching.map((item) => item.id))
-  const related = [...others.filter(sameCategory), ...others.filter((item) => !sameCategory(item) && !matchIds.has(item.id))].slice(0, 4)
+  const related = relatedProducts(product, allProducts, matching)
   const features = (product.features ?? []).filter((feature) => feature.title)
   const options = configOptions(product)
 

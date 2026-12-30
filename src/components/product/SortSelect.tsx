@@ -29,6 +29,7 @@ export function SortSelect({ value }: { value: ProductSort }) {
           const params = new URLSearchParams(searchParams.toString())
           if (event.target.value === 'domyslnie') params.delete('sortuj')
           else params.set('sortuj', event.target.value)
+          params.delete('strona')
           const query = params.toString()
           router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
         }}

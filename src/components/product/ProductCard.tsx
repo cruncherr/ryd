@@ -15,7 +15,8 @@ import {
 } from '@/lib/catalog'
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import { cn } from '@/lib/cn'
-import { configOptions, configuredPrice, lowestConfiguredPrice, priceVaries, resolveConfig, sizeQuery } from '@/lib/configurator'
+import { areaId, configOptions, configuredPrice, findSize, lowestConfiguredPrice, priceVaries, resolveConfig, sizeQuery } from '@/lib/configurator'
+import { heightText } from '@/lib/productInfo'
 import { discountPercent } from '@/lib/money'
 import type { RatingSummary } from '@/lib/reviews'
 import { plural } from '@/lib/typography'
@@ -44,7 +45,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
   const second = secondaryImage(product)
   const basePrice = priceView(product)
   const options = configOptions(product)
-  const chosen = options.sizes?.find((size) => size.id === mattress && size.available)
+  const chosen = findSize(options, mattress)
   const varies = !chosen && priceVaries(options)
   // Gdy cena zależy od tkaniny, karta pokazuje najniższą możliwą — „od … zł”.
   const priced = (base: number) => (chosen ? configuredPrice(base, resolveConfig(options, { mattress: chosen.id })) : varies ? lowestConfiguredPrice(base, options) : base)
@@ -58,7 +59,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
   const fabricColors = options.fabrics.flatMap((fabric) =>
     fabric.colors.filter((color) => color.available).map((color) => ({ ...color, type: fabric.type, key: `${fabric.id}-${color.id}` })),
   )
-  const sizeCount = options.sizes?.filter((size) => size.available).length ?? 0
+  const sizeCount = new Set(options.sizes?.filter((size) => size.available).map(areaId)).size
   const unavailable = product.availability === 'unavailable'
   const badge = unavailable
     ? 'Chwilowo niedostępny'
@@ -113,7 +114,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
           </Heading>
           {chosen || sizeCount > 1 ? (
             <p className="mt-2 text-sm text-ink-soft">
-              {[product.dimensions?.height ? `wysokość ${String(product.dimensions.height).replace('.', ',')} cm` : null, chosen ? chosen.name : `${sizeCount} ${plural(sizeCount, 'rozmiar', 'rozmiary', 'rozmiarów')}`].filter(Boolean).join(' · ')}
+              {[chosen?.height ? null : heightText(product), chosen ? chosen.name : `${sizeCount}\u00a0${plural(sizeCount, 'rozmiar', 'rozmiary', 'rozmiarów')}`].filter(Boolean).join(' · ')}
             </p>
           ) : fabricColors.length > 0 ? (
             <div className="mt-2 flex items-center gap-2.5 text-sm text-ink-soft">

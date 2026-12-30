@@ -5,12 +5,12 @@ import { cache } from 'react'
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { categoryPath } from '@/lib/catalog'
-import { applyListing, facetViews, filterCounts, parseListing, sortProducts } from '@/lib/listing'
+import { applyListing, facetViews, filterCounts, parseListing, parsePage, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
 import { getCategories, getCategoryBySlug, getProducts, getSwatches, parseSort, type ProductSort } from '@/lib/queries'
 import { getRatingSummaries } from '@/lib/reviewData'
 import { breadcrumbJsonLd, productListJsonLd } from '@/lib/seo'
-import { findTopic, isSizeTopic, topicLinks, topicPath, topicProducts } from '@/lib/topics'
+import { findTopic, isSizeTopic, NO_FABRICS, topicLinks, topicPath, topicProducts } from '@/lib/topics'
 
 const load = cache(async (kategoria: string, temat: string, sort?: ProductSort) => {
   const topic = findTopic(kategoria, temat)
@@ -60,12 +60,13 @@ export default async function TopicPage({ params, searchParams }: PageProps<'/sk
         description={topic.description}
         facets={facetViews(all, state).filter((facet) => !(facet.param === 'materac' && isSizeTopic(topic)))}
         mattress={isSizeTopic(topic) ? topic.slug : undefined}
+        page={parsePage(query.strona)}
         path={path}
         products={products}
         ratings={ratings}
         sort={sort}
         state={state}
-        swatches={category.slug === 'materace' ? [] : swatches}
+        swatches={NO_FABRICS.has(category.slug) ? [] : swatches}
         title={topic.title}
         topics={topicLinks(category.slug, everything).filter((link) => link.href !== path)}
       />

@@ -12,6 +12,7 @@ import * as migration_20261229_235854_produkcja from './20261229_235854_produkcj
 import * as migration_20261230_001102_kalendarz_i_odwiedziny from './20261230_001102_kalendarz_i_odwiedziny';
 import * as migration_20261230_003526_biuro from './20261230_003526_biuro';
 import * as migration_20261230_010122_materace from './20261230_010122_materace';
+import * as migration_20261230_013422_materace_wysokosc from './20261230_013422_materace_wysokosc';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261230_010122_materace.up,
     down: migration_20261230_010122_materace.down,
-    name: '20261230_010122_materace'
+    name: '20261230_010122_materace',
+  },
+  {
+    up: migration_20261230_013422_materace_wysokosc.up,
+    down: migration_20261230_013422_materace_wysokosc.down,
+    name: '20261230_013422_materace_wysokosc'
   },
 ];

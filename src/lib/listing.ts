@@ -30,12 +30,21 @@ const width = (product: Product) => (product.sizes?.length ? null : (product.dim
 export const specSays = (product: Product, name: RegExp) =>
   (product.specs ?? []).some((spec) => name.test(spec.label) && !/^(nie|brak)\b/i.test(spec.value.trim()))
 
-export const bedSize = (product: Product, size: number) =>
+export const bedSize = (product: Product, size: number, length: number = 200) =>
   product.sizes?.length
-    ? product.sizes.some((item) => item.available !== false && item.width === size && item.length === 200)
-    : product.dimensions?.sleepWidth === size && Math.abs((product.dimensions?.width ?? 0) - size) <= 60 && !product.sideChoice
+    ? product.sizes.some((item) => item.available !== false && item.width === size && item.length === length)
+    : length === 200 && product.dimensions?.sleepWidth === size && Math.abs((product.dimensions?.width ?? 0) - size) <= 60 && !product.sideChoice
 
-const bedOption = (size: number): Option => ({ value: `${size}x200`, label: `${size} × 200 cm`, test: (product) => bedSize(product, size) })
+const bedOption = ([size, length]: readonly [number, number]): Option => ({ value: `${size}x${length}`, label: `${size} × ${length} cm`, test: (product) => bedSize(product, size, length) })
+
+/** Rozmiary materacy: najpierw dziecięce i młodzieżowe, potem standardowe o długości 200 cm. */
+const MATTRESS_SIZES = [[60, 120], [70, 140], [80, 160], [80, 180], [90, 180], [90, 190], [80, 200], [90, 200], [100, 200], [120, 200], [140, 200], [160, 200], [180, 200], [200, 200]] as const
+
+const firmness = (level: string, label: string): Option => ({
+  value: level,
+  label: `${level.toUpperCase()} ${label}`,
+  test: (product) => (product.specs ?? []).some((spec) => /^twardość/i.test(spec.label) && spec.value.toLowerCase().includes(level)),
+})
 
 /** Filtry rozwijane. W danej chwili widać tylko te, które mają w liście z czego wybierać. */
 export const FACETS = [
@@ -59,7 +68,8 @@ export const FACETS = [
       range('od-250', 'od 250 cm', width, 250, Infinity),
     ],
   },
-  { param: 'materac', label: 'Rozmiar materaca', options: [80, 90, 100, 120, 140, 160, 180, 200].map(bedOption) },
+  { param: 'materac', label: 'Rozmiar materaca', options: MATTRESS_SIZES.map(bedOption) },
+  { param: 'twardosc', label: 'Twardość', options: [firmness('h2', 'średnio miękki'), firmness('h3', 'średnio twardy'), firmness('h4', 'twardy'), firmness('h5', 'bardzo twardy')] },
   {
     param: 'funkcja',
     label: 'Funkcje',
@@ -156,8 +166,17 @@ export function sortByPrice(products: Product[], sort: ProductSort): Product[] {
   return [...products].sort((a, b) => (lowestPrice(a) - lowestPrice(b)) * direction || a.title.localeCompare(b.title, 'pl'))
 }
 
+/** Ile produktów dokłada każde „Pokaż więcej”. Wielokrotność 2 i 3, żeby rzędy siatki były pełne. */
+export const PAGE_SIZE = 24
+
+/** Która część listy jest pokazana (`?strona=3` — trzy części naraz, od początku). */
+export function parsePage(value: string | string[] | undefined): number {
+  const page = Number(first(value))
+  return Number.isInteger(page) && page > 1 && page < 100 ? page : 1
+}
+
 /** Adres listy z zachowaniem sortowania i filtrów. */
-export function listingHref(path: string, params: { sort?: ProductSort } & Partial<ListingState>): string {
+export function listingHref(path: string, params: { sort?: ProductSort; page?: number } & Partial<ListingState>): string {
   const search = new URLSearchParams()
   if (params.filter) search.set('filtr', params.filter)
   for (const facet of FACETS) {
@@ -165,6 +184,7 @@ export function listingHref(path: string, params: { sort?: ProductSort } & Parti
     if (value) search.set(facet.param, value)
   }
   if (params.sort && params.sort !== 'domyslnie') search.set('sortuj', params.sort)
+  if (params.page && params.page > 1) search.set('strona', String(params.page))
   const query = search.toString()
   return query ? `${path}?${query}` : path
 }

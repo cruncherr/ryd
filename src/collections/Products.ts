@@ -366,27 +366,28 @@ export const Products: CollectionConfig = {
             {
               name: 'sizes',
               type: 'array',
-              label: 'Rozmiary materaca do wyboru',
+              label: 'Rozmiary do wyboru',
               labels: { singular: 'Rozmiar', plural: 'Rozmiary' },
-              maxRows: 24,
+              maxRows: 80,
               admin: {
                 description:
-                  'Tylko dla materacy. Cena produktu dotyczy pierwszego, najmniejszego rozmiaru; przy większych wpisz dopłatę. Sklep sam dobierze materac do łóżka w tym samym rozmiarze.',
+                  'Tylko dla materacy i nakładek. Cena produktu dotyczy pierwszego, najmniejszego rozmiaru; przy większych wpisz dopłatę. Wysokość wpisz tylko wtedy, gdy klient ma ją do wyboru. Sklep sam dobierze materac do łóżka w tym samym rozmiarze.',
                 initCollapsed: true,
                 components: { RowLabel: '@/components/admin/RowLabels#SizeRowLabel' },
               },
               validate: (value: unknown) => {
-                const seen = (Array.isArray(value) ? value : []).map((row: { width?: number; length?: number }) => `${row.width}x${row.length}`)
+                const seen = (Array.isArray(value) ? value : []).map((row: { width?: number; length?: number; height?: number }) => `${row.width}x${row.length}x${row.height ?? ''}`)
                 return new Set(seen).size === seen.length ? true : 'Ten sam rozmiar jest na liście dwa razy.'
               },
               fields: [
                 {
                   type: 'row',
                   fields: [
-                    { name: 'width', type: 'number', label: 'Szerokość (cm)', required: true, min: 40, max: 300, admin: { width: '25%' } },
-                    { name: 'length', type: 'number', label: 'Długość (cm)', required: true, min: 60, max: 300, defaultValue: 200, admin: { width: '25%' } },
-                    amountField({ name: 'priceDelta', label: 'Dopłata (zł)', defaultValue: 0, width: '25%' }),
-                    { name: 'available', type: 'checkbox', label: 'W sprzedaży', defaultValue: true, admin: { width: '25%', style: { alignSelf: 'flex-end' } } },
+                    { name: 'width', type: 'number', label: 'Szerokość (cm)', required: true, min: 40, max: 300, admin: { width: '20%' } },
+                    { name: 'length', type: 'number', label: 'Długość (cm)', required: true, min: 60, max: 300, defaultValue: 200, admin: { width: '20%' } },
+                    { name: 'height', type: 'number', label: 'Wysokość (cm)', min: 1, max: 60, admin: { width: '20%' } },
+                    amountField({ name: 'priceDelta', label: 'Dopłata (zł)', defaultValue: 0, width: '20%' }),
+                    { name: 'available', type: 'checkbox', label: 'W sprzedaży', defaultValue: true, admin: { width: '20%', style: { alignSelf: 'flex-end' } } },
                   ],
                 },
               ],

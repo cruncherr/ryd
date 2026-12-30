@@ -255,12 +255,13 @@ export interface Product {
       }[]
     | null;
   /**
-   * Tylko dla materacy. Cena produktu dotyczy pierwszego, najmniejszego rozmiaru; przy większych wpisz dopłatę. Sklep sam dobierze materac do łóżka w tym samym rozmiarze.
+   * Tylko dla materacy i nakładek. Cena produktu dotyczy pierwszego, najmniejszego rozmiaru; przy większych wpisz dopłatę. Wysokość wpisz tylko wtedy, gdy klient ma ją do wyboru. Sklep sam dobierze materac do łóżka w tym samym rozmiarze.
    */
   sizes?:
     | {
         width: number;
         length: number;
+        height?: number | null;
         priceDelta?: number | null;
         available?: boolean | null;
         id?: string | null;
@@ -1479,6 +1480,7 @@ export interface ProductsSelect<T extends boolean = true> {
     | {
         width?: T;
         length?: T;
+        height?: T;
         priceDelta?: T;
         available?: T;
         id?: T;

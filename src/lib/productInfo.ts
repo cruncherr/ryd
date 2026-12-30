@@ -1,5 +1,5 @@
 import { asCategory } from '@/lib/catalog'
-import { sizeName } from '@/lib/configurator'
+import { areaId, areaName } from '@/lib/configurator'
 import { isMattress } from '@/lib/matching'
 import type { Product } from '@/payload-types'
 
@@ -10,7 +10,24 @@ export type InfoRow = { label: string; value: string }
 const number = (value: number) => String(value).replace('.', ',')
 const cm = (value: number) => `${number(value)} cm`
 
-type Shape = Pick<Product, 'dimensions' | 'sideChoice'> & Partial<Pick<Product, 'sizes'>>
+type Heights = Partial<Pick<Product, 'sizes' | 'dimensions'>>
+
+/** Wysokości, w jakich można kupić materac: wybierane razem z rozmiarem albo jedna dla całego modelu. */
+export function mattressHeights(product: Heights): number[] {
+  const chosen = (product.sizes ?? []).filter((size) => size.available !== false).flatMap((size) => size.height ?? [])
+  const heights = chosen.length > 0 ? chosen : [product.dimensions?.height ?? 0]
+  return [...new Set(heights)].filter((height) => height > 0).sort((a, b) => a - b)
+}
+
+const either = (values: string[]) => (values.length > 1 ? `${values.slice(0, -1).join(', ')} lub ${values.at(-1)}` : (values[0] ?? ''))
+
+/** Na karcie produktu: „wysokość 22 lub 28 cm”. */
+export function heightText(product: Heights): string | null {
+  const heights = mattressHeights(product)
+  return heights.length > 0 ? `wysokość ${either(heights.map(number))} cm` : null
+}
+
+type Shape = Pick<Product, 'dimensions' | 'sideChoice'> & Partial<Pick<Product, 'sizes' | 'specs'>>
 
 /** Łóżko: rama jest tylko trochę większa od materaca i nie ma szezlonga — po tym je poznajemy, bez osobnego pola w panelu. */
 export function isBed(product: Shape): boolean {
@@ -21,11 +38,19 @@ export function isBed(product: Shape): boolean {
   return fits(size.width, size.sleepWidth) && fits(size.depth, size.sleepLength)
 }
 
+const heightRows = (product: Heights): InfoRow[] => {
+  const heights = mattressHeights(product)
+  return heights.length > 0 ? [{ label: 'Wysokość', value: `${either(heights.map(number))} cm` }] : []
+}
+
 /** Najważniejsze wymiary przy cenie: gabaryty i miejsce do spania. */
 export function keyDimensions(product: Shape): InfoRow[] {
   const size = product.dimensions
-  // Rozmiar materaca klient wybiera niżej — przy cenie zostaje to, co wspólne dla wszystkich.
-  if (product.sizes?.length) return size?.height ? [{ label: 'Wysokość', value: cm(size.height) }] : []
+  // Rozmiar materaca (i wysokość, jeśli jest ich kilka) klient wybiera niżej — przy cenie zostaje to, co wspólne.
+  if (product.sizes?.length) {
+    const level = [...new Set((product.specs ?? []).filter((spec) => /^twardość/i.test(spec.label)).flatMap((spec) => spec.value.match(/H[1-5]/g) ?? []))]
+    return [...(mattressHeights(product).length > 1 ? [] : heightRows(product)), ...(level.length > 0 ? [{ label: 'Twardość', value: level.join(' i ') }] : [])]
+  }
   if (!size?.width || !size.depth) return []
   const join = (...values: number[]) => `${values.map(number).join(' × ')} cm`
   const lying = isBed(product) || isMattress(product)
@@ -44,13 +69,14 @@ export const furnitureKind = (product: Shape): FurnitureKind =>
 
 /** Wszystkie wymiary: najpierw całego mebla, potem jego elementów (te mogą być orientacyjne — „ok.”). */
 export function dimensionRows(dimensions: Product['dimensions'], kind: FurnitureKind = 'other', sizes?: Product['sizes']): InfoRow[] {
-  if (!dimensions) return []
   if (sizes?.length) {
+    const areas = new Map(sizes.filter((size) => size.available !== false).map((size) => [areaId(size), areaName(size)]))
     return [
-      ...(dimensions.height ? [{ label: 'Wysokość', value: cm(dimensions.height) }] : []),
-      { label: 'Rozmiary', value: sizes.filter((size) => size.available !== false).map(sizeName).join(', ') || 'chwilowo niedostępne' },
+      ...heightRows({ dimensions, sizes }),
+      { label: 'Rozmiary', value: [...areas.values()].map((name) => name.replaceAll(' ', '\u00a0')).join(', ') || 'chwilowo niedostępne' },
     ]
   }
+  if (!dimensions) return []
   const bed = kind === 'bed'
   const rows: InfoRow[] = []
   const add = (label: string, value: number | null | undefined, prefix = '') => {

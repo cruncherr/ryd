@@ -16,7 +16,7 @@ export function DefinitionRows({ rows }: { rows: InfoRow[] }) {
       {rows.map((row) => (
         <div className="flex justify-between gap-6 border-b border-line py-3 last:border-b-0" key={row.label}>
           <dt className="text-ink-soft">{row.label}</dt>
-          <dd className="tabular text-right font-medium">{row.value}</dd>
+          <dd className="tabular text-right font-medium">{noOrphans(row.value)}</dd>
         </div>
       ))}
     </dl>
@@ -122,6 +122,8 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
     open.push('opis')
   }
 
+  // Przy materacu najważniejsze są warstwy i twardość, a rozmiar klient wybrał już wyżej.
+  const mattress = Boolean(product.sizes?.length)
   const dimensions = dimensionRows(product.dimensions, furnitureKind(product), product.sizes)
   const drawing = drawingSize(product)
   if (dimensions.length > 0) {
@@ -135,7 +137,7 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
         </div>
       ),
     })
-    open.push('wymiary')
+    if (!mattress) open.push('wymiary')
   }
 
   const specs = (product.specs ?? []).filter((spec) => spec.label && spec.value)
@@ -145,6 +147,7 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
       title: 'Dane techniczne',
       content: <DefinitionRows rows={specs.map((spec) => ({ label: spec.label, value: spec.value }))} />,
     })
+    if (mattress) open.push('dane')
   }
 
   const fillings = fillingRows(product)
@@ -159,6 +162,7 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
         </div>
       ),
     })
+    if (mattress) open.push('materialy')
   }
 
   if (product.care?.trim() || product.usage?.trim()) {
@@ -217,6 +221,12 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
       </div>
     ),
   })
+
+  if (mattress) {
+    const order = ['opis', 'materialy', 'dane', 'wymiary']
+    const rank = (item: AccordionItem) => (order.includes(item.value) ? order.indexOf(item.value) : order.length)
+    items.sort((a, b) => rank(a) - rank(b))
+  }
 
   const manufacturer = resolveManufacturer(product, settings)
   if (manufacturer || product.safetyInfo?.trim()) {

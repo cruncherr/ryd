@@ -9,6 +9,9 @@ import type { Product } from '@/payload-types'
 
 type Topic = { category: string; slug: string; title: string; label: string; description: string; test: (product: Product) => boolean }
 
+/** Kategorie bez tkanin z próbnika — nie zachęcamy tam do zamówienia próbek. */
+export const NO_FABRICS = new Set(['materace', 'nakladki-na-materac'])
+
 export type TopicLink = { href: string; label: string }
 
 const beds = (size: number): Topic => ({
@@ -20,13 +23,13 @@ const beds = (size: number): Topic => ({
   test: (product) => bedSize(product, size),
 })
 
-const mattressSize = (size: number, who: string): Topic => ({
+const mattressSize = (size: number, who: string, length: number = 200): Topic => ({
   category: 'materace',
-  slug: `${size}x200`,
-  title: `Materace ${size}×200`,
-  label: `Materace ${size} × 200 cm`,
-  description: `Materace w rozmiarze ${size} × 200 cm ${who}. Przy każdym sprawdzisz twardość, wysokość i wypełnienie warstwa po warstwie.`,
-  test: (product) => bedSize(product, size),
+  slug: `${size}x${length}`,
+  title: `Materace ${size}×${length}`,
+  label: `Materace ${size} × ${length} cm`,
+  description: `Materace w rozmiarze ${size} × ${length} cm ${who}. Przy każdym sprawdzisz twardość, wysokość i wypełnienie warstwa po warstwie.`,
+  test: (product) => bedSize(product, size, length),
 })
 
 /** Rodzaj materaca czytamy z danych technicznych („Rodzaj”) i z tabeli wypełnienia. */
@@ -51,6 +54,10 @@ export const TOPICS: Topic[] = [
   { category: 'narozniki', slug: 'z-funkcja-spania', title: 'Narożniki z funkcją spania', label: 'Narożniki z funkcją spania', description: 'Narożniki rozkładane do spania. Stronę szezlonga i tkaninę wybierasz przy zamówieniu.', test: (product) => specSays(product, SLEEPER) },
   { category: 'lozka', slug: 'z-pojemnikiem', title: 'Łóżka tapicerowane z pojemnikiem', label: 'Łóżka z pojemnikiem', description: 'Łóżka tapicerowane, które pod materacem mają miejsce na pościel i koce.', test: (product) => specSays(product, STORAGE) },
   ...[140, 160, 180].map(beds),
+  mattressSize(60, 'do łóżeczka dziecięcego', 120),
+  mattressSize(70, 'do łóżka dziecięcego', 140),
+  mattressSize(80, 'do łóżka dziecięcego', 160),
+  mattressSize(80, 'do łóżka dziecięcego i młodzieżowego', 180),
   mattressSize(80, 'do wąskich łóżek'),
   mattressSize(90, 'dla jednej osoby'),
   mattressSize(120, 'dla jednej osoby, która lubi dużo miejsca'),
@@ -58,7 +65,24 @@ export const TOPICS: Topic[] = [
   mattressSize(160, 'dla dwóch osób'),
   mattressSize(180, 'dla dwóch osób'),
   mattressSize(200, 'dla dwóch osób'),
+  {
+    category: 'materace',
+    slug: 'dla-dzieci',
+    title: 'Materace dla dzieci',
+    label: 'Materace dla dzieci',
+    description: 'Niższe i lżejsze materace do łóżeczek, łóżek dziecięcych i młodzieżowych, w pokrowcach, które można zdjąć i wyprać.',
+    test: (product) => (product.specs ?? []).some((spec) => /^przeznaczenie/i.test(spec.label) && /dziec/i.test(spec.value)),
+  },
+  {
+    category: 'materace',
+    slug: 'twarde',
+    title: 'Materace twarde',
+    label: 'Materace twarde (H4 i H5)',
+    description: 'Materace, które mają przynajmniej jedną stronę o twardości H4 lub H5. Wiele z nich po obróceniu jest o stopień miększych.',
+    test: (product) => (product.specs ?? []).some((spec) => /^twardość/i.test(spec.label) && /H[45]/.test(spec.value)),
+  },
   mattressKind('kieszeniowe', 'kieszeniowe', /kieszeniow/i, 'Każda sprężyna pracuje osobno, więc materac dopasowuje się do sylwetki i słabiej przenosi ruchy drugiej osoby.'),
+  mattressKind('multipocket', 'multipocket i micropocket', /multipocket|micropocket/i, 'Sprężyny kieszeniowe ułożone znacznie gęściej niż zwykle: od około 510 do 1050 na metr kwadratowy.'),
   mattressKind('piankowe', 'piankowe', /piankow/i, 'Materace z samych pianek, bez sprężyn. Są ciche i lżejsze od sprężynowych.'),
   mattressKind('lateksowe', 'z lateksem', /lateks/i, 'Materace z warstwą lateksu, który sprężynuje i szybko wraca do kształtu.'),
   mattressKind('z-kokosem', 'z matą kokosową', /kokos/i, 'Mata kokosowa usztywnia materac, dlatego wybierają go osoby, które lubią twardsze podłoże.'),

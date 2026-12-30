@@ -1,6 +1,6 @@
 import { asCategory, availableVariants, productPath, variantImages } from '@/lib/catalog'
 import { shippingCostFor } from '@/lib/cart/totals'
-import { configOptions, shownPrice, sizeQuery } from '@/lib/configurator'
+import { configOptions, shownPrice, sizeQuery, versionLabel } from '@/lib/configurator'
 import { readyWindow } from '@/lib/delivery'
 import { effectivePrice, fromGrosze, isOnSale, toGrosze } from '@/lib/money'
 import { absoluteUrl } from '@/lib/site'
@@ -57,7 +57,7 @@ function item(product: Product, settings: Setting, methods: ShippingMethod[], no
     product.resale ? '' : tag('identifier_exists', 'no'),
     tag('mpn', variant?.sku),
     tag('product_type', asCategory(product.category)?.title),
-    tag('color', variant?.name?.replace(/[,/]/g, ' ')),
+    tag('color', variant?.name && versionLabel(variant.name).label === 'Kolor' ? variant.name.replace(/[,/]/g, ' ') : null),
     size ? tag('size', size.name) : '',
     ...methods.map(
       (method) =>

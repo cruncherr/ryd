@@ -70,7 +70,7 @@ describe('rozmiary materaca', () => {
     expect(keyDimensions(mattress)).toEqual([{ label: 'Wysokość', value: '24 cm' }])
     expect(dimensionRows(mattress.dimensions, furnitureKind(mattress), mattress.sizes)).toEqual([
       { label: 'Wysokość', value: '24 cm' },
-      { label: 'Rozmiary', value: '90 × 200 cm, 160 × 200 cm' },
+      { label: 'Rozmiary', value: '90\u00a0×\u00a0200\u00a0cm, 160\u00a0×\u00a0200\u00a0cm' },
     ])
   })
 })

@@ -11,6 +11,7 @@ import {
   photoVariants,
   resolveConfig,
   toLineConfig,
+  versionName,
   type LineConfig,
 } from '@/lib/configurator'
 import { effectivePrice, isOnSale, lineTotal, sum } from '@/lib/money'
@@ -108,10 +109,9 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       variantId: line.variantId,
       quantity: line.quantity,
       config,
-      // Materac ma jeden pokrowiec, więc w opisie zamówienia liczy się tylko rozmiar.
-      configuration: configSummary(resolved, configurable && !resolved.size ? variant.name : undefined),
+      configuration: configSummary(resolved, configurable ? versionName(resolved, variants, variant.name) || undefined : undefined),
       title: product.title,
-      variantName: configLine(resolved, resolved.size ? '' : variant.name),
+      variantName: configLine(resolved, versionName(resolved, variants, variant.name)),
       sku: variant.sku ?? null,
       slug: product.slug,
       unitPrice,

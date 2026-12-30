@@ -56,6 +56,19 @@ import {
   SHIPPED_CARE,
   USAGE_BY_CATEGORY,
 } from './furniture'
+import {
+  BED_MATTRESS,
+  CATEGORY_META_TITLES,
+  MATTRESS_CATEGORY_TEXT,
+  MATTRESS_MAKER,
+  MATTRESS_MATCHES,
+  mattressMaterials,
+  MATTRESSES,
+  mattressSizes,
+  mattressTexts,
+  SAMPLE_MATTRESSES,
+  TOPPER_CATEGORY,
+} from './mattresses'
 import { WORKSHOP_RULES } from './production'
 
 import { ensureWorkshopCard } from '@/lib/production/cards'
@@ -613,6 +626,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await upgradeToFullCatalog(payload)))
   done.push(...(await upgradeToRealFurniture(payload)))
   done.push(...(await upgradeToProduction(payload)))
+  done.push(...(await upgradeToMattresses(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
   // Podmieniamy tylko szkice, których nikt nie zmieniał w panelu.
@@ -1070,7 +1084,7 @@ async function upgradeToRealFurniture(payload: Payload): Promise<string[]> {
  */
 async function upgradeToProduction(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 8) return []
   const done: string[] = []
   const req = await createLocalReq({ context: { ...context } }, payload)
 
@@ -1089,6 +1103,129 @@ async function upgradeToProduction(payload: Payload): Promise<string[]> {
   if (!Object.values(production.rules ?? {}).some(Boolean)) {
     await payload.updateGlobal({ slug: 'production', data: { rules: WORKSHOP_RULES }, context: { ...context } })
     done.push('zasady działów')
+  }
+
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: 8 }, context: { ...context } })
+  return done
+}
+
+/** Wykonuje zadania po kilka naraz: przy 250 zdjęciach robienie wszystkiego po kolei trwałoby kilkanaście minut. */
+async function inParallel<T>(items: T[], workers: number, run: (item: T) => Promise<unknown>): Promise<void> {
+  const queue = [...items]
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      for (let item = queue.shift(); item !== undefined; item = queue.shift()) await run(item)
+    }),
+  )
+}
+
+/**
+ * Jednorazowa aktualizacja nr 9: materace i nakładki producenta zamiast trzech przykładowych, nowa kategoria
+ * „Nakładki na materac” i tytuły kategorii w Google. Zmiany wprowadzone wcześniej w panelu zostają.
+ */
+async function upgradeToMattresses(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  // --- Kategorie ---
+  const categories = await payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false })
+  const bySlug = new Map(categories.docs.map((category) => [category.slug, category]))
+  if (!bySlug.has(TOPPER_CATEGORY.slug)) {
+    bySlug.set(TOPPER_CATEGORY.slug, await payload.create({ collection: 'categories', data: { ...TOPPER_CATEGORY, generateSlug: false }, context: { ...context } }))
+    done.push(`kategoria: ${TOPPER_CATEGORY.slug}`)
+  }
+  const sampleText = CATALOG_CATEGORIES.find((category) => category.slug === 'materace')?.description
+  for (const category of bySlug.values()) {
+    const metaTitle = category.metaTitle?.trim() ? undefined : CATEGORY_META_TITLES[category.slug]
+    const description = category.slug === 'materace' && category.description === sampleText ? MATTRESS_CATEGORY_TEXT : undefined
+    if (!metaTitle && !description) continue
+    await payload.update({ collection: 'categories', id: category.id, data: { ...(metaTitle ? { metaTitle } : {}), ...(description ? { description } : {}) }, context: { ...context } })
+  }
+
+  // --- Produkty (przerwane wgrywanie można dokończyć: to, co już jest, pomijamy) ---
+  const existing = await payload.find({
+    collection: 'products',
+    depth: 0,
+    limit: 1000,
+    pagination: false,
+    select: { slug: true, sampleData: true, matches: true, _status: true },
+  })
+  const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
+  const missing = MATTRESSES.filter((item) => !productIds.has(item.slug))
+
+  const alts = new Map(missing.flatMap((item) => item.variants.flatMap((variant) => variant.images.map((file, index) => [file, variant.alt[index] ?? item.title] as const))))
+  const images = new Map<string, number>()
+  await inParallel([...alts], 5, async ([file, alt]) => images.set(file, await ensureMedia(payload, file, alt)))
+
+  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  const create = async (item: (typeof MATTRESSES)[number]) => {
+    const category = bySlug.get(item.topper ? TOPPER_CATEGORY.slug : 'materace')
+    if (!category) return
+    const texts = mattressTexts(item)
+    const matches = item.topper || item.group === 'dzieciece' || item.group === 'skladane' ? [] : MATTRESS_MATCHES
+    const created = await payload.create({
+      collection: 'products',
+      data: {
+        title: item.title,
+        slug: item.slug,
+        generateSlug: false,
+        category: category.id,
+        shortDescription: item.short,
+        price: item.price,
+        availability: item.availability,
+        leadTime: item.lead,
+        variants: item.variants.map((variant) => ({
+          name: variant.name,
+          swatchColor: variant.swatch,
+          images: variant.images.flatMap((file) => images.get(file) ?? []),
+          available: true,
+        })),
+        features: item.features,
+        description: convertMarkdownToLexical({ editorConfig, markdown: item.description }),
+        dimensions: item.heights[0] ? { height: item.heights[0] } : {},
+        sizes: mattressSizes(item),
+        specs: item.specs.map(([label = '', value = '']) => ({ label, value })),
+        fillings: item.fillings,
+        materials: mattressMaterials(item),
+        care: texts.care,
+        usage: texts.usage,
+        safetyInfo: texts.safety,
+        resale: true,
+        manufacturer: MATTRESS_MAKER,
+        matches: matches.flatMap((slug) => productIds.get(slug) ?? []),
+        featured: false,
+        sortOrder: item.order,
+        sampleData: true,
+        _status: 'published',
+      },
+      context: { ...context },
+    })
+    productIds.set(item.slug, created.id)
+  }
+  // Nakładki najpierw, bo materace odsyłają do jednej z nich.
+  await inParallel(missing.filter((item) => item.topper), 4, create)
+  await inParallel(missing.filter((item) => !item.topper), 4, create)
+  if (missing.length > 0) done.push(`materace i nakładki: ${missing.length}`)
+
+  // --- Przykładowe materace schodzą ze sklepu, a łóżka polecają prawdziwy ---
+  const samples = existing.docs.filter((doc) => doc.sampleData && SAMPLE_MATTRESSES.includes(doc.slug))
+  const sampleIds = new Set(samples.map((doc) => doc.id))
+  const replacement = productIds.get(BED_MATTRESS)
+  for (const doc of existing.docs) {
+    const matches = (doc.matches ?? []).map((item) => (typeof item === 'object' ? item.id : item))
+    if (doc._status !== 'published' || sampleIds.has(doc.id) || !replacement || !matches.some((id) => sampleIds.has(id))) continue
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      data: { matches: [...new Set(matches.map((id) => (sampleIds.has(id) ? replacement : id)))] },
+      context: { ...context },
+    })
+  }
+  for (const doc of samples) {
+    if (doc._status !== 'published') continue
+    await payload.update({ collection: 'products', id: doc.id, data: { _status: 'draft' }, context: { ...context } })
+    done.push(`ukryty przykład: ${doc.slug}`)
   }
 
   await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })

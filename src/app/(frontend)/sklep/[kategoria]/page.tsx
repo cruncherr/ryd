@@ -4,12 +4,12 @@ import { notFound } from 'next/navigation'
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { categoryPath } from '@/lib/catalog'
-import { applyListing, facetViews, filterCounts, parseListing, sortProducts } from '@/lib/listing'
+import { applyListing, facetViews, filterCounts, parseListing, parsePage, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
 import { getRatingSummaries } from '@/lib/reviewData'
 import { getCategories, getCategoryBySlug, getProducts, getSwatches, parseSort } from '@/lib/queries'
 import { breadcrumbJsonLd, productListJsonLd } from '@/lib/seo'
-import { topicLinks } from '@/lib/topics'
+import { NO_FABRICS, topicLinks } from '@/lib/topics'
 
 export async function generateMetadata({ params }: PageProps<'/sklep/[kategoria]'>): Promise<Metadata> {
   const { kategoria } = await params
@@ -49,11 +49,12 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
         description={category.description}
         facets={facetViews(all, state)}
         ratings={ratings}
+        page={parsePage(query.strona)}
         path={categoryPath(category)}
         products={products}
         sort={sort}
         state={state}
-        swatches={category.slug === 'materace' ? [] : swatches}
+        swatches={NO_FABRICS.has(category.slug) ? [] : swatches}
         title={category.title}
         topics={topicLinks(category.slug, all)}
       />

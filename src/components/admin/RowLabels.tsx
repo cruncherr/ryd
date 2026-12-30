@@ -106,10 +106,10 @@ export function OptionRowLabel() {
 }
 
 export function SizeRowLabel() {
-  const { data, rowNumber } = useRowLabel<{ width?: number; length?: number; priceDelta?: number; available?: boolean }>()
+  const { data, rowNumber } = useRowLabel<{ width?: number; length?: number; height?: number; priceDelta?: number; available?: boolean }>()
   if (!data?.width || !data.length) return <Label>{`Rozmiar ${pad(rowNumber)}`}</Label>
   const delta = typeof data.priceDelta === 'number' && data.priceDelta !== 0 ? ` · +${data.priceDelta} zł` : ''
-  return <Label>{`${data.width} × ${data.length} cm${delta}${data.available === false ? ' · niedostępny' : ''}`}</Label>
+  return <Label>{`${data.width} × ${data.length} cm${data.height ? `, wys. ${data.height} cm` : ''}${delta}${data.available === false ? ' · niedostępny' : ''}`}</Label>
 }
 
 export function PartRowLabel() {

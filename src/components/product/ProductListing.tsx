@@ -5,7 +5,7 @@ import { ProductCard } from '@/components/product/ProductCard'
 import type { FabricType } from '@/lib/constants'
 import { categoryPath } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
-import { hasFilters, LISTING_FILTERS, listingHref, type FacetView, type ListingFilter, type ListingState } from '@/lib/listing'
+import { hasFilters, LISTING_FILTERS, listingHref, PAGE_SIZE, type FacetView, type ListingFilter, type ListingState } from '@/lib/listing'
 import type { RatingSummary } from '@/lib/reviews'
 import type { ProductSort } from '@/lib/queries'
 import type { TopicLink } from '@/lib/topics'
@@ -39,6 +39,8 @@ type Props = {
   topics?: TopicLink[]
   /** Strona jednego rozmiaru materaca, np. „160x200”: karty pokazują jego cenę. */
   mattress?: string
+  /** Ile części listy pokazać (każda po PAGE_SIZE produktów). */
+  page?: number
 }
 
 // Kafelek próbnika domyka ostatni rząd siatki: zajmuje wolne kolumny (pełne nazwy klas — Tailwind ich szuka).
@@ -78,9 +80,11 @@ function SamplesPromo({ swatches, count }: { swatches: NonNullable<Props['swatch
 }
 
 /** Lista produktów: wspólna dla całego sklepu i pojedynczej kategorii. */
-export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, state, facets, all = { label: 'Wszystkie', href: '/sklep' }, counts, ratings, topics = [], mattress }: Props) {
+export function ProductListing({ title, description, products, categories, activeCategorySlug, sort, swatches = [], path, state, facets, all = { label: 'Wszystkie', href: '/sklep' }, counts, ratings, topics = [], mattress, page = 1 }: Props) {
   const { filter } = state
   const filtered = hasFilters(state)
+  const visible = products.slice(0, page * PAGE_SIZE)
+  const rest = products.length - visible.length
   const quickFilters = LISTING_FILTERS.filter((item) => counts[item.value] > 0 || item.value === filter)
   const filterChip = (active: boolean) =>
     cn('btn h-9 gap-2 px-3.5 text-[0.8125rem]', active ? 'bg-accent text-white' : 'bg-stage text-ink hover:bg-[#e2dcd2]')
@@ -197,7 +201,7 @@ export function ProductListing({ title, description, products, categories, activ
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 md:gap-x-6 md:gap-y-14 md:mt-12 lg:grid-cols-3">
-          {products.map((product, index) => (
+          {visible.map((product, index) => (
             <ProductCard
               dense
               eager={index < 3}
@@ -209,7 +213,18 @@ export function ProductListing({ title, description, products, categories, activ
               sizes="(min-width: 1024px) 31vw, 46vw"
             />
           ))}
-          {swatches.length > 0 && <SamplesPromo count={products.length} swatches={swatches} />}
+          {swatches.length > 0 && rest === 0 && <SamplesPromo count={products.length} swatches={swatches} />}
+        </div>
+      )}
+
+      {rest > 0 && (
+        <div className="mt-12 text-center md:mt-16">
+          <p className="tabular text-sm text-ink-soft">
+            Widzisz {visible.length} z {products.length} {plural(products.length, 'produktu', 'produktów', 'produktów')}
+          </p>
+          <Link className="btn mt-4 h-12 border border-line-strong px-7 text-[0.9375rem] text-ink hover:border-ink" href={listingHref(path, { sort, ...state, page: page + 1 })} scroll={false}>
+            Pokaż {Math.min(rest, PAGE_SIZE)} więcej
+          </Link>
         </div>
       )}
 

@@ -69,12 +69,14 @@ test.describe('znajdowanie produktów', () => {
     const errors = collectPageErrors(page)
     await page.goto('/sklep')
     const cards = page.locator('main article')
-    const all = await cards.count()
+    // Lista pokazuje po 24 produkty, więc porównujemy liczbę podaną nad nią, a nie liczbę kart.
+    const total = async () => Number.parseInt((await page.getByText(/^\d+\sprodukt(y|ów)?$/).first().innerText()), 10)
+    const all = await total()
     const filters = page.getByRole('navigation', { name: 'Filtry' })
     await (await ready(filters.getByRole('button', { name: /^Cena/ }))).click()
     await page.getByRole('link', { name: /^do 500 zł/ }).click()
     await page.waitForURL(/cena=do-500/)
-    await expect.poll(() => cards.count()).toBeLessThan(all)
+    await expect.poll(total).toBeLessThan(all)
     for (const text of await cards.locator('p.tabular').allInnerTexts()) if (/zł/.test(text)) expect(amount(text)).toBeLessThan(500)
 
     await page.getByLabel('Sortuj:').selectOption('cena-rosnaco')
@@ -82,12 +84,12 @@ test.describe('znajdowanie produktów', () => {
     expect(page.url()).toContain('cena=do-500')
     await expectAccessible(page, 'lista z filtrem')
     await filters.getByRole('link', { name: 'Wyczyść filtry' }).click()
-    await expect.poll(() => cards.count()).toBe(all)
+    await expect.poll(total).toBe(all)
 
     await page.goto('/sklep?materac=160x200')
-    const titles = await cards.getByRole('heading').allInnerTexts()
-    expect(titles.length).toBeGreaterThan(1)
-    for (const title of titles) expect(title).toMatch(/160/)
+    const shown = await cards.allInnerTexts()
+    expect(shown.length).toBeGreaterThan(1)
+    for (const text of shown) expect(text).toMatch(/160/)
     expect(errors).toEqual([])
   })
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import { ProductListing } from '@/components/product/ProductListing'
 import { JsonLd } from '@/components/seo/JsonLd'
-import { applyListing, facetViews, filterCounts, parseListing, sortProducts } from '@/lib/listing'
+import { applyListing, facetViews, filterCounts, parseListing, parsePage, sortProducts } from '@/lib/listing'
 import { pageMetadata } from '@/lib/metadata'
 import { getRatingSummaries } from '@/lib/reviewData'
 import { getCategories, getProducts, getSettings, getSwatches, parseSort } from '@/lib/queries'
@@ -37,6 +37,7 @@ export default async function ShopPage({ searchParams }: PageProps<'/sklep'>) {
         description={settings.seo?.description || DEFAULT_DESCRIPTION}
         facets={facetViews(all, state)}
         ratings={ratings}
+        page={parsePage(query.strona)}
         path="/sklep"
         products={products}
         sort={sort}

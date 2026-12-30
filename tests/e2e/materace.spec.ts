@@ -7,7 +7,7 @@ import { addToCart, adminHeaders, collectPageErrors, expectAccessible, ready } f
 test('rozmiar materaca zmienia cenę, a w koszyku i panelu jest zapisany słowami', async ({ page, request }, info) => {
   const headers = await adminHeaders(request)
   const api = async (path: string) => (await (await request.get(path, { headers })).json()) as { docs: Array<Record<string, unknown> & { id: number }> }
-  const pattern = (await api('/api/products?where[slug][equals]=materac-fjord-160x200&depth=0')).docs[0]!
+  const pattern = (await api('/api/products?where[slug][equals]=materac-kieszeniowy-family&depth=0')).docs[0]!
   const variant = (pattern.variants as Array<{ swatchColor: string; images: number[] }>)[0]!
   const slug = `materac-probny-${info.project.name}-${Date.now()}`
   const title = `Materac próbny ${info.project.name}`
@@ -74,4 +74,41 @@ test('rozmiar materaca zmienia cenę, a w koszyku i panelu jest zapisany słowam
   } finally {
     await request.delete(`/api/products/${id}`, { headers })
   }
+})
+
+test('wysokość i pokrowiec wybiera się osobno, a koszyk pamięta jedno i drugie', async ({ page }) => {
+  const errors = collectPageErrors(page)
+  await page.goto('/produkt/materac-multipocketowy-ivrea?rozmiar=160x200')
+  const price = page.locator('[data-price]').first()
+  const low = Number(await price.getAttribute('data-price'))
+  await (await ready(page.getByRole('radio', { name: /^28 cm/ }))).check({ force: true })
+  await expect.poll(async () => Number(await price.getAttribute('data-price'))).toBeGreaterThan(low)
+  const high = await price.getAttribute('data-price')
+  // Zmiana rozmiaru zostawia wybraną wysokość.
+  await page.getByRole('radio', { name: /^140 × 200 cm/ }).check({ force: true })
+  await expect(page.getByRole('radio', { name: /^28 cm/ })).toBeChecked()
+  await page.getByRole('radio', { name: /^160 × 200 cm/ }).check({ force: true })
+  await expect(price).toHaveAttribute('data-price', high!)
+  await page.getByRole('radio', { name: 'Aloevera' }).check({ force: true })
+  await expect(price).toHaveAttribute('data-price', high!)
+  await expectAccessible(page, 'materac z wysokością i pokrowcem')
+
+  await addToCart(page)
+  const drawer = page.getByRole('dialog')
+  await expect(drawer).toContainText(/160\s×\s200\scm, wysokość\s28\scm/)
+  await expect(drawer).toContainText('Aloevera')
+  expect(errors).toEqual([])
+})
+
+test('długa lista otwiera się po 24 produkty', async ({ page }) => {
+  await page.goto('/sklep/materace')
+  const cards = page.getByRole('main').getByRole('article')
+  await expect(cards).toHaveCount(24)
+  await page.getByRole('link', { name: 'Pokaż 24 więcej' }).click()
+  await expect(cards).toHaveCount(48)
+  await expect(page).toHaveURL(/strona=2$/)
+  // Po zmianie kolejności lista zaczyna się od początku.
+  await (await ready(page.getByRole('combobox', { name: /Sortuj/ }))).selectOption({ index: 1 })
+  await expect(page).not.toHaveURL(/strona=/)
+  await expect(cards).toHaveCount(24)
 })

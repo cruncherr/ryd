@@ -60,6 +60,8 @@ export type SizeOption = {
   name: string
   width: number
   length: number
+  /** Wysokość, gdy klient ma ją do wyboru; `null`, gdy cały model ma jedną. */
+  height: number | null
   priceDelta: number
   available: boolean
 }
@@ -109,8 +111,21 @@ export function fabricOption(fabric: Fabric): FabricOption {
   }
 }
 
-export const sizeName = (size: { width: number; length: number }): string =>
-  `${String(size.width).replace('.', ',')} × ${String(size.length).replace('.', ',')} cm`
+const comma = (value: number): string => String(value).replace('.', ',')
+
+/** Szerokość i długość: „160 × 200 cm”. */
+export const areaName = (size: { width: number; length: number }): string => `${comma(size.width)} × ${comma(size.length)} cm`
+
+/** Pełna nazwa rozmiaru, z wysokością, jeśli jest do wyboru: „160 × 200 cm, wysokość 28 cm”. */
+export const sizeName = (size: { width: number; length: number; height?: number | null }): string =>
+  areaName(size) + (size.height ? `, wysokość ${comma(size.height)} cm` : '')
+
+/** Ten sam rozmiar powierzchni spania, np. „160x200” — bez względu na wysokość materaca. */
+export const areaId = (size: { width: number; length: number }): string => `${size.width}x${size.length}`
+
+/** Rozmiar wskazany w adresie albo filtrze: dokładny („160x200x28”) lub najniższa wysokość danej powierzchni („160x200”). */
+export const findSize = (options: Pick<ConfigOptions, 'sizes'>, id: string | null | undefined): SizeOption | undefined =>
+  id ? options.sizes?.find((size) => size.available && (size.id === id || areaId(size) === id)) : undefined
 
 /** Opcje konfiguratora zapisane w produkcie (zakładka „Konfiguracja” w panelu). */
 export function configOptions(product: Product): ConfigOptions {
@@ -123,10 +138,11 @@ export function configOptions(product: Product): ConfigOptions {
     fabrics,
     // Rozmiar rozpoznajemy po wymiarze, a nie po wierszu z panelu — koszyki klientów przetrwają porządki na liście.
     sizes: (product.sizes ?? []).map((size) => ({
-      id: `${size.width}x${size.length}`,
+      id: areaId(size) + (size.height ? `x${size.height}` : ''),
       name: sizeName(size),
       width: size.width,
       length: size.length,
+      height: size.height ?? null,
       priceDelta: typeof size.priceDelta === 'number' ? size.priceDelta : 0,
       available: size.available !== false,
     })),
@@ -272,12 +288,22 @@ export function priceVaries(options: ConfigOptions): boolean {
 
 export const sideText = (side: Side): string => (side === 'left' ? 'po lewej stronie' : 'po prawej stronie')
 
+const COVER = /^pokrowiec\s+/i
+
+/** Wersje, których nazwy zaczynają się od słowa „Pokrowiec”, to wybór pokrowca, a pozostałe — koloru. */
+export const versionLabel = (name: string): { label: 'Pokrowiec' | 'Kolor'; value: string } =>
+  COVER.test(name) ? { label: 'Pokrowiec', value: name.replace(COVER, '') } : { label: 'Kolor', value: name }
+
+/** Nazwa wersji do opisu zamówienia: materac z jednym pokrowcem nie ma czego wybierać, więc wystarczy rozmiar. */
+export const versionName = (resolved: ResolvedConfig | null, variants: ReadonlyArray<unknown> | null | undefined, name: string | undefined): string =>
+  resolved?.size && (variants?.length ?? 0) < 2 ? '' : (name ?? '')
+
 /** Opis konfiguracji do koszyka, zamówienia, e-maili i panelu. `photoName` — kolor ze zdjęć, gdy klient nie wybrał tkaniny. */
 export function configSummary(resolved: ResolvedConfig | null, photoName?: string): Array<{ label: string; value: string }> {
   if (!resolved) return []
   const rows: Array<{ label: string; value: string }> = []
   if (resolved.size) rows.push({ label: 'Rozmiar', value: resolved.size.name })
-  if (!resolved.fabric && photoName) rows.push({ label: 'Kolor', value: `${photoName} (jak na zdjęciach)` })
+  if (!resolved.fabric && photoName) rows.push(resolved.size ? versionLabel(photoName) : { label: 'Kolor', value: `${photoName} (jak na zdjęciach)` })
   if (resolved.fabric) rows.push({ label: 'Tkanina', value: `${resolved.fabric.name} (${resolved.fabric.typeLabel.toLowerCase()})` })
   if (resolved.color) rows.push({ label: 'Kolor', value: [resolved.color.name, resolved.color.code].filter(Boolean).join(' ') })
   if (resolved.legs) rows.push({ label: 'Nóżki', value: resolved.legs.name })

@@ -18,12 +18,14 @@ import { cn } from '@/lib/cn'
 import {
   configLine,
   configuredPrice,
+  findSize,
   isCustomMade,
   matchingVariantIndex,
+  photoConfig,
   resolveConfig,
   toLineConfig,
+  versionName,
   type ConfigOptions,
-  photoConfig,
   type LineConfig,
   type SleepSize,
 } from '@/lib/configurator'
@@ -107,7 +109,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   // Adres z rozmiarem (`?rozmiar=160x200`, np. z filtra albo reklamy) otwiera stronę od razu z tym materacem.
   const linkedSize = useSyncExternalStore(noSubscription, sizeFromAddress, () => undefined)
   const resolved = useMemo(
-    () => resolveConfig(options, { ...config, mattress: config.mattress ?? linkedSize }) ?? resolveConfig(options, config) ?? resolveConfig(options, {}),
+    () => resolveConfig(options, { ...config, mattress: config.mattress ?? findSize(options, linkedSize)?.id }) ?? resolveConfig(options, config) ?? resolveConfig(options, {}),
     [options, config, linkedSize],
   )
 
@@ -159,7 +161,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   }, [productId, productTitle, basePrice])
 
   const onSale = price.regular !== null
-  const variantName = configLine(resolved, resolved?.size ? '' : photoVariant?.name)
+  const variantName = configLine(resolved, versionName(resolved, product.variants, photoVariant?.name))
   /** Wybrany mebel jako pozycja koszyka. */
   const line =
     photoVariant && purchasable
@@ -298,6 +300,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
                 photoColors={options.photoColor ? product.variants.filter((item) => item.fabricLinkId === null) : []}
                 resolved={resolved}
                 samplesEnabled={product.samplesEnabled}
+                versions={options.fabrics.length === 0 ? product.variants : []}
               />
             ) : (
               product.variants.length > 0 &&

@@ -71,3 +71,23 @@ export function pickMatches(product: Product, all: Product[], limit: number = MA
   }
   return result
 }
+
+const RELATED = 4
+
+const kindOf = (product: Product) => product.specs?.find((spec) => /^rodzaj/i.test(spec.label))?.value ?? ''
+
+/**
+ * „Zobacz także”: najpierw ta sama kategoria, potem reszta oferty. W kategorii z dziesiątkami modeli (materace)
+ * pierwsze są te najbardziej podobne: tego samego rodzaju i w zbliżonej cenie.
+ */
+export function relatedProducts(product: Product, all: Product[], matches: Product[] = []): Product[] {
+  const category = asCategory(product.category)?.id
+  const others = all.filter((item) => item.id !== product.id)
+  const same = others.filter((item) => category !== undefined && asCategory(item.category)?.id === category)
+  const rest = others.filter((item) => !same.includes(item) && !matches.some((match) => match.id === item.id))
+  if (same.length > RELATED && product.sizes?.length) {
+    const distance = (item: Product) => (kindOf(item) === kindOf(product) ? 0 : 1_000_000) + Math.abs(item.price - product.price)
+    same.sort((a, b) => distance(a) - distance(b))
+  }
+  return [...same, ...rest].slice(0, RELATED)
+}

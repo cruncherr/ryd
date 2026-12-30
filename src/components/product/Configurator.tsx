@@ -6,10 +6,14 @@ import type { ReactNode } from 'react'
 
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import {
+  areaId,
+  areaName,
   fabricSurcharge,
+  versionLabel,
   type ConfigOptions,
   type LineConfig,
   type ResolvedConfig,
+  type SizeOption,
 } from '@/lib/configurator'
 import { cn } from '@/lib/cn'
 import type { Side } from '@/lib/constants'
@@ -30,7 +34,12 @@ type Props = {
   onPhotoColor: (id: string) => void
   /** Powrót do koloru ze zdjęć (wersja standardowa); brak, gdy ten kolor jest niedostępny. */
   onStandard?: () => void
+  /** Wersje ze zdjęć bez tkanin z próbnika, np. pokrowce materaca. */
+  versions?: Array<{ id: string; name: string; swatchColor: string; available: boolean }>
 }
+
+const smallest = (sizes: SizeOption[], value: (size: SizeOption) => string | number | null): SizeOption[] =>
+  sizes.filter((size, index) => sizes.findIndex((item) => value(item) === value(size)) === index)
 
 function Step({ number, title, value, children }: { number: number; title: string; value?: ReactNode; children: ReactNode }) {
   return (
@@ -74,34 +83,104 @@ export function Configurator({
   photoColorId,
   onPhotoColor,
   onStandard,
+  versions = [],
 }: Props) {
   let step = 0
   const { fabric: chosenFabric, color: chosenColor } = resolved
   const photoColor = chosenFabric ? undefined : photoColors.find((item) => item.id === photoColorId)
   const firstPhotoColor = photoColors.find((item) => item.available)
 
+  // Materac wybiera się w dwóch krokach: powierzchnia spania, a potem wysokość (jeśli model ma więcej niż jedną).
+  const { size } = resolved
+  const sizes = options.sizes ?? []
+  const areas = smallest(sizes, areaId)
+  const heights = smallest(sizes, (item) => item.height).filter((item) => item.height !== null)
+  /** Ten sam materac po zmianie jednej cechy; druga zostaje, jeśli producent robi takie połączenie. */
+  const sizeWith = (area: string, height: number | null) =>
+    sizes.find((item) => item.available && areaId(item) === area && item.height === height) ?? sizes.find((item) => item.available && areaId(item) === area)
+  const version = versions.find((item) => item.id === photoColorId)
+
   return (
     <div className="mt-8 grid gap-6">
-      {options.sizes && options.sizes.length > 0 && resolved.size && (
-        <Step number={++step} title="Rozmiar" value={<span className="text-ink">{resolved.size.name}</span>}>
+      {size && areas.length > 1 && (
+        <Step number={++step} title="Rozmiar" value={<span className="text-ink">{areaName(size)}</span>}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {options.sizes.map((size) => (
+            {areas.map((area) => {
+              const option = sizeWith(areaId(area), size.height)
+              return (
+                <label
+                  className={cn('choice flex min-h-14 flex-col justify-center px-3.5 py-2', !option && 'cursor-not-allowed opacity-45')}
+                  key={area.id}
+                  title={option ? undefined : `${areaName(area)} — niedostępny`}
+                >
+                  <input
+                    checked={areaId(area) === areaId(size)}
+                    className="sr-only"
+                    disabled={!option}
+                    name="rozmiar"
+                    onChange={() => option && onChange({ mattress: option.id })}
+                    type="radio"
+                    value={areaId(area)}
+                  />
+                  <span className="tabular text-[0.9375rem] leading-snug font-medium whitespace-nowrap">{areaName(area)}</span>
+                  <span className="tabular text-[0.8125rem] text-ink-soft">{option ? formatPLN(basePrice + option.priceDelta) : 'niedostępny'}</span>
+                </label>
+              )
+            })}
+          </div>
+        </Step>
+      )}
+
+      {size && heights.length > 1 && (
+        <Step number={++step} title="Wysokość" value={<span className="text-ink">{String(size.height).replace('.', ',')} cm</span>}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {heights.map(({ height }) => {
+              const option = sizes.find((item) => item.available && areaId(item) === areaId(size) && item.height === height)
+              const label = `${String(height).replace('.', ',')} cm`
+              return (
+                <label
+                  className={cn('choice flex min-h-14 flex-col justify-center px-3.5 py-2', !option && 'cursor-not-allowed opacity-45')}
+                  key={height}
+                  title={option ? undefined : `${label} — niedostępna w rozmiarze ${areaName(size)}`}
+                >
+                  <input
+                    checked={height === size.height}
+                    className="sr-only"
+                    disabled={!option}
+                    name="wysokosc"
+                    onChange={() => option && onChange({ mattress: option.id })}
+                    type="radio"
+                    value={String(height)}
+                  />
+                  <span className="tabular text-[0.9375rem] leading-snug font-medium whitespace-nowrap">{label}</span>
+                  <span className="tabular text-[0.8125rem] text-ink-soft">{option ? formatPLN(basePrice + option.priceDelta) : 'niedostępna'}</span>
+                </label>
+              )
+            })}
+          </div>
+        </Step>
+      )}
+
+      {versions.length > 1 && version && (
+        <Step number={++step} title={versionLabel(version.name).label} value={<span className="text-ink">{versionLabel(version.name).value}</span>}>
+          <div className="flex flex-wrap gap-2">
+            {versions.map((item) => (
               <label
-                className={cn('choice flex min-h-14 flex-col justify-center px-3.5 py-2', !size.available && 'cursor-not-allowed opacity-45')}
-                key={size.id}
-                title={size.available ? undefined : `${size.name} — niedostępny`}
+                className={cn('choice flex h-11 items-center gap-2.5 rounded-full pr-4 pl-3', !item.available && 'cursor-not-allowed opacity-45')}
+                key={item.id}
+                title={item.available ? undefined : `${versionLabel(item.name).value} — niedostępny`}
               >
                 <input
-                  checked={size.id === resolved.size?.id}
+                  checked={item.id === version.id}
                   className="sr-only"
-                  disabled={!size.available}
-                  name="rozmiar"
-                  onChange={() => onChange({ mattress: size.id })}
+                  disabled={!item.available}
+                  name="wersja"
+                  onChange={() => onPhotoColor(item.id)}
                   type="radio"
-                  value={size.id}
+                  value={item.id}
                 />
-                <span className="tabular text-[0.9375rem] leading-snug font-medium whitespace-nowrap">{size.name}</span>
-                <span className="tabular text-[0.8125rem] text-ink-soft">{size.available ? formatPLN(basePrice + size.priceDelta) : 'niedostępny'}</span>
+                <span aria-hidden="true" className="size-5 rounded-full ring-1 ring-black/10" style={{ backgroundColor: item.swatchColor }} />
+                <span className="text-sm font-medium whitespace-nowrap">{versionLabel(item.name).value}</span>
               </label>
             ))}
           </div>
