@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@/lib/constants'
+import { DELIVERY_SIZES, type DeliverySize, type PaymentMethod } from '@/lib/constants'
 import { sum } from '@/lib/money'
 import type { Setting } from '@/payload-types'
 
@@ -7,20 +7,29 @@ import type { Setting } from '@/payload-types'
  * Przeglądarka liczy nimi podsumowanie na żywo, serwer — ostateczną kwotę przy zapisie.
  */
 
-/** Koszt dostawy z uwzględnieniem progu darmowej dostawy. */
-export function shippingCostFor(method: { price: number; freeFrom?: number | null }, subtotal: number): number {
-  if (typeof method.freeFrom === 'number' && method.freeFrom > 0 && subtotal >= method.freeFrom) return 0
-  return method.price
+export type DeliveryPrices = { price: number; priceMedium?: number | null; priceSmall?: number | null }
+
+/** Koszt dostawy dla danego gabarytu; `null` — ta metoda go nie obejmuje (np. wniesienie poduszek). */
+export function shippingCostFor(method: DeliveryPrices, size: DeliverySize): number | null {
+  if (size === 'large') return method.price
+  return (size === 'medium' ? method.priceMedium : method.priceSmall) ?? null
 }
 
-/**
- * Najniższy próg darmowej dostawy i ile do niego brakuje — do zachęty w koszyku.
- * `null`, gdy żadna metoda nie ma progu albo któraś i tak jest darmowa.
- */
-export function freeShippingFrom(methods: Array<{ price: number; freeFrom?: number | null }>): number | null {
-  if (methods.length === 0 || methods.some((method) => method.price <= 0)) return null
-  const thresholds = methods.map((method) => method.freeFrom ?? 0).filter((value) => value > 0)
-  return thresholds.length > 0 ? Math.min(...thresholds) : null
+/** Całe zamówienie jedzie jednym transportem, więc liczy się największa rzecz w koszyku. */
+export function largestSize(sizes: Array<DeliverySize | null | undefined>): DeliverySize {
+  const rank = (size: DeliverySize) => DELIVERY_SIZES.findIndex((item) => item.value === size)
+  return sizes.map((size) => size ?? 'large').reduce<DeliverySize>((largest, size) => (rank(size) > rank(largest) ? size : largest), 'small')
+}
+
+/** Najniższa cena dostawy dla każdego gabarytu — do informacji „od …” przed wyborem metody. */
+export type DeliveryFrom = Record<DeliverySize, number | null>
+
+export function deliveryFrom(methods: DeliveryPrices[]): DeliveryFrom {
+  const lowest = (size: DeliverySize) => {
+    const costs = methods.flatMap((method) => shippingCostFor(method, size) ?? [])
+    return costs.length > 0 ? Math.min(...costs) : null
+  }
+  return { small: lowest('small'), medium: lowest('medium'), large: lowest('large') }
 }
 
 export type PaymentOption = {
@@ -62,7 +71,7 @@ export function paymentOptions(settings: Setting, onlineConfigured: boolean): Pa
     options.push({
       value: 'cod',
       label: 'Płatność przy odbiorze',
-      description: 'Płacisz kurierowi przy dostawie.',
+      description: 'Płacisz kierowcy przy dostawie.',
       fee: payments.codFee ?? 0,
     })
   }

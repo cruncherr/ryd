@@ -13,7 +13,7 @@ Ten plik ma dwie części: [dla właściciela sklepu](#dla-właściciela-sklepu)
 - **Witryna**: strona główna, lista produktów, strona produktu z galerią, konfiguratorem i pokazem funkcji, próbnik tkanin z zamawianiem bezpłatnych próbek, koszyk, formularz zamówienia, strona potwierdzenia (działa też jako „stan zamówienia”), kontakt, strony informacyjne.
 - **Pełna oferta startowa**: 11 kategorii i 38 produktów do salonu, sypialni, jadalni i przedpokoju — propozycja do podmiany na meble, które naprawdę sprzedajesz.
 - **Łatwe szukanie**: menu z kategoriami i pomieszczeniami, wyszukiwarka (rozumie brak polskich znaków i nazwy potoczne, np. „kanapa”), filtry ceny, szerokości, rozmiaru materaca i funkcji, lista ulubionych.
-- **Narzędzia sprzedaży**: „Dobierz do kompletu” w tej samej tkaninie, podpowiedzi w koszyku, rabat na każdy kolejny produkt, kody rabatowe, próg darmowej dostawy z paskiem postępu, orientacyjny termin wysyłki, promocje z odliczaniem. Bez zmyślonych opinii i fałszywych „ostatnich sztuk” — za to grożą kary.
+- **Narzędzia sprzedaży**: „Dobierz do kompletu” w tej samej tkaninie, podpowiedzi w koszyku, rabat na każdy kolejny produkt, kody rabatowe, kampanie według harmonogramu, dostawa i wniesienie jako płatna opcja, orientacyjny termin wysyłki, promocje z odliczaniem. Bez zmyślonych opinii i fałszywych „ostatnich sztuk” — za to grożą kary.
 - **Wybór tkaniny**: każdy model ma jeden, standardowy wymiar (z rysunkiem). Klient wybiera tkaninę i kolor, a przy narożniku także stronę szezlonga; cena przelicza się na bieżąco, a wybór trafia do zamówienia, e-maili i panelu.
 - **Zwroty**: mebel w kolorze ze zdjęć można zwrócić w 14 dni. Mebel w tkaninie wybranej z próbnika jest szyty na zamówienie i nie podlega zwrotowi — sklep mówi o tym na stronie produktu, w koszyku i w zamówieniu, a klient potwierdza to przed zakupem.
 - **Opinie z gwiazdkami**: tylko od osób, które kupiły produkt; publikujesz je w panelu po sprawdzeniu.
@@ -68,7 +68,7 @@ Pulpit panelu pokazuje, co zostało do zrobienia. Sklepu **nie da się uruchomi�
 1. **Dane sprzedawcy** — *Ustawienia sklepu → Firma*: pełna nazwa, adres, NIP. Trafiają do regulaminu, stopki i e-maili.
 2. **Kontakt dla klientów** — *Ustawienia sklepu → Sklep*: e-mail i telefon.
 3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. **Prawdziwe modele** to narożniki Auris Max, Velaro Grand i Torino Max: cena, gabaryty i spanie są od właściciela, a wymiary elementów z dopiskiem „ok.” odczytane ze zdjęć — sprawdź je i odznacz „Wymiary elementów są orientacyjne”. **Szkice** (Monza XL, Bergamo XL, Modena Lux, Lunaro, Altezza, Grant, Luna) czekają na brakujące dane; pulpit panelu pokazuje, czego brakuje. W zakładce „Opis i wymiary” jest też tabela **Wypełnienie** (rodzaj i gęstość pianek) — pusta nie pokazuje się w sklepie. Z tych pól sama powstaje **Karta produktu** do druku (`/produkt/…/karta`). **Pozostałe produkty** to propozycje oferty: nazwy, ceny i opisy są wymyślone na potrzeby prezentacji, a zdjęcia (poza sofami Bergen, Lund i Visby) są wizualizacjami. Zanim je sprzedasz, ustal, że możesz je wykonać w podanych wymiarach i cenie, i podmień zdjęcia — albo usuń te produkty. Przykładowe narożniki Oslo, Stavanger i Kalmar są ukryte (szkice).
-4. **Metody dostawy** — *Sklep → Metody dostawy*: prawdziwe ceny i opis (na start: kurier 19 zł, od 299 zł bezpłatnie; ten próg jest też w tekstach strony głównej i na pasku u góry), potem odznacz „Dane przykładowe”.
+4. **Metody dostawy** — *Sklep → Metody dostawy*: prawdziwe ceny i opis, osobno dla dużego mebla, średniego gabarytu i paczki (na start: pod adres 249 / 99 / 19 zł, z wniesieniem 399 / 179 zł). Puste pole znaczy, że tej dostawy nie ma dla takich rzeczy. Potem odznacz „Dane przykładowe”.
 5. **Płatności** — *Ustawienia sklepu → Zamówienia i płatności*: numer rachunku do przelewów, ewentualna dopłata za pobranie.
 6. **Regulamin i strony informacyjne** — *Treści → Strony*: szkice mają miejsca oznaczone `[UZUPEŁNIJ: …]` (na stronie podświetlone na żółto). Uzupełnij je, a następnie odznacz „Treść przykładowa”. **Regulamin, politykę prywatności i zasady zwrotów pokaż prawnikowi** — szkice są punktem wyjścia, nie poradą prawną.
 7. **Producent (GPSR)** — *Ustawienia sklepu → Firma*: zaznacz, że producentem jesteś Ty, albo podaj dane producenta.
@@ -105,7 +105,7 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - Wymiar wpisujesz raz, w zakładce *Opis i wymiary*. Ten sam model w innym wymiarze to osobny produkt: otwórz go i wybierz *Powiel*, a potem zmień nazwę, wymiary i cenę.
 - **Zwroty liczą się same**: kolor, który ma zdjęcia w *Zdjęcia i kolory*, jest wersją standardową z 14-dniowym zwrotem. Każda inna tkanina to szycie na zamówienie, bez zwrotu. Tę zasadę potwierdź z prawnikiem: przepisy wyłączają zwrot rzeczy wykonanych na zamówienie, ale przy tkaninie wybieranej z gotowej listy bywa to sporne. Reklamacja przysługuje zawsze.
 - **Materac albo inny towar kupowany gotowy**: w *Konfiguracji* dodaj rozmiary, każdy z dopłatą do ceny podstawowej, a w *Producent i bezpieczeństwo* zaznacz *Kupuję ten produkt gotowy od producenta*. Taki produkt nie dostaje karty warsztatowej, a po potwierdzeniu zamówienia trafia w *Zadaniach* na listę „Zamów u dostawcy”. Do łóżka sklep podpowiada materac w tym samym rozmiarze. Jeśli model ma kilka wysokości, przy każdym rozmiarze wpisz też *Wysokość*: klient wybierze ją osobno. Wersje nazwane „Pokrowiec …” (np. „Pokrowiec Aloevera”) sklep pokazuje jako wybór pokrowca, a pozostałe jako kolor.
-- **Materace producenta FDM**: 90 modeli i 21 nakładek jest w `src/seed/mattresses.json` (warstwy, rozmiary i ceny z grudnia 2026). Po wgraniu zmieniasz je już tylko w panelu. Cen nie pobieramy sami, więc po zmianie cennika producenta popraw je ręcznie.
+- **Materace**: 52 modele z `src/seed/mattresses.json`, każdy rozmiar od 1200 zł. Po wgraniu zmieniasz je już tylko w panelu. W *Producent i bezpieczeństwo* wpisz nazwę i adres dostawcy, bo wymaga tego prawo, a bez nich sklepu nie da się uruchomić.
 - **Długie listy** otwierają się po 24 produkty, a przycisk *Pokaż więcej* dokłada następne.
 - Masz zdjęcia mebla w innym kolorze? Dodaj je w *Zdjęcia i kolory* jako nowy kolor, wskaż tkaninę z próbnika i nazwij kolor tak samo jak w Tkaninach — sklep pokaże je po wybraniu tego koloru.
 - Cenę liczy serwer: cena mebla + procent za tkaninę (zaokrąglony do pełnych 10 zł) + ewentualna dopłata za nóżki.
@@ -117,6 +117,13 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - Sklep sam tworzy strony pod częste wyszukiwania, np. „Łóżka tapicerowane 160×200” albo „Materace kieszeniowe”. Strona powstaje, gdy pasują do niej co najmniej dwa produkty, i trafia pod listę kategorii oraz do mapy strony.
 - Zdjęcie kategorii jest nieobowiązkowe — bez niego sklep pokazuje pierwszy produkt.
 - Zdjęcia pomieszczeń na stronie głównej: *Treści → Strona główna → Pomieszczenia*.
+
+**Kampanie i poradnik** (*Kampanie i poradnik* na pulpicie albo *Treści* w panelu)
+
+- Kampania ma termin, procent, kategorie i teksty. Ceny, pasek nad menu i nagłówek na stronie głównej zmieniają się same na początku i na końcu. Harmonogram na 2027 rok jest w `src/seed/campaigns.ts`.
+- Obniżka działa tylko wtedy, gdy jest prawdziwa: jeśli w ostatnich 30 dniach produkt kosztował tyle samo albo mniej, zostaje w cenie regularnej.
+- Cena promocyjna wpisana ręcznie w produkcie ma pierwszeństwo przed kampanią.
+- Wpis w poradniku pojawia się w sklepie w dniu publikacji.
 
 **Zestawy i rabaty**
 

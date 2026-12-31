@@ -12,7 +12,8 @@ import { AnnouncementBar } from '@/components/layout/AnnouncementBar'
 import { PreviewBar } from '@/components/layout/PreviewBar'
 import { Toaster } from '@/components/layout/Toaster'
 import { extraItemPercentOf } from '@/lib/cart/discounts'
-import { freeShippingFrom } from '@/lib/cart/totals'
+import { getCurrentCampaign } from '@/lib/campaigns/current'
+import { deliveryFrom } from '@/lib/cart/totals'
 import { categoryImage, categoryPath } from '@/lib/catalog'
 import { isOnSale } from '@/lib/money'
 import { roomPath, roomsWithCategories } from '@/lib/rooms'
@@ -69,13 +70,15 @@ export default async function FrontendLayout({ children }: { children: ReactNode
   ReactDOM.preload('/fonts/inter-roman.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   ReactDOM.preload('/fonts/fraunces-roman.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
 
-  const [settings, categories, pages, shippingMethods, products] = await Promise.all([
+  const [settings, categories, pages, shippingMethods, products, campaign] = await Promise.all([
     getSettings(),
     getCategories(),
     getPublishedPageSlugs(),
     getShippingMethods(),
     getProducts(),
+    getCurrentCampaign(),
   ])
+  const announcement = campaign?.announcement ?? settings.announcement
   // Menu powstaje z kategorii w panelu — nowa kategoria pojawia się w nim sama.
   const menuCategories = categories.map((category) => ({
     title: category.title,
@@ -112,13 +115,13 @@ export default async function FrontendLayout({ children }: { children: ReactNode
           </>
         )}
         {!isLive && <PreviewBar />}
-        {settings.announcement && <AnnouncementBar text={settings.announcement} />}
+        {announcement && <AnnouncementBar text={announcement} />}
         <Header categories={menuCategories} hasPromotions={products.some((product) => isOnSale(product))} rooms={menuRooms} settings={settings} />
         <main className="flex-1" id="tresc">
           {children}
         </main>
         <Footer categories={categories} settings={settings} shippingMethods={shippingMethods} />
-        <CartDrawer extraItemPercent={extraItemPercentOf(settings)} freeFrom={freeShippingFrom(shippingMethods)} />
+        <CartDrawer delivery={deliveryFrom(shippingMethods)} extraItemPercent={extraItemPercentOf(settings)} />
         <Toaster />
         <VisitCounter />
       </body>

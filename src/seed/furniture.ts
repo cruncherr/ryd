@@ -2,7 +2,8 @@
  * Prawdziwe meble sklepu (dane startowe, wersja 7) — wybrane przez właściciela, na jego zdjęciach.
  *
  * Skąd są dane:
- *  - ceny, wymiary całego mebla, spanie i pojemnik podał właściciel;
+ *  - wymiary całego mebla, spanie i pojemnik podał właściciel; ceny też, a tam, gdzie ich nie było, ustalił je sklep
+ *    (Monza XL, Modena Lux, Lunaro, Altezza, Grant, Luna) na wyraźne życzenie właściciela;
  *  - wymiary elementów (siedzisko, bok, nóżki, szezlong) są odczytane ze zdjęć, dlatego mają znacznik „orientacyjne”,
  *    a produkt zostaje oznaczony „do sprawdzenia”;
  *  - rodzaju i gęstości pianek nikt nie podał, więc tabela wypełnienia czeka pusta — sklep jej wtedy nie pokazuje.
@@ -88,7 +89,6 @@ export type Furniture = {
   shortDescription: string
   /** Brak ceny, wymiarów albo zdjęć = szkic w panelu, niewidoczny w sklepie. */
   price?: number
-  salePrice?: number
   color?: { name: string; swatch: string }
   photos: Photo[]
   views?: Array<{ label: string; caption: string; file: string }>
@@ -118,7 +118,6 @@ export const FURNITURE: Furniture[] = [
     title: 'Narożnik rozkładany Auris Max',
     shortDescription: 'Narożnik z miejscem do spania 200 × 130 cm, dużym pojemnikiem w szezlongu i zagłówkami, które ustawiasz osobno.',
     price: 4500,
-    salePrice: 4000,
     color: { name: 'Musztardowy', swatch: '#BE7D1C' },
     photos: [
       { file: 'auris-max-01', alt: 'Narożnik Auris Max w kolorze musztardowym, widok pod kątem od strony boku' },
@@ -188,7 +187,6 @@ Na zdjęciach narożnik jest w kolorze musztardowym, na nóżkach z jasnego drew
       width: 280,
       depth: 200,
       height: 100,
-      // Właściciel zapisał „200x139”; do potwierdzenia podajemy ostrożniejszą wartość, jak w pozostałych modelach.
       sleepWidth: 200,
       sleepLength: 130,
       seatHeight: 43,
@@ -277,12 +275,13 @@ Na zdjęciach szezlong jest po lewej stronie.`,
     matches: ['stoliki-kawowe-ask', 'fotel-uszak-falun', 'pufa-voss', 'poduszki-dekoracyjne-hygge'],
   },
 
-  // --- Szkice: brakuje ceny, wymiarów albo zdjęć ---
+  // --- Szkice (brakuje wymiarów albo zdjęć) i Modena Lux, która ma już komplet ---
   {
     slug: 'naroznik-monza-xl',
     category: 'narozniki',
     title: 'Narożnik Monza XL',
     shortDescription: 'Głęboki, pikowany narożnik z regulowanymi zagłówkami, na smukłych czarnych nóżkach.',
+    price: 5200,
     color: { name: 'Granatowy', swatch: '#123B6B' },
     photos: [
       { file: 'monza-xl-01', alt: 'Narożnik Monza XL w kolorze granatowym, widok pod kątem' },
@@ -347,6 +346,7 @@ Na noc rozkładasz siedzisko, a pościel chowasz w pojemniku.`,
     category: 'narozniki',
     title: 'Narożnik Modena Lux',
     shortDescription: 'Bardzo duży narożnik do wypoczynku, 320 × 320 cm, z prostym bokiem i regulowanymi zagłówkami.',
+    price: 6900,
     color: { name: 'Szarobeżowy', swatch: '#A8A399' },
     photos: [
       { file: 'modena-lux-01', alt: 'Narożnik Modena Lux w kolorze szarobeżowym, widok pod kątem' },
@@ -381,6 +381,7 @@ Na zdjęciach narożnik jest w kolorze szarobeżowym.`,
     category: 'narozniki',
     title: 'Narożnik Lunaro',
     shortDescription: 'Symetryczny narożnik z drewnianą listwą przy podstawie i smukłymi czarnymi nóżkami.',
+    price: 5400,
     color: { name: 'Szaroniebieski', swatch: '#A9B4B4' },
     photos: [{ file: 'lunaro-01', alt: 'Narożnik Lunaro w kolorze szaroniebieskim z zielonymi poduszkami' }],
     features: [{ title: 'Drewniana listwa', text: 'Jasne drewno biegnie dookoła podstawy i ociepla cały mebel.' }],
@@ -397,6 +398,7 @@ Na zdjęciach narożnik jest w kolorze szarobeżowym.`,
     category: 'sofy',
     title: 'Sofa rozkładana Altezza',
     shortDescription: 'Sofa z miejscem do spania 200 × 140 cm i miękkim, sprężystym siedziskiem.',
+    price: 2990,
     photos: [],
     dimensions: { width: 240, depth: 95, height: 90, seatHeight: 45, seatDepth: 55, sleepWidth: 200, sleepLength: 140 },
     features: [{ title: 'Spanie 200 × 140 cm', text: 'Rozkładasz ją w wygodne miejsce do spania dla dwóch osób.' }],
@@ -417,6 +419,7 @@ Na zdjęciach narożnik jest w kolorze szarobeżowym.`,
     category: 'sofy',
     title: 'Sofa rozkładana Grant',
     shortDescription: 'Sofa do codziennego spania, 200 × 140 cm, z pojemnikiem na pościel.',
+    price: 2790,
     photos: [],
     dimensions: { width: 230, depth: 93, height: 90, seatHeight: 45, seatDepth: 55, sleepWidth: 200, sleepLength: 140 },
     features: [
@@ -438,6 +441,7 @@ Na zdjęciach narożnik jest w kolorze szarobeżowym.`,
     category: 'lozka',
     title: 'Łóżko tapicerowane Luna 160×200',
     shortDescription: 'Łóżko pod materac 160 × 200 cm, z miękkim zagłówkiem i pojemnikiem na pościel na podnośnikach. Bez materaca.',
+    price: 2190,
     photos: [],
     dimensions: { width: 175, depth: 215, height: 110, sleepWidth: 160, sleepLength: 200 },
     features: [

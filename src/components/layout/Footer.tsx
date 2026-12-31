@@ -40,6 +40,7 @@ export function Footer({ settings, categories, shippingMethods }: Props) {
     ...categories.map((category) => ({ label: category.title, href: categoryPath(category) })),
     ...rooms.map((room) => ({ label: room.label, href: roomPath(room.value) })),
     { label: 'Próbnik tkanin', href: '/tkaniny' },
+    { label: 'Poradnik', href: '/poradnik' },
     { label: 'Ulubione', href: '/ulubione' },
   ]
 

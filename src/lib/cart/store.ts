@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { lineKey, type LineConfig } from '@/lib/configurator'
-import { CART_LIMITS } from '@/lib/constants'
+import { CART_LIMITS, type DeliverySize } from '@/lib/constants'
 
 /**
  * Koszyk żyje w przeglądarce klienta (pamięć lokalna) — bez kont i bez ciasteczek.
@@ -29,6 +29,8 @@ export type CartLine = {
   customMade?: boolean
   /** Cena promocyjna — nie obniża jej już rabat na kolejne produkty. */
   onSale?: boolean
+  /** Gabaryt decydujący o cenie transportu (brak — koszyk zapisany dawniej; liczymy jak duży mebel). */
+  deliverySize?: DeliverySize
   /** Ustawiane po sprawdzeniu na serwerze: produkt wycofany lub kolor niedostępny. */
   unavailable?: boolean
 }

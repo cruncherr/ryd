@@ -43,7 +43,7 @@ const mattress = {
   ],
 } as unknown as Product
 
-const shipping = [{ id: 1, name: 'Kurier', price: 199, freeFrom: 2000 }] as ShippingMethod[]
+const shipping = [{ id: 1, name: 'Kurier', price: 199, priceMedium: 99, priceSmall: 19 }] as ShippingMethod[]
 
 describe('plik produktów i dane dla wyszukiwarek', () => {
   const previous = process.env.NEXT_PUBLIC_SERVER_URL
@@ -63,8 +63,8 @@ describe('plik produktów i dane dla wyszukiwarek', () => {
     expect(xml).toContain('<g:availability>backorder</g:availability>')
     expect(xml).toContain('<g:availability_date>2027-02-08</g:availability_date>')
     expect(xml).toContain('<g:additional_image_link>https://sklep.pl/api/media/file/b.jpg</g:additional_image_link>')
-    // Darmowa dostawa od 2000 zł.
-    expect(xml).toMatch(/<g:service>Kurier<\/g:service>\s*<g:price>0\.00 PLN/)
+    // Dostawa dużego mebla jest osobną opłatą.
+    expect(xml).toMatch(/<g:service>Kurier<\/g:service>\s*<g:price>199\.00 PLN/)
   })
 
   it('każdy dostępny rozmiar materaca to osobna pozycja z własną ceną i adresem', () => {

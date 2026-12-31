@@ -4,6 +4,7 @@ import Link from 'next/link'
 
 import { buttonClass } from '@/components/ui/Button'
 import { useCart } from '@/lib/cart/store'
+import type { DeliveryFrom } from '@/lib/cart/totals'
 import { useCartSync } from '@/lib/hooks'
 
 import { CartLines } from './CartLines'
@@ -11,7 +12,7 @@ import { CartSuggestions } from './CartSuggestions'
 import { CartSummary } from './CartSummary'
 
 /** Pełna strona koszyka — to samo co w szufladzie, tylko z większym oddechem. */
-export function CartPageView({ extraItemPercent, freeFrom }: { extraItemPercent: number; freeFrom: number | null }) {
+export function CartPageView({ extraItemPercent, delivery }: { extraItemPercent: number; delivery: DeliveryFrom }) {
   const lines = useCart((state) => state.lines)
   const hydrated = useCart((state) => state.hydrated)
   useCartSync(hydrated)
@@ -42,7 +43,7 @@ export function CartPageView({ extraItemPercent, freeFrom }: { extraItemPercent:
           <aside className="lg:col-span-4">
             <div className="rounded-[var(--radius-panel)] bg-stage p-6 lg:sticky lg:top-28 md:p-8">
               <h2 className="display-4">Podsumowanie</h2>
-              <CartSummary className="mt-6 border-t border-line pt-5" extraItemPercent={extraItemPercent} freeFrom={freeFrom} lines={lines} />
+              <CartSummary className="mt-6 border-t border-line pt-5" delivery={delivery} extraItemPercent={extraItemPercent} lines={lines} />
               {hasUnavailable && (
                 <p className="mt-4 text-sm text-danger" role="alert">
                   Usuń niedostępne produkty, aby przejść dalej.

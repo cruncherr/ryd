@@ -61,7 +61,7 @@ export async function requireViewer(): Promise<Viewer> {
 
 export async function requireEmployee(): Promise<EmployeeViewer> {
   const viewer = await requireViewer()
-  return viewer.role === 'employee' ? viewer : redirect('/praca/zatwierdzanie')
+  return viewer.role === 'employee' ? viewer : redirect('/praca/pulpit')
 }
 
 export async function requireOwner(): Promise<OwnerViewer> {

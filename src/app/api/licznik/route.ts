@@ -1,10 +1,11 @@
 import { sql } from '@payloadcms/db-postgres'
 import { z } from 'zod'
 
-import { categoryPath, productPath } from '@/lib/catalog'
+import { syncWhenDue } from '@/lib/campaigns/sync'
+import { articlePath, categoryPath, productPath } from '@/lib/catalog'
 import { today } from '@/lib/production/days'
 import { getPayloadClient } from '@/lib/payload'
-import { getCategories, getProducts, getPublishedPageSlugs } from '@/lib/queries'
+import { getArticles, getCategories, getProducts, getPublishedPageSlugs } from '@/lib/queries'
 import { clientFingerprint, rateLimit } from '@/lib/rateLimit'
 import { ROOMS } from '@/lib/constants'
 import { roomPath } from '@/lib/rooms'
@@ -24,7 +25,9 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return new Response(null, { status: 400 })
 
-  const [products, categories, pages] = await Promise.all([getProducts(), getCategories(), getPublishedPageSlugs()])
+  syncWhenDue(payload)
+
+  const [products, categories, pages, articles] = await Promise.all([getProducts(), getCategories(), getPublishedPageSlugs(), getArticles()])
   const known = new Set([
     '/',
     '/sklep',
@@ -35,10 +38,12 @@ export async function POST(request: Request): Promise<Response> {
     '/zamowienie/potwierdzenie',
     '/kontakt',
     '/ulubione',
+    '/poradnik',
     ...products.map(productPath),
     ...categories.map(categoryPath),
     ...TOPICS.map(topicPath),
     ...ROOMS.map((room) => roomPath(room.value)),
+    ...articles.map(articlePath),
     ...pages.map((page) => `/${page.slug}`),
   ])
   const { path, first, referrer, tag } = parsed.data

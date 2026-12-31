@@ -3,13 +3,15 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { DayStatusBadge } from '@/components/production/DayStatusBadge'
+import { FinishStage, ReopenStage } from '@/components/production/Plan'
 import { DatePicker, DetailsForm, EmptyState, EntryQuantity, ExtraForm, RemoveExtra, SubmitDay, WithdrawDay } from '@/components/production/Work'
 import { ButtonLink } from '@/components/ui/Button'
 import { formatPLN } from '@/lib/money'
 import { getPayloadClient } from '@/lib/payload'
-import { addDays, dayLabel, EDIT_WINDOW_DAYS, isDay, isEditableDay, today } from '@/lib/production/days'
+import { addDays, dayLabel, EDIT_WINDOW_DAYS, isDay, isEditableDay, shortDayLabel, today } from '@/lib/production/days'
 import { SEGMENTS } from '@/lib/production/parts'
 import { dayTotal, entryAmount, hoursText, isOpenDay } from '@/lib/production/pay'
+import { loadSchedule } from '@/lib/production/schedule'
 import { requireEmployee } from '@/lib/production/session'
 
 export const metadata: Metadata = { title: 'Mój dzień' }
@@ -20,12 +22,16 @@ export default async function DayPage({ searchParams }: PageProps<'/praca'>) {
   const now = today()
   const date = isDay(asked) && asked <= now ? asked : now
   const payload = await getPayloadClient()
-  const found = await payload.find({
-    collection: 'work-days',
-    where: { and: [{ employee: { equals: employee.id } }, { date: { equals: date } }] },
-    depth: 0,
-    limit: 1,
-  })
+  const [found, schedule] = await Promise.all([
+    payload.find({
+      collection: 'work-days',
+      where: { and: [{ employee: { equals: employee.id } }, { date: { equals: date } }] },
+      depth: 0,
+      limit: 1,
+    }),
+    date === now ? loadSchedule(payload, now) : null,
+  ])
+  const mine = (schedule?.plan.tasks ?? []).filter((task) => task.person?.id === employee.id && task.days.includes(now))
   const day = found.docs[0]
   const entries = day?.entries ?? []
   const extras = day?.extras ?? []
@@ -66,6 +72,44 @@ export default async function DayPage({ searchParams }: PageProps<'/praca'>) {
           <p className="font-medium">Do poprawy</p>
           <p className="mt-1 whitespace-pre-line">{day.ownerComment}</p>
         </div>
+      )}
+
+      {mine.length > 0 && (
+        <section aria-labelledby="plan" className="mt-8">
+          <h2 className="display-4" id="plan">
+            Plan na dziś
+          </h2>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {mine.map((task) => {
+              const label = `${task.stage.name}, ${task.order.number}`
+              return (
+                <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4" key={`${task.order.id}-${task.stage.id}`}>
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className={task.done ? 'text-ink-soft line-through' : 'font-medium'}>{task.stage.name}</p>
+                    <p className="text-sm text-ink-soft">
+                      {task.order.title} · {task.order.number}
+                    </p>
+                    {!task.done && (task.late ? <p className="text-sm font-medium text-danger">To zadanie jest opóźnione</p> : task.to > now && <p className="text-sm text-ink-soft">do {shortDayLabel(task.to)}</p>)}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {task.done ? (
+                      <ReopenStage label={label} orderId={task.order.id} stageId={task.stage.id} />
+                    ) : (
+                      <>
+                        {task.stage.segment && open && (
+                          <ButtonLink className="h-11" href="/praca/zadania" size="sm" variant="brand">
+                            Wpisz elementy
+                          </ButtonLink>
+                        )}
+                        <FinishStage label={label} orderId={task.order.id} secondary={Boolean(task.stage.segment)} stageId={task.stage.id} />
+                      </>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       )}
 
       <section aria-labelledby="elementy" className="mt-8">

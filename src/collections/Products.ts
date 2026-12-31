@@ -1,6 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig } from 'payload'
 
-import { isAdmin, nobodyField, publishedOrAdmin } from '@/access'
+import { isAdmin, isAdminField, nobodyField, publishedOrAdmin } from '@/access'
 import { amountField } from '@/fields/amount'
 import { polishSlugField } from '@/fields/slug'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
@@ -741,6 +741,19 @@ export const Products: CollectionConfig = {
         position: 'sidebar',
         description:
           'Zaznaczone przy produktach przygotowanych automatycznie ze zdjęć. Odznacz, gdy sprawdzisz nazwę, cenę, wymiary i opis.',
+      },
+    },
+    {
+      name: 'campaign',
+      type: 'relationship',
+      relationTo: 'campaigns',
+      label: 'Cena promocyjna z kampanii',
+      access: { create: nobodyField, update: nobodyField, read: isAdminField },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        condition: (data) => Boolean(data?.campaign),
+        description: 'Tę obniżkę wpisał harmonogram kampanii i sam ją zdejmie. Żeby ją zmienić, otwórz kampanię.',
       },
     },
     {

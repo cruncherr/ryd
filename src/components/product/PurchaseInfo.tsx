@@ -2,8 +2,8 @@ import { CreditCard, MessageCircle, RotateCcw, Tag, Truck } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { freeShippingFrom, shippingCostFor } from '@/lib/cart/totals'
-import { LEGAL_SLUGS } from '@/lib/constants'
+import { shippingCostFor } from '@/lib/cart/totals'
+import { LEGAL_SLUGS, type DeliverySize } from '@/lib/constants'
 import { formatPLN } from '@/lib/money'
 import { paymentSummary } from '@/lib/payments/labels'
 import type { Setting, ShippingMethod } from '@/payload-types'
@@ -29,39 +29,34 @@ type Props = {
   productSlug?: string
   /** Mebel można zamówić w tkaninie z próbnika — wtedy zwrot dotyczy tylko koloru ze zdjęć. */
   customFabrics?: boolean
-  /** Cena produktu — od niej zależy, czy dostawa jest już darmowa. */
-  price: number
+  /** Gabaryt produktu — od niego zależy cena transportu. */
+  deliverySize: DeliverySize
   /** Rabat na każdy kolejny produkt w procentach (0 — wyłączony). */
   extraItemPercent?: number
 }
 
 /** Krótkie odpowiedzi na pytania przed zakupem: dostawa, zwrot, płatność, kontakt. */
-export function PurchaseInfo({ settings, shippingMethods, productSlug, customFabrics = false, price, extraItemPercent = 0 }: Props) {
-  const cheapest = shippingMethods.reduce<number | null>(
-    (lowest, method) => {
-      const cost = shippingCostFor(method, price)
-      return lowest === null || cost < lowest ? cost : lowest
-    },
-    null,
-  )
-  const freeFrom = freeShippingFrom(shippingMethods)
+export function PurchaseInfo({ settings, shippingMethods, productSlug, customFabrics = false, deliverySize, extraItemPercent = 0 }: Props) {
+  const deliveries = shippingMethods.flatMap((method) => {
+    const cost = shippingCostFor(method, deliverySize)
+    return cost === null ? [] : [`${method.name} ${cost > 0 ? formatPLN(cost) : '0 zł'}`]
+  })
   const payments = paymentSummary(settings, shippingMethods).map((label) => label.replace('płatność przy odbiorze', 'przy odbiorze'))
 
   return (
     <ul className="mt-8 divide-y divide-line border-y border-line">
-      {cheapest !== null && (
+      {deliveries.length > 0 && (
         <Row
           icon={<Truck size={19} strokeWidth={1.5} />}
           text={
-            <Link className="link-line" href={`/${LEGAL_SLUGS.delivery}`}>
-              Jak dostarczamy meble
-            </Link>
+            <>
+              Cena produktu nie obejmuje transportu.{' '}
+              <Link className="link-line" href={`/${LEGAL_SLUGS.delivery}`}>
+                Jak dostarczamy meble
+              </Link>
+            </>
           }
-          title={
-            cheapest > 0
-              ? `Dostawa od ${formatPLN(cheapest)}${freeFrom !== null ? `, darmowa przy zakupach od ${formatPLN(freeFrom)}` : ''}`
-              : 'Darmowa dostawa'
-          }
+          title={deliveries.join(' · ')}
         />
       )}
       <Row

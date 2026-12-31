@@ -6,6 +6,7 @@ import Link from 'next/link'
 
 import { buttonClass } from '@/components/ui/Button'
 import { cartCount, useCart } from '@/lib/cart/store'
+import type { DeliveryFrom } from '@/lib/cart/totals'
 import { cn } from '@/lib/cn'
 import { useCartSync, useMediaQuery } from '@/lib/hooks'
 import { plural } from '@/lib/typography'
@@ -18,7 +19,7 @@ import { CartSummary } from './CartSummary'
  * Koszyk w szufladzie: z prawej strony na komputerze, od dołu na telefonie
  * (zamykany także przeciągnięciem). Otwiera się po dodaniu produktu.
  */
-export function CartDrawer({ extraItemPercent, freeFrom }: { extraItemPercent: number; freeFrom: number | null }) {
+export function CartDrawer({ extraItemPercent, delivery }: { extraItemPercent: number; delivery: DeliveryFrom }) {
   const isOpen = useCart((state) => state.isOpen)
   const setOpen = useCart((state) => state.setOpen)
   const lines = useCart((state) => state.lines)
@@ -68,7 +69,7 @@ export function CartDrawer({ extraItemPercent, freeFrom }: { extraItemPercent: n
                 </Drawer.Content>
 
                 <div className="shrink-0 border-t border-line px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                  <CartSummary extraItemPercent={extraItemPercent} freeFrom={freeFrom} lines={lines} />
+                  <CartSummary delivery={delivery} extraItemPercent={extraItemPercent} lines={lines} />
                   {hasUnavailable && (
                     <p className="mt-3 text-sm text-danger" role="alert">
                       Usuń niedostępne produkty, aby przejść dalej.

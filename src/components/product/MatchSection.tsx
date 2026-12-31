@@ -27,7 +27,7 @@ import {
   type ConfigOptions,
   type SleepSize,
 } from '@/lib/configurator'
-import { CUSTOM_MADE_NOTE } from '@/lib/constants'
+import { CUSTOM_MADE_NOTE, type DeliverySize } from '@/lib/constants'
 import { formatPLN, sum } from '@/lib/money'
 import { noOrphans } from '@/lib/typography'
 
@@ -40,6 +40,7 @@ export type MatchProduct = {
   variants: Array<{ id: string; name: string; fabricLinkId: number | null; thumbUrl: string | null }>
   /** Miejsce na materac w łóżku (albo stały rozmiar materaca). */
   sleep?: SleepSize | null
+  deliverySize: DeliverySize
 }
 
 type Main = {
@@ -82,6 +83,7 @@ function matchLine(match: MatchProduct, main: Main, follow: boolean | null): Car
       imageUrl: variant.thumbUrl,
       customMade: isCustomMade(resolved, match.variants) || undefined,
       onSale: match.price.regular !== null || undefined,
+      deliverySize: match.deliverySize,
     },
     1,
   )

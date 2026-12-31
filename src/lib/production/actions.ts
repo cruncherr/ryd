@@ -14,22 +14,13 @@ import { EDIT_WINDOW_DAYS, isEditableDay } from './days'
 import { inTransaction, WorkError } from './lock'
 import { SEGMENT_VALUES, type Segment } from './parts'
 import { isOpenDay } from './pay'
-import { getEmployee, getOwner, signIn, signOut, type EmployeeViewer } from './session'
+import { getEmployee, getOwner, signOut, type EmployeeViewer } from './session'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string }
 
 const FAILED = 'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.'
 const EXPIRED = 'Sesja wygasła. Zaloguj się ponownie.'
 const fail = (message: string): ActionResult => ({ ok: false, message })
-
-export async function login(_previous: { message: string } | null, form: FormData): Promise<{ message: string } | null> {
-  const username = String(form.get('username') ?? '').trim()
-  const password = String(form.get('password') ?? '')
-  if (!username || !password) return { message: 'Wpisz nazwę użytkownika i hasło.' }
-  const message = await signIn(username.slice(0, 200), password.slice(0, 200))
-  if (message) return { message }
-  redirect('/praca')
-}
 
 export async function logout(): Promise<void> {
   await signOut()

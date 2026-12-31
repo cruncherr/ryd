@@ -5,10 +5,10 @@ import { randomBytes } from 'crypto'
 import { runAfterResponse } from '@/lib/afterResponse'
 import { findDiscountCode } from '@/lib/cart/discountCode'
 import { computeDiscount, extraItemPercentOf, type DiscountCodeRule } from '@/lib/cart/discounts'
-import { orderTotal, parseCartInput, paymentOptions, priceCart, shippingCostFor, toCartLines } from '@/lib/cart/pricing'
+import { largestSize, orderTotal, parseCartInput, paymentOptions, priceCart, shippingCostFor, toCartLines } from '@/lib/cart/pricing'
 import { sendOrderPlacedEmails } from '@/lib/email/send'
 import { isOnlinePaymentConfigured } from '@/lib/launch'
-import { sum, toGrosze } from '@/lib/money'
+import { toGrosze } from '@/lib/money'
 import { createPaymentSession } from '@/lib/payments/stripe'
 import { getPayloadClient } from '@/lib/payload'
 import { getSettings, getShippingMethods } from '@/lib/queries'
@@ -100,7 +100,8 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     }
 
     const shippingMethod = shippingMethods.find((method) => method.id === values.shippingMethodId)
-    if (!shippingMethod) {
+    const shippingCost = shippingMethod ? shippingCostFor(shippingMethod, largestSize(priced.lines.map((line) => line.deliverySize))) : null
+    if (!shippingMethod || shippingCost === null) {
       return {
         ok: false,
         reason: 'cart-changed',
@@ -133,7 +134,6 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     const { discount } = computeDiscount(freshCart, { extraItemPercent: extraItemPercentOf(settings), code: codeRule })
     const discountTotal = discount?.amount ?? 0
 
-    const shippingCost = shippingCostFor(shippingMethod, sum([priced.subtotal, -discountTotal]))
     const paymentFee = payment.fee
     const total = orderTotal({ subtotal: priced.subtotal, discount: discountTotal, shippingCost, paymentFee })
 

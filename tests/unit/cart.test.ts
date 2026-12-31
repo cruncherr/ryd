@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseCartInput } from '@/lib/cart/input'
-import { freeShippingFrom, orderTotal, paymentOptions, shippingCostFor } from '@/lib/cart/totals'
+import { deliveryFrom, largestSize, orderTotal, paymentOptions, shippingCostFor } from '@/lib/cart/totals'
 import { CART_LIMITS } from '@/lib/constants'
 import type { Setting } from '@/payload-types'
 
@@ -38,12 +38,21 @@ describe('koszyk przysłany przez przeglądarkę', () => {
 })
 
 describe('koszt dostawy i suma zamówienia', () => {
-  it('uwzględnia próg darmowej dostawy', () => {
-    expect(shippingCostFor({ price: 199, freeFrom: 5000 }, 4999.99)).toBe(199)
-    expect(shippingCostFor({ price: 199, freeFrom: 5000 }, 5000)).toBe(0)
-    expect(shippingCostFor({ price: 199, freeFrom: null }, 99999)).toBe(199)
-    expect(shippingCostFor({ price: 199, freeFrom: 0 }, 99999)).toBe(199)
-    expect(shippingCostFor({ price: 0 }, 100)).toBe(0)
+  const address = { price: 249, priceMedium: 99, priceSmall: 19 }
+  const carryIn = { price: 399, priceMedium: 179, priceSmall: null }
+
+  it('liczy dostawę raz, według największej rzeczy w koszyku', () => {
+    expect(largestSize(['small', 'large', 'medium'])).toBe('large')
+    expect(largestSize(['small', 'medium'])).toBe('medium')
+    // Rzecz bez podanego gabarytu traktujemy jak duży mebel: lepiej nie zaniżyć kosztu.
+    expect(largestSize([null])).toBe('large')
+    expect(shippingCostFor(address, 'large')).toBe(249)
+    expect(shippingCostFor(address, 'small')).toBe(19)
+  })
+
+  it('nie proponuje dostawy, której nie ma dla danego gabarytu', () => {
+    expect(shippingCostFor(carryIn, 'small')).toBeNull()
+    expect(shippingCostFor({ price: 0, priceMedium: 0, priceSmall: 0 }, 'small')).toBe(0)
   })
 
   it('sumuje produkty, dostawę i dopłatę bez błędów zaokrągleń', () => {
@@ -52,11 +61,9 @@ describe('koszt dostawy i suma zamówienia', () => {
     expect(orderTotal({ subtotal: 1639, discount: 34.9, shippingCost: 0, paymentFee: 25 })).toBe(1629.1)
   })
 
-  it('zachęca progiem darmowej dostawy tylko wtedy, gdy dostawa kosztuje', () => {
-    expect(freeShippingFrom([{ price: 19, freeFrom: 299 }, { price: 149, freeFrom: null }])).toBe(299)
-    expect(freeShippingFrom([{ price: 0 }, { price: 149 }])).toBeNull()
-    expect(freeShippingFrom([{ price: 149 }])).toBeNull()
-    expect(freeShippingFrom([])).toBeNull()
+  it('„dostawa od …” to najtańsza płatna dostawa danego gabarytu, a nie odbiór własny', () => {
+    expect(deliveryFrom([carryIn, address])).toEqual({ large: 249, medium: 99, small: 19 })
+    expect(deliveryFrom([])).toEqual({ large: null, medium: null, small: null })
   })
 })
 

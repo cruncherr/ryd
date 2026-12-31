@@ -59,18 +59,22 @@ import {
 import {
   BED_MATTRESS,
   CATEGORY_META_TITLES,
+  type Mattress,
   MATTRESS_CATEGORY_TEXT,
-  MATTRESS_MAKER,
+  MATTRESS_CATEGORY_TEXT_V9,
   MATTRESS_MATCHES,
+  MATTRESS_TEXTS,
   mattressMaterials,
   MATTRESSES,
   mattressSizes,
-  mattressTexts,
   SAMPLE_MATTRESSES,
   TOPPER_CATEGORY,
 } from './mattresses'
+import { DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10, SHIPPING_V10, STAGES } from './offer'
+import { syncPlans } from './plans'
 import { WORKSHOP_RULES } from './production'
 
+import type { Product } from '@/payload-types'
 import { ensureWorkshopCard } from '@/lib/production/cards'
 import { richTextToPlainText } from '@/lib/richtext/plaintext'
 
@@ -627,6 +631,8 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await upgradeToRealFurniture(payload)))
   done.push(...(await upgradeToProduction(payload)))
   done.push(...(await upgradeToMattresses(payload)))
+  done.push(...(await upgradeToOwnOffer(payload)))
+  done.push(...(await syncPlans(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
   // Podmieniamy tylko szkice, których nikt nie zmieniał w panelu.
@@ -889,18 +895,18 @@ async function upgradeToFullCatalog(payload: Payload): Promise<string[]> {
     }
   }
 
-  // --- Dostawa: próg zamiast darmowej dostawy na każde zamówienie ---
+  // --- Dostawa: koniec darmowej dostawy na każde zamówienie ---
   const shipping = await payload.find({ collection: 'shipping-methods', where: { name: { equals: SHIPPING_V6.name } }, limit: 1, depth: 0 })
   const courier = shipping.docs[0]
-  const freeForAll = Boolean(courier?.sampleData && courier.price === 0 && !courier.freeFrom)
+  const freeForAll = Boolean(courier?.sampleData && courier.price === 0)
   if (courier && freeForAll) {
     await payload.update({
       collection: 'shipping-methods',
       id: courier.id,
-      data: { price: SHIPPING_V6.price, freeFrom: SHIPPING_V6.freeFrom },
+      data: { price: SHIPPING_V6.price },
       context: { ...context },
     })
-    done.push('dostawa: darmowa od progu')
+    done.push('dostawa: płatna')
   }
 
   // --- Strona główna: podmieniamy tylko teksty takie jak w poprzedniej wersji ---
@@ -1018,10 +1024,6 @@ async function upgradeToRealFurniture(payload: Payload): Promise<string[]> {
       context: { ...context },
     })
     productIds.set(item.slug, created.id)
-    // Najpierw cena regularna, potem promocja — sklep zapamiętuje obie i pokaże najniższą cenę sprzed obniżki.
-    if (complete && item.salePrice) {
-      await payload.update({ collection: 'products', id: created.id, data: { salePrice: item.salePrice }, context: { ...context } })
-    }
     done.push(`${complete ? 'produkt' : 'szkic'}: ${item.slug}`)
   }
 
@@ -1120,23 +1122,18 @@ async function inParallel<T>(items: T[], workers: number, run: (item: T) => Prom
 }
 
 /**
- * Jednorazowa aktualizacja nr 9: materace i nakładki producenta zamiast trzech przykładowych, nowa kategoria
- * „Nakładki na materac” i tytuły kategorii w Google. Zmiany wprowadzone wcześniej w panelu zostają.
+ * Jednorazowa aktualizacja nr 9: materace zamiast trzech przykładowych i tytuły kategorii w Google.
+ * Zmiany wprowadzone wcześniej w panelu zostają.
  */
 async function upgradeToMattresses(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 9) return []
   const done: string[] = []
 
   // --- Kategorie ---
   const categories = await payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false })
-  const bySlug = new Map(categories.docs.map((category) => [category.slug, category]))
-  if (!bySlug.has(TOPPER_CATEGORY.slug)) {
-    bySlug.set(TOPPER_CATEGORY.slug, await payload.create({ collection: 'categories', data: { ...TOPPER_CATEGORY, generateSlug: false }, context: { ...context } }))
-    done.push(`kategoria: ${TOPPER_CATEGORY.slug}`)
-  }
   const sampleText = CATALOG_CATEGORIES.find((category) => category.slug === 'materace')?.description
-  for (const category of bySlug.values()) {
+  for (const category of categories.docs) {
     const metaTitle = category.metaTitle?.trim() ? undefined : CATEGORY_META_TITLES[category.slug]
     const description = category.slug === 'materace' && category.description === sampleText ? MATTRESS_CATEGORY_TEXT : undefined
     if (!metaTitle && !description) continue
@@ -1153,82 +1150,203 @@ async function upgradeToMattresses(payload: Payload): Promise<string[]> {
   })
   const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
   const missing = MATTRESSES.filter((item) => !productIds.has(item.slug))
-
-  const alts = new Map(missing.flatMap((item) => item.variants.flatMap((variant) => variant.images.map((file, index) => [file, variant.alt[index] ?? item.title] as const))))
-  const images = new Map<string, number>()
-  await inParallel([...alts], 5, async ([file, alt]) => images.set(file, await ensureMedia(payload, file, alt)))
-
-  const editorConfig = await editorConfigFactory.default({ config: payload.config })
-  const create = async (item: (typeof MATTRESSES)[number]) => {
-    const category = bySlug.get(item.topper ? TOPPER_CATEGORY.slug : 'materace')
-    if (!category) return
-    const texts = mattressTexts(item)
-    const matches = item.topper || item.group === 'dzieciece' || item.group === 'skladane' ? [] : MATTRESS_MATCHES
-    const created = await payload.create({
-      collection: 'products',
-      data: {
-        title: item.title,
-        slug: item.slug,
-        generateSlug: false,
-        category: category.id,
-        shortDescription: item.short,
-        price: item.price,
-        availability: item.availability,
-        leadTime: item.lead,
-        variants: item.variants.map((variant) => ({
-          name: variant.name,
-          swatchColor: variant.swatch,
-          images: variant.images.flatMap((file) => images.get(file) ?? []),
-          available: true,
-        })),
-        features: item.features,
-        description: convertMarkdownToLexical({ editorConfig, markdown: item.description }),
-        dimensions: item.heights[0] ? { height: item.heights[0] } : {},
-        sizes: mattressSizes(item),
-        specs: item.specs.map(([label = '', value = '']) => ({ label, value })),
-        fillings: item.fillings,
-        materials: mattressMaterials(item),
-        care: texts.care,
-        usage: texts.usage,
-        safetyInfo: texts.safety,
-        resale: true,
-        manufacturer: MATTRESS_MAKER,
-        matches: matches.flatMap((slug) => productIds.get(slug) ?? []),
-        featured: false,
-        sortOrder: item.order,
-        sampleData: true,
-        _status: 'published',
-      },
-      context: { ...context },
+  const category = categories.docs.find((doc) => doc.slug === 'materace')
+  if (category && missing.length > 0) {
+    const toData = await mattressData(payload, missing, category.id, productIds)
+    await inParallel(missing, 4, async (item) => {
+      const created = await payload.create({ collection: 'products', data: { ...toData(item), slug: item.slug, generateSlug: false, featured: false }, context: { ...context } })
+      productIds.set(item.slug, created.id)
     })
-    productIds.set(item.slug, created.id)
+    done.push(`materace: ${missing.length}`)
   }
-  // Nakładki najpierw, bo materace odsyłają do jednej z nich.
-  await inParallel(missing.filter((item) => item.topper), 4, create)
-  await inParallel(missing.filter((item) => !item.topper), 4, create)
-  if (missing.length > 0) done.push(`materace i nakładki: ${missing.length}`)
 
   // --- Przykładowe materace schodzą ze sklepu, a łóżka polecają prawdziwy ---
   const samples = existing.docs.filter((doc) => doc.sampleData && SAMPLE_MATTRESSES.includes(doc.slug))
-  const sampleIds = new Set(samples.map((doc) => doc.id))
-  const replacement = productIds.get(BED_MATTRESS)
-  for (const doc of existing.docs) {
-    const matches = (doc.matches ?? []).map((item) => (typeof item === 'object' ? item.id : item))
-    if (doc._status !== 'published' || sampleIds.has(doc.id) || !replacement || !matches.some((id) => sampleIds.has(id))) continue
-    await payload.update({
-      collection: 'products',
-      id: doc.id,
-      data: { matches: [...new Set(matches.map((id) => (sampleIds.has(id) ? replacement : id)))] },
-      context: { ...context },
-    })
-  }
+  await swapMatches(payload, existing.docs, new Set(samples.map((doc) => doc.id)), productIds.get(BED_MATTRESS))
   for (const doc of samples) {
     if (doc._status !== 'published') continue
     await payload.update({ collection: 'products', id: doc.id, data: { _status: 'draft' }, context: { ...context } })
     done.push(`ukryty przykład: ${doc.slug}`)
   }
 
-  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: 9 }, context: { ...context } })
+  return done
+}
+
+/** Wgrywa brakujące zdjęcia i zwraca funkcję, która z wpisu w `mattresses.json` robi dane produktu. */
+async function mattressData(payload: Payload, items: Mattress[], category: number, productIds: Map<string, number>) {
+  const alts = new Map(items.flatMap((item) => item.variants.flatMap((variant) => variant.images.map((file, index) => [file, variant.alt[index] ?? item.title] as const))))
+  const images = new Map<string, number>()
+  await inParallel([...alts], 5, async ([file, alt]) => images.set(file, await ensureMedia(payload, file, alt)))
+  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  const matches = MATTRESS_MATCHES.flatMap((slug) => productIds.get(slug) ?? [])
+
+  return (item: Mattress) => ({
+    title: item.title,
+    category,
+    shortDescription: item.short,
+    price: item.price,
+    availability: item.availability,
+    leadTime: item.lead,
+    variants: item.variants.map((variant) => ({
+      name: variant.name,
+      swatchColor: variant.swatch,
+      images: variant.images.flatMap((file) => images.get(file) ?? []),
+      available: true,
+    })),
+    features: item.features,
+    description: convertMarkdownToLexical({ editorConfig, markdown: item.description }),
+    dimensions: item.heights[0] ? { height: item.heights[0] } : {},
+    sizes: mattressSizes(item),
+    specs: item.specs.map(([label = '', value = '']) => ({ label, value })),
+    fillings: item.fillings,
+    materials: mattressMaterials(item),
+    care: MATTRESS_TEXTS.care,
+    usage: MATTRESS_TEXTS.usage,
+    safetyInfo: MATTRESS_TEXTS.safety,
+    resale: true,
+    manufacturer: { name: null, address: null, email: null },
+    matches,
+    sortOrder: item.order,
+    sampleData: true,
+    _status: 'published' as const,
+  })
+}
+
+type WithMatches = Pick<Product, 'id' | 'matches'> & Partial<Pick<Product, '_status'>>
+
+/** Zastępuje wycofane produkty w „Dobierz do kompletu” jednym innym. */
+async function swapMatches(payload: Payload, docs: WithMatches[], removed: Set<number>, replacement: number | undefined): Promise<void> {
+  if (!replacement || removed.size === 0) return
+  for (const doc of docs) {
+    const matches = (doc.matches ?? []).map((item) => (typeof item === 'object' ? item.id : item))
+    if (doc._status !== 'published' || removed.has(doc.id) || !matches.some((id) => removed.has(id))) continue
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      data: { matches: [...new Set(matches.map((id) => (removed.has(id) ? replacement : id)))] },
+      context: { ...context },
+    })
+  }
+}
+
+/**
+ * Jednorazowa aktualizacja nr 10: materace pod własnymi nazwami i tylko od 1200 zł, ceny mebli bez dostawy,
+ * dostawa i wniesienie jako płatne opcje, ceny brakujących mebli, etapy pracy.
+ * Zmieniamy wyłącznie dane startowe („do sprawdzenia”) i teksty takie jak w poprzedniej wersji.
+ */
+async function upgradeToOwnOffer(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  // --- Kategorie: gabaryt dostawy i opis materacy ---
+  const categories = await payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false })
+  const bySlug = new Map(categories.docs.map((category) => [category.slug, category]))
+  for (const category of categories.docs) {
+    const deliverySize = DELIVERY_SIZE_BY_CATEGORY[category.slug]
+    const description = category.description === MATTRESS_CATEGORY_TEXT_V9 ? MATTRESS_CATEGORY_TEXT : undefined
+    if (!deliverySize && !description) continue
+    await payload.update({ collection: 'categories', id: category.id, data: { ...(deliverySize ? { deliverySize } : {}), ...(description ? { description } : {}) }, context: { ...context } })
+  }
+
+  const existing = await payload.find({
+    collection: 'products',
+    depth: 0,
+    limit: 1000,
+    pagination: false,
+    select: { slug: true, sampleData: true, matches: true, category: true, resale: true, price: true, salePrice: true, saleEndsAt: true, _status: true },
+  })
+  const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
+
+  // --- Materace z wersji 9 dostają własne nazwy, ceny i opisy; reszta schodzi ze sklepu do szkiców ---
+  const renamed = MATTRESSES.flatMap((item) => {
+    const doc = existing.docs.find((product) => product.slug === item.was && product.sampleData)
+    return doc && !productIds.has(item.slug) ? [{ item, id: doc.id }] : []
+  })
+  const category = bySlug.get('materace')
+  if (category && renamed.length > 0) {
+    const toData = await mattressData(payload, renamed.map(({ item }) => item), category.id, productIds)
+    await inParallel(renamed, 4, async ({ item, id }) => {
+      await payload.update({ collection: 'products', id, data: { ...toData(item), slug: item.slug, generateSlug: false }, context: { ...context, resetPriceHistory: true } })
+      productIds.set(item.slug, id)
+    })
+    const alts = [...new Map(renamed.flatMap(({ item }) => item.variants.flatMap((variant) => variant.images.map((file, index) => [`${path.basename(file)}.jpg`, variant.alt[index] ?? item.title] as const))))]
+    const media = await payload.find({ collection: 'media', depth: 0, pagination: false, where: { filename: { in: alts.map(([file]) => file) } }, select: { filename: true, alt: true } })
+    await inParallel(media.docs, 5, async (doc) => {
+      const alt = alts.find(([file]) => file === doc.filename)?.[1]
+      if (alt && alt !== doc.alt) await payload.update({ collection: 'media', id: doc.id, data: { alt }, context: { ...context } })
+    })
+    done.push(`materace pod własnymi nazwami: ${renamed.length}`)
+  }
+  const kept = new Set(renamed.map(({ id }) => id))
+  const mattressCategories = new Set(['materace', TOPPER_CATEGORY].flatMap((slug) => bySlug.get(slug)?.id ?? []))
+  const own = new Set(MATTRESSES.map((item) => item.slug))
+  const withdrawn = existing.docs.filter(
+    (doc) => doc.resale && doc.sampleData && !kept.has(doc.id) && !own.has(doc.slug) && mattressCategories.has(typeof doc.category === 'object' ? (doc.category?.id ?? 0) : (doc.category ?? 0)),
+  )
+  await swapMatches(payload, existing.docs.filter((doc) => !kept.has(doc.id)), new Set(withdrawn.map((doc) => doc.id)), productIds.get(BED_MATTRESS))
+  const hide = withdrawn.filter((doc) => doc._status === 'published')
+  await inParallel(hide, 4, (doc) => payload.update({ collection: 'products', id: doc.id, data: { _status: 'draft' }, context: { ...context } }))
+  if (hide.length > 0) done.push(`materace i nakładki poniżej 1200 zł w szkicach: ${hide.length}`)
+
+  // --- Meble: brakujące ceny; komplet danych = mebel wchodzi do sklepu ---
+  for (const item of FURNITURE) {
+    const doc = existing.docs.find((product) => product.slug === item.slug)
+    if (!doc?.sampleData || doc._status === 'published' || typeof doc.price === 'number' || !item.price) continue
+    const complete = isComplete(item)
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      draft: !complete,
+      data: { price: item.price, ...(complete ? { featured: true, _status: 'published' as const } : {}) },
+      context: { ...context },
+    })
+    done.push(`${complete ? 'w sklepie' : 'cena w szkicu'}: ${item.slug}`)
+  }
+  // Dawne promocje zdejmujemy — od teraz obniżki ustawia harmonogram kampanii.
+  const oldSales = existing.docs.filter((doc) => doc.sampleData && doc._status === 'published' && typeof doc.salePrice === 'number')
+  for (const doc of oldSales) {
+    await payload.update({ collection: 'products', id: doc.id, data: { salePrice: null, saleStartsAt: null, saleEndsAt: null }, context: { ...context } })
+    done.push(`koniec starej promocji: ${doc.slug}`)
+  }
+
+  // --- Dostawa ---
+  const shipping = await payload.find({ collection: 'shipping-methods', depth: 0, limit: 50, pagination: false })
+  for (const { was, ...method } of SHIPPING_V10) {
+    const current = shipping.docs.find((doc) => doc.name === was || doc.name === method.name)
+    if (current && !current.sampleData) continue
+    const data = { ...method, allowCod: true, sampleData: true }
+    if (current) await payload.update({ collection: 'shipping-methods', id: current.id, data, context: { ...context } })
+    else await payload.create({ collection: 'shipping-methods', data, context: { ...context } })
+    done.push(`dostawa: ${method.name}`)
+  }
+
+  // --- Teksty o darmowej dostawie ---
+  const homepage = await payload.findGlobal({ slug: 'homepage', depth: 0 })
+  const texts = (value: unknown): string => JSON.stringify(value, (key, item) => (key === 'id' ? undefined : item))
+  const home = {
+    ...(homepage.hero?.text === HOMEPAGE_V6.hero.text ? { hero: { ...homepage.hero, text: HOMEPAGE_V10.heroText } } : {}),
+    ...(texts(homepage.usps) === texts(HOMEPAGE_V6.usps) ? { usps: HOMEPAGE_V10.usps } : {}),
+  }
+  if (Object.keys(home).length > 0) await payload.updateGlobal({ slug: 'homepage', data: home, context: { ...context } })
+
+  // --- Etapy pracy ---
+  const production = await payload.findGlobal({ slug: 'production', depth: 0 })
+  if (!production.stages?.length) {
+    await payload.updateGlobal({ slug: 'production', data: { stages: STAGES }, context: { ...context } })
+    done.push('etapy pracy')
+  }
+
+  await payload.updateGlobal({
+    slug: 'settings',
+    data: {
+      ...(settings.announcement === SETTINGS_V6.announcement ? { announcement: SETTINGS_V10.announcement } : {}),
+      ...(settings.seo?.description === SETTINGS_V6.seo.description ? { seo: { ...settings.seo, description: SETTINGS_V10.seoDescription } } : {}),
+      seedVersion: SEED_VERSION,
+    },
+    context: { ...context },
+  })
   return done
 }
 

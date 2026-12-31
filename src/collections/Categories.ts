@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone, isAdmin } from '@/access'
 import { polishSlugField } from '@/fields/slug'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
-import { ROOMS } from '@/lib/constants'
+import { DELIVERY_SIZES, ROOMS } from '@/lib/constants'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
@@ -54,6 +54,16 @@ export const Categories: CollectionConfig = {
       options: ROOMS.map(({ value, label }) => ({ value, label })),
       admin: {
         description: 'W których pomieszczeniach pokazać produkty z tej kategorii (zakupy według pomieszczeń, np. „Salon”).',
+      },
+    },
+    {
+      name: 'deliverySize',
+      type: 'select',
+      label: 'Gabaryt dostawy',
+      defaultValue: 'large',
+      options: DELIVERY_SIZES.map(({ value, label }) => ({ value, label })),
+      admin: {
+        description: 'Od tego zależy cena transportu produktów z tej kategorii (Sklep → Metody dostawy).',
       },
     },
     {

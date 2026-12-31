@@ -14,7 +14,19 @@ const allowedFormOrigins = (process.env.SERVER_ACTIONS_ALLOWED_ORIGINS ?? '')
   .map((origin) => origin.trim())
   .filter(Boolean)
 
+// Skąd wolno ładować skrypty: własny sklep, a po zgodzie klienta statystyki Google i Meta.
+// Bez nonce, bo strony sklepu są gotowe wcześniej i wspólne dla wszystkich klientów (tak radzi przewodnik Next.js).
+const contentSecurityPolicy = [
+  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-src 'self'",
+  "frame-ancestors 'self'",
+  "form-action 'self' https://checkout.stripe.com",
+].join('; ')
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   ...(allowedFormOrigins.length > 0 ? { experimental: { serverActions: { allowedOrigins: allowedFormOrigins } } } : {}),
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -41,8 +53,10 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
       {
-        source: '/((?!admin|api).*)',
+        source: '/:path*',
         headers: [
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },

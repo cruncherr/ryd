@@ -21,6 +21,7 @@ import {
   priceView,
   productPath,
   variantImages,
+  deliverySizeOf,
 } from '@/lib/catalog'
 import { extraItemPercentOf } from '@/lib/cart/discounts'
 import { cn } from '@/lib/cn'
@@ -89,6 +90,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
       title: item.title,
       price: priceView(item),
       sleep: itemOptions.sizes?.length ? null : bedSleep(item),
+      deliverySize: deliverySizeOf(item),
       options: {
         ...itemOptions,
         fabrics: itemOptions.fabrics.map((fabric) => {
@@ -119,6 +121,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     availability: product.availability,
     availabilityLabel: labelOf(AVAILABILITY, product.availability),
     leadTime: product.leadTime ?? null,
+    deliverySize: deliverySizeOf(product),
     variants: (product.variants ?? []).map((variant, index) => {
       const images = variantImages(variant)
       return {
@@ -171,7 +174,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
           <PurchaseInfo
             customFabrics={options.fabrics.length > 0}
             extraItemPercent={extraItemPercent}
-            price={hero.price.current}
+            deliverySize={hero.deliverySize}
             productSlug={product.slug}
             settings={settings}
             shippingMethods={shippingMethods}

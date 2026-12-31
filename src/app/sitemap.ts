@@ -1,21 +1,21 @@
 import type { MetadataRoute } from 'next'
 
-import { asCategory, categoryPath, primaryImage, productPath } from '@/lib/catalog'
+import { articlePath, asCategory, categoryPath, primaryImage, productPath } from '@/lib/catalog'
 import { WITHDRAWAL_PATH } from '@/lib/constants'
 import { roomPath, roomsWithCategories } from '@/lib/rooms'
-import { getCategories, getProducts, getPublishedPageSlugs, getSettings } from '@/lib/queries'
+import { getArticles, getCategories, getProducts, getPublishedPageSlugs, getSettings } from '@/lib/queries'
 import { absoluteUrl } from '@/lib/site'
 import { topicLinks } from '@/lib/topics'
 
 export const dynamic = 'force-dynamic'
 
-/** Mapa strony dla wyszukiwarek: strona główna, sklep, kategorie, pomieszczenia, produkty i strony informacyjne. */
+/** Mapa strony dla wyszukiwarek: strona główna, sklep, kategorie, pomieszczenia, produkty, poradnik i strony informacyjne. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const settings = await getSettings()
   // W trybie przygotowania sklep nie zgłasza się do wyszukiwarek.
   if (settings.storeStatus !== 'live') return []
 
-  const [products, categories, pages] = await Promise.all([getProducts(), getCategories(), getPublishedPageSlugs()])
+  const [products, categories, pages, articles] = await Promise.all([getProducts(), getCategories(), getPublishedPageSlugs(), getArticles()])
   const newest = products.reduce<string | undefined>(
     (latest, product) => (!latest || product.updatedAt > latest ? product.updatedAt : latest),
     undefined,
@@ -54,6 +54,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         images: image?.url ? [absoluteUrl(image.url)] : undefined,
       }
     }),
+    ...(articles.length > 0 ? [{ url: absoluteUrl('/poradnik'), lastModified: articles[0]?.publishAt, changeFrequency: 'weekly' as const, priority: 0.6 }] : []),
+    ...articles.map((article) => ({
+      url: absoluteUrl(articlePath(article)),
+      lastModified: article.updatedAt > article.publishAt ? article.updatedAt : article.publishAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
     { url: absoluteUrl('/kontakt'), changeFrequency: 'yearly', priority: 0.4 },
     { url: absoluteUrl(WITHDRAWAL_PATH), changeFrequency: 'yearly', priority: 0.2 },
     ...pages

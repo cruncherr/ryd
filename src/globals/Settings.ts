@@ -93,7 +93,7 @@ export const Settings: GlobalConfig = {
               label: 'Pasek ogłoszeń',
               maxLength: 120,
               admin: {
-                description: 'Krótka informacja nad menu, np. „Darmowa dostawa od 3000 zł”. Puste = pasek ukryty.',
+                description: 'Krótka informacja nad menu, np. „Płatność przy odbiorze · Bezpłatne próbki tkanin”. Puste = pasek ukryty.',
               },
             },
             {

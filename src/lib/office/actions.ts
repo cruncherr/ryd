@@ -11,6 +11,7 @@ import type { ActionResult } from '@/lib/production/actions'
 import { isDay, isMonth, monthLabel, today } from '@/lib/production/days'
 import { inTransaction, WorkError } from '@/lib/production/lock'
 import { getOwner } from '@/lib/production/session'
+import { logEvent } from '@/lib/security/log'
 import { sum } from '@/lib/money'
 import type { Payout } from '@/payload-types'
 
@@ -23,10 +24,12 @@ const isId = (value: unknown): value is number => typeof value === 'number' && N
 
 /** Wspólna droga każdej zmiany w biurze: tylko właściciel, jedna transakcja, zrozumiały komunikat. */
 async function change(what: string, run: (payload: Payload, req: PayloadRequest, lock: (name: string) => Promise<void>) => Promise<string | void>): Promise<ActionResult> {
-  if (!(await getOwner())) return fail('Sesja wygasła. Zaloguj się ponownie w panelu sklepu.')
+  const owner = await getOwner()
+  if (!owner) return fail('Sesja wygasła. Zaloguj się ponownie.')
   const payload = await getPayloadClient()
   try {
     const message = await inTransaction(payload, (req, lock) => run(payload, req, lock))
+    await logEvent(payload, { who: owner.name, what: `Biuro: ${what}`, kind: 'change' })
     refresh()
     return { ok: true, ...(message ? { message } : {}) }
   } catch (error) {

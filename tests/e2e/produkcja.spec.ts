@@ -153,11 +153,12 @@ test.describe('panel pracy', () => {
 
   test('pracownik nie wejdzie do danych właściciela ani innych osób', async ({ request }) => {
     const page = await worker.newPage()
-    for (const path of ['/praca/zatwierdzanie', '/praca/kalendarz']) {
+    for (const path of ['/praca/zatwierdzanie', '/praca/kalendarz', '/praca/pulpit', '/praca/plan', '/praca/ludzie', '/praca/kampanie', '/praca/inwestycje', '/praca/bezpieczenstwo']) {
       await page.goto(path)
       expect(new URL(page.url()).pathname).toBe('/praca')
     }
     expect((await page.request.get('/praca/rozliczenie/csv')).status()).toBe(403)
+    expect((await page.request.get('/praca/bezpieczenstwo/kopia')).status()).toBe(401)
     // Panel sklepu odsyła do logowania, a w odpowiedzi nie ma nic z pulpitu właściciela.
     const admin = await (await page.request.get('/admin', { maxRedirects: 0 })).text()
     for (const text of ['panel sklepu', 'Ostatnie zamówienia', 'VEL-']) expect(admin).not.toContain(text)
@@ -169,7 +170,7 @@ test.describe('panel pracy', () => {
     expect(cookie).toMatchObject({ httpOnly: true, path: '/praca' })
     const attempts: Array<Record<string, string>> = [{}, { Authorization: `JWT ${cookie?.value}` }, { Cookie: `payload-token=${cookie?.value}` }]
     for (const headers of attempts) {
-      for (const slug of ['orders', 'work-days', 'workshop-cards', 'employees', 'workshop-files', 'visits', 'messages', 'users', 'globals/production']) {
+      for (const slug of ['orders', 'work-days', 'workshop-cards', 'employees', 'workshop-files', 'visits', 'messages', 'users', 'campaigns', 'proposals', 'audit-log', 'absences', 'plan-steps', 'globals/production']) {
         expect((await request.get(`/api/${slug}`, { headers })).status(), slug).toBe(403)
       }
     }
@@ -184,7 +185,10 @@ test.describe('panel pracy', () => {
     const page = await owner.newPage()
     const errors = collectPageErrors(page)
     await signInAdmin(page.request)
+    // Pierwsza strona właściciela to pulpit; dzień do zatwierdzenia czeka tam na liście.
     await page.goto('/praca')
+    await page.waitForURL('**/praca/pulpit')
+    await page.getByRole('link', { name: /Dni pracy do zatwierdzenia/ }).click()
     await page.waitForURL('**/praca/zatwierdzanie')
     const day = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name: new RegExp(name) }) }).filter({ hasText: orderNumber })
     await expect(day).toBeVisible()
@@ -276,6 +280,9 @@ test.describe('panel pracy', () => {
       expect(body).toContain(orderNumber)
       for (const secret of [customer.email, customer.lastName, customer.street, customer.city]) expect(body).not.toContain(secret)
     }
+    const { shop } = JSON.parse(text) as { shop: { plan: { tasksToday: number }; campaigns: { running: unknown[] }; costsToDecide: unknown[] } }
+    expect(typeof shop.plan.tasksToday).toBe('number')
+    expect(Array.isArray(shop.campaigns.running)).toBe(true)
     // Klucz kalendarza nie otwiera raportu, a wymieniony klucz przestaje działać.
     expect((await request.get('/api/raport', { headers: { Authorization: `Bearer ${keys.calendarKey}` } })).status()).toBe(401)
     page.on('dialog', (dialog) => dialog.accept())

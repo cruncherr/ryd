@@ -2,6 +2,8 @@ import Link from 'next/link'
 
 import { Accordion, type AccordionItem } from '@/components/ui/Accordion'
 import { RichText, hasRichText } from '@/components/ui/RichText'
+import { shippingCostFor } from '@/lib/cart/totals'
+import { deliverySizeOf } from '@/lib/catalog'
 import { LEGAL_SLUGS } from '@/lib/constants'
 import { formatPLN } from '@/lib/money'
 import { dimensionRows, drawingSize, fillingRows, furnitureKind, hasFrontView, paragraphs, type FillingRow, type InfoRow } from '@/lib/productInfo'
@@ -188,25 +190,29 @@ export function ProductDetails({ product, settings, shippingMethods }: Props) {
     })
   }
 
+  const deliveries = shippingMethods.flatMap((method) => {
+    const cost = shippingCostFor(method, deliverySizeOf(product))
+    return cost === null ? [] : [{ method, cost }]
+  })
   items.push({
     value: 'dostawa',
     title: 'Dostawa i zwroty',
     content: (
       <div className="grid max-w-[66ch] gap-4 text-ink-soft">
-        {shippingMethods.length > 0 && (
+        {deliveries.length > 0 && (
           <ul className="grid gap-2">
-            {shippingMethods.map((method) => (
+            {deliveries.map(({ method, cost }) => (
               <li className="flex flex-wrap justify-between gap-x-6 text-ink" key={method.id}>
                 <span>
                   {method.name}
                   {method.deliveryTime ? <span className="text-ink-soft"> · {method.deliveryTime}</span> : null}
                 </span>
-                <span className="tabular font-medium">{method.price > 0 ? formatPLN(method.price) : 'bezpłatnie'}
-                  {method.price > 0 && method.freeFrom ? <span className="block text-right text-sm font-normal text-ink-soft">od {formatPLN(method.freeFrom)} bezpłatnie</span> : null}</span>
+                <span className="tabular font-medium">{cost > 0 ? formatPLN(cost) : 'bezpłatnie'}</span>
               </li>
             ))}
           </ul>
         )}
+        {deliveries.length > 0 && <p>{noOrphans('To cena jednego transportu za całe zamówienie, bez względu na liczbę produktów. Nie jest wliczona w cenę produktu.')}</p>}
         <p>
           {noOrphans('Szczegóły znajdziesz na stronach ')}
           <Link className="text-ink underline decoration-1 underline-offset-[3px]" href={`/${LEGAL_SLUGS.delivery}`}>

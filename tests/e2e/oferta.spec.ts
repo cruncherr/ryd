@@ -138,7 +138,7 @@ test.describe('komplety i rabaty', () => {
     const drawer = page.getByRole('dialog')
     await expect(drawer).toContainText('Podnóżek Falun')
     await expect(drawer).toContainText('Rabat na kolejne produkty (−10%)')
-    await expect(drawer).toContainText('Masz darmową dostawę')
+    await expect(drawer).toContainText(/Dostawa od 99\s*zł za całe zamówienie/)
     await drawer.getByRole('link', { name: 'Przejdź do zamówienia' }).click()
     await page.waitForURL('**/zamowienie')
     const totals = page.getByRole('complementary', { name: 'Podsumowanie zamówienia' })
@@ -165,14 +165,15 @@ test.describe('komplety i rabaty', () => {
     await page.waitForURL('**/zamowienie/potwierdzenie/**')
     await expect(totals).toContainText(`Kod ${code}`)
     await expect(totals).toContainText('327,80')
-    await expect(totals).toContainText(/1[\s\u00a0\u202f]311,20/)
+    // Dostawa fotela jest osobno płatna i nie wchodzi do rabatu: 1639 − 327,80 + 99.
+    await expect(totals).toContainText(/1[\s\u00a0\u202f]410,20/)
 
     // Świeże logowanie: testy w telefonie i na komputerze idą równolegle na tym samym koncie.
     const fresh = await adminHeaders(request)
     const orders = await request.get(`/api/orders?where[discountCode][equals]=${code}&depth=0`, { headers: fresh })
     expect(orders.ok()).toBe(true)
     const order = ((await orders.json()) as { docs: Array<{ subtotal: number; discountTotal: number; shippingCost: number; total: number }> }).docs[0]
-    expect(order).toMatchObject({ subtotal: 1639, discountTotal: 327.8, shippingCost: 0, total: 1311.2 })
+    expect(order).toMatchObject({ subtotal: 1639, discountTotal: 327.8, shippingCost: 99, total: 1410.2 })
 
     // Kod był na jedno użycie — drugi raz już nie zadziała.
     await page.goto('/produkt/fotel-uszak-falun')
@@ -187,16 +188,16 @@ test.describe('komplety i rabaty', () => {
     expect(errors).toEqual([])
   })
 
-  test('koszyk mówi, ile brakuje do darmowej dostawy, i podpowiada dodatki', async ({ page }) => {
+  test('koszyk podaje cenę dostawy według największej rzeczy i podpowiada dodatki', async ({ page }) => {
     const errors = collectPageErrors(page)
     await page.goto('/produkt/poduszki-dekoracyjne-magic-velvet')
     await addToCart(page)
     const drawer = page.getByRole('dialog')
-    await expect(drawer.getByText(/Do darmowej dostawy brakuje/)).toBeVisible()
+    await expect(drawer).toContainText(/Dostawa od 19\s*zł za całe zamówienie/)
     const suggestions = drawer.getByRole('region', { name: 'Pasuje do Twojego koszyka' })
     await suggestions.getByRole('button', { name: /^Dodaj do koszyka/ }).first().click()
-    await expect(drawer.getByText('Masz darmową dostawę')).toBeVisible()
     await expect(drawer).toContainText('Rabat na kolejne produkty (−10%)')
+    await expect(drawer).toContainText(/Dostawa od (99|249)\s*zł za całe zamówienie/)
     expect(errors).toEqual([])
   })
 

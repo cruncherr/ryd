@@ -1,4 +1,4 @@
-import { asCategory, availableVariants, productPath, variantImages } from '@/lib/catalog'
+import { asCategory, availableVariants, deliverySizeOf, productPath, variantImages } from '@/lib/catalog'
 import { shippingCostFor } from '@/lib/cart/totals'
 import { configOptions, shownPrice, sizeQuery, versionLabel } from '@/lib/configurator'
 import { readyWindow } from '@/lib/delivery'
@@ -59,10 +59,10 @@ function item(product: Product, settings: Setting, methods: ShippingMethod[], no
     tag('product_type', asCategory(product.category)?.title),
     tag('color', variant?.name && versionLabel(variant.name).label === 'Kolor' ? variant.name.replace(/[,/]/g, ' ') : null),
     size ? tag('size', size.name) : '',
-    ...methods.map(
-      (method) =>
-        `      <g:shipping>\n  ${tag('country', 'PL')}  ${tag('service', method.name)}  ${tag('price', money(shippingCostFor(method, current)))}      </g:shipping>\n`,
-    ),
+    ...methods.flatMap((method) => {
+      const cost = shippingCostFor(method, deliverySizeOf(product))
+      return cost === null ? [] : `      <g:shipping>\n  ${tag('country', 'PL')}  ${tag('service', method.name)}  ${tag('price', money(cost))}      </g:shipping>\n`
+    }),
     '    </item>\n',
   ].join('')
 }

@@ -131,3 +131,9 @@ export function WorkEntryRowLabel() {
   const rate = typeof data.rate === 'number' ? `${data.rate} zł/szt.` : 'brak stawki'
   return <Label>{[`${data.partName} × ${data.quantity ?? 1}`, data.productTitle, rate].filter(Boolean).join(' · ')}</Label>
 }
+
+export function StageRowLabel() {
+  const { data, rowNumber } = useRowLabel<{ name?: string; days?: number; waitAfter?: number }>()
+  if (!data?.name) return <Label>{`Etap ${pad(rowNumber)}`}</Label>
+  return <Label>{`${pad(rowNumber)}. ${data.name} · ${data.days ?? 1} dn.${data.waitAfter ? ` + ${data.waitAfter} dn. czekania` : ''}`}</Label>
+}

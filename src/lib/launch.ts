@@ -51,7 +51,7 @@ export async function getLaunchChecklist(
   const payments = settings?.payments
   const manufacturer = settings?.manufacturer
 
-  const [publishedProducts, sampleProducts, shippingMethods, sampleShipping, pages, homepage, sampleFabrics] = await Promise.all([
+  const [publishedProducts, sampleProducts, shippingMethods, sampleShipping, pages, homepage, sampleFabrics, resold] = await Promise.all([
     payload.count({ collection: 'products', where: { _status: { equals: 'published' } } }),
     payload.count({
       collection: 'products',
@@ -74,7 +74,15 @@ export async function getLaunchChecklist(
       collection: 'fabrics',
       where: { and: [{ active: { equals: true } }, { sampleData: { equals: true } }] },
     }),
+    payload.find({
+      collection: 'products',
+      depth: 0,
+      pagination: false,
+      where: { and: [{ _status: { equals: 'published' } }, { resale: { equals: true } }] },
+      select: { manufacturer: true },
+    }),
   ])
+  const withoutMaker = resold.docs.filter((doc) => !filled(doc.manufacturer?.name) || !filled(doc.manufacturer?.address)).length
 
   const legalSlugs = [LEGAL_SLUGS.terms, LEGAL_SLUGS.privacy, LEGAL_SLUGS.returns] as string[]
   const missingLegal = legalSlugs.filter(
@@ -127,6 +135,17 @@ export async function getLaunchChecklist(
           ? `Produktów z danymi przykładowymi: ${sampleProducts.totalDocs}. Sprawdź nazwę, cenę, wymiary i opis, a potem odznacz „Dane przykładowe”.`
           : 'Co najmniej jeden opublikowany produkt z prawdziwą ceną i wymiarami.',
       done: publishedProducts.totalDocs > 0 && sampleProducts.totalDocs === 0,
+      blocking: true,
+      href: '/admin/collections/products',
+    },
+    {
+      id: 'supplier',
+      label: 'Producent materacy i innych rzeczy kupowanych gotowych',
+      hint:
+        withoutMaker > 0
+          ? `Bez nazwy i adresu producenta: ${withoutMaker}. Przepisy (GPSR) wymagają ich w każdej ofercie.`
+          : 'Każdy produkt kupowany gotowy ma nazwę i adres producenta.',
+      done: withoutMaker === 0,
       blocking: true,
       href: '/admin/collections/products',
     },

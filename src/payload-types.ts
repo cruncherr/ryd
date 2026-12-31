@@ -71,6 +71,7 @@ export interface Config {
     products: Product;
     fabrics: Fabric;
     categories: Category;
+    campaigns: Campaign;
     'discount-codes': DiscountCode;
     'shipping-methods': ShippingMethod;
     orders: Order;
@@ -78,16 +79,21 @@ export interface Config {
     reviews: Review;
     messages: Message;
     pages: Page;
+    articles: Article;
     media: Media;
     'work-days': WorkDay;
     'workshop-cards': WorkshopCard;
     'workshop-files': WorkshopFile;
     employees: Employee;
+    absences: Absence;
+    'plan-steps': PlanStep;
     payouts: Payout;
     invoices: Invoice;
     'invoice-files': InvoiceFile;
     reports: Report;
     users: User;
+    proposals: Proposal;
+    'audit-log': AuditLog;
     visits: Visit;
     counters: Counter;
     'payload-kv': PayloadKv;
@@ -100,6 +106,7 @@ export interface Config {
     products: ProductsSelect<false> | ProductsSelect<true>;
     fabrics: FabricsSelect<false> | FabricsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    campaigns: CampaignsSelect<false> | CampaignsSelect<true>;
     'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
     'shipping-methods': ShippingMethodsSelect<false> | ShippingMethodsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
@@ -107,16 +114,21 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'work-days': WorkDaysSelect<false> | WorkDaysSelect<true>;
     'workshop-cards': WorkshopCardsSelect<false> | WorkshopCardsSelect<true>;
     'workshop-files': WorkshopFilesSelect<false> | WorkshopFilesSelect<true>;
     employees: EmployeesSelect<false> | EmployeesSelect<true>;
+    absences: AbsencesSelect<false> | AbsencesSelect<true>;
+    'plan-steps': PlanStepsSelect<false> | PlanStepsSelect<true>;
     payouts: PayoutsSelect<false> | PayoutsSelect<true>;
     invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     'invoice-files': InvoiceFilesSelect<false> | InvoiceFilesSelect<true>;
     reports: ReportsSelect<false> | ReportsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    proposals: ProposalsSelect<false> | ProposalsSelect<true>;
+    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     visits: VisitsSelect<false> | VisitsSelect<true>;
     counters: CountersSelect<false> | CountersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -415,6 +427,10 @@ export interface Product {
    */
   sampleData?: boolean | null;
   /**
+   * Tę obniżkę wpisał harmonogram kampanii i sam ją zdejmie. Żeby ją zmienić, otwórz kampanię.
+   */
+  campaign?: (number | null) | Campaign;
+  /**
    * Uzupełnia się sama przy każdej zmianie ceny opublikowanego produktu. Służy do pokazania najniższej ceny z 30 dni przed obniżką.
    */
   priceHistory?:
@@ -457,6 +473,10 @@ export interface Category {
    * W których pomieszczeniach pokazać produkty z tej kategorii (zakupy według pomieszczeń, np. „Salon”).
    */
   rooms?: ('salon' | 'sypialnia' | 'jadalnia' | 'przedpokoj')[] | null;
+  /**
+   * Od tego zależy cena transportu produktów z tej kategorii (Sklep → Metody dostawy).
+   */
+  deliverySize?: ('small' | 'medium' | 'large') | null;
   /**
    * Kafelek na stronie głównej i w menu. Puste — sklep weźmie zdjęcie pierwszego produktu z kategorii.
    */
@@ -573,6 +593,43 @@ export interface Fabric {
   createdAt: string;
 }
 /**
+ * Harmonogram promocji. Ceny, pasek nad menu i nagłówek na stronie głównej zmieniają się same w podanym terminie. Produktów, które w ostatnich 30 dniach były tańsze, kampania nie obniża.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaigns".
+ */
+export interface Campaign {
+  id: number;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  /**
+   * Puste — kampania tylko informuje (pasek nad menu), bez zmiany cen.
+   */
+  percent?: number | null;
+  /**
+   * Produkt, który po obniżce kosztowałby mniej, zostaje w cenie regularnej.
+   */
+  minPrice?: number | null;
+  /**
+   * Puste — cały sklep.
+   */
+  categories?: (number | Category)[] | null;
+  /**
+   * Na czas kampanii zastępuje zwykły pasek. Hasła rozdziel znakiem „·”.
+   */
+  announcement?: string | null;
+  homeTitle?: string | null;
+  homeText?: string | null;
+  /**
+   * Odznacz, żeby odwołać kampanię. Ceny wrócą same.
+   */
+  active?: boolean | null;
+  key?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Klient wpisuje kod przy składaniu zamówienia. Kod nie łączy się z rabatem na kolejne produkty — sklep nalicza korzystniejszy. Jeśli ogłaszasz kod publicznie (np. w reklamie „−10% na sofy”), podawaj też najniższą cenę z 30 dni przed obniżką.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -618,7 +675,7 @@ export interface DiscountCode {
   createdAt: string;
 }
 /**
- * Sposoby dostawy, które klient wybiera przy składaniu zamówienia.
+ * Sposoby dostawy, które klient wybiera przy składaniu zamówienia. Ceny mebli nie obejmują dostawy. Całe zamówienie jedzie jednym transportem, więc sklep liczy jedną cenę: za największą rzecz w koszyku.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shipping-methods".
@@ -631,13 +688,17 @@ export interface ShippingMethod {
    */
   description?: string | null;
   /**
-   * Wpisz 0, jeśli dostawa jest bezpłatna.
+   * Sofy, narożniki, łóżka.
    */
   price: number;
   /**
-   * Zostaw puste, jeśli nie ma progu darmowej dostawy.
+   * Fotele, krzesła, stoliki, materace. Puste — tej dostawy nie ma dla takich rzeczy.
    */
-  freeFrom?: number | null;
+  priceMedium?: number | null;
+  /**
+   * Poduszki, panele. Puste — tej dostawy nie ma dla takich rzeczy.
+   */
+  priceSmall?: number | null;
   deliveryTime?: string | null;
   allowCod?: boolean | null;
   active?: boolean | null;
@@ -756,6 +817,7 @@ export interface Order {
     | number
     | boolean
     | null;
+  confirmedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -906,6 +968,62 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Porady, które ściągają klientów z wyszukiwarki. Wpis pojawia się w sklepie sam, w dniu publikacji.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles".
+ */
+export interface Article {
+  id: number;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  /**
+   * Końcówka adresu w przeglądarce. Tworzy się sama z nazwy — zwykle nie trzeba jej zmieniać.
+   */
+  slug: string;
+  /**
+   * Jedno–dwa zdania z odpowiedzią na pytanie z tytułu.
+   */
+  lead: string;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  image?: (number | null) | Media;
+  products?: (number | Product)[] | null;
+  category?: (number | null) | Category;
+  /**
+   * Przyszła data — wpis czeka i pojawi się sam.
+   */
+  publishAt: string;
+  active?: boolean | null;
+  key?: string | null;
+  /**
+   * Zostaw puste, aby użyć tytułu wpisu.
+   */
+  metaTitle?: string | null;
+  /**
+   * Zostaw puste, aby użyć wstępu.
+   */
+  metaDescription?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Zapis pracy. Najwygodniej zatwierdzać dni na stronie /praca/zatwierdzanie — tutaj możesz coś poprawić ręcznie.
@@ -1141,6 +1259,35 @@ export interface Payout {
   createdAt: string;
 }
 /**
+ * Urlopy i inne nieobecności. Wygodniej dodasz je na stronie /praca/ludzie. Nie wpisuj powodów zdrowotnych — plan ich nie potrzebuje.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "absences".
+ */
+export interface Absence {
+  id: number;
+  employee: number | Employee;
+  from: string;
+  to: string;
+  kind: 'leave' | 'other';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "plan-steps".
+ */
+export interface PlanStep {
+  id: number;
+  order: number | Order;
+  stage: string;
+  employee?: (number | null) | Employee;
+  doneOn?: string | null;
+  doneBy?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Rejestr faktur. Tu dodajesz faktury za zakupy (tkaniny, pianki, drewno). Faktury sprzedaży wystawia strona /praca/faktury.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1225,7 +1372,7 @@ export interface Report {
   codeHash: string;
 }
 /**
- * Osoby, które mogą logować się do panelu sklepu.
+ * Osoby, które mogą logować się do panelu sklepu. Każde konto widzi wszystko: dane klientów, wypłaty i faktury.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -1233,6 +1380,23 @@ export interface Report {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Włączysz je na stronie /praca/bezpieczenstwo.
+   */
+  twoFactor?: boolean | null;
+  totpSecret?: string | null;
+  totpLastStep?: number | null;
+  recoveryCodes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  codeFails?: number | null;
+  codeLockedUntil?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1252,6 +1416,58 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * Wydatki proponowane dla sklepu. Decyzję podejmujesz na stronie /praca/inwestycje.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proposals".
+ */
+export interface Proposal {
+  id: number;
+  title: string;
+  summary: string;
+  oneOff?: number | null;
+  monthly?: number | null;
+  costNote?: string | null;
+  /**
+   * Jedna korzyść w linii.
+   */
+  benefits: string;
+  calculation?: string | null;
+  risk?: string | null;
+  /**
+   * Jeden krok w linii.
+   */
+  steps?: string | null;
+  sources?:
+    | {
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  priority?: number | null;
+  status: 'open' | 'accepted' | 'rejected' | 'done';
+  decidedAt?: string | null;
+  note?: string | null;
+  key?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Logowania i zmiany w sklepie. Zapisują się same, bez treści zmienionych pól.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  who: string;
+  what: string;
+  kind: 'login' | 'change' | 'security';
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1313,6 +1529,10 @@ export interface PayloadLockedDocument {
         value: number | Category;
       } | null)
     | ({
+        relationTo: 'campaigns';
+        value: number | Campaign;
+      } | null)
+    | ({
         relationTo: 'discount-codes';
         value: number | DiscountCode;
       } | null)
@@ -1341,6 +1561,10 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'articles';
+        value: number | Article;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -1361,6 +1585,14 @@ export interface PayloadLockedDocument {
         value: number | Employee;
       } | null)
     | ({
+        relationTo: 'absences';
+        value: number | Absence;
+      } | null)
+    | ({
+        relationTo: 'plan-steps';
+        value: number | PlanStep;
+      } | null)
+    | ({
         relationTo: 'payouts';
         value: number | Payout;
       } | null)
@@ -1379,6 +1611,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'proposals';
+        value: number | Proposal;
+      } | null)
+    | ({
+        relationTo: 'audit-log';
+        value: number | AuditLog;
       } | null)
     | ({
         relationTo: 'visits';
@@ -1556,6 +1796,7 @@ export interface ProductsSelect<T extends boolean = true> {
   featured?: T;
   sortOrder?: T;
   sampleData?: T;
+  campaign?: T;
   priceHistory?:
     | T
     | {
@@ -1610,8 +1851,28 @@ export interface CategoriesSelect<T extends boolean = true> {
   description?: T;
   metaTitle?: T;
   rooms?: T;
+  deliverySize?: T;
   image?: T;
   sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaigns_select".
+ */
+export interface CampaignsSelect<T extends boolean = true> {
+  name?: T;
+  startsAt?: T;
+  endsAt?: T;
+  percent?: T;
+  minPrice?: T;
+  categories?: T;
+  announcement?: T;
+  homeTitle?: T;
+  homeText?: T;
+  active?: T;
+  key?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1641,7 +1902,8 @@ export interface ShippingMethodsSelect<T extends boolean = true> {
   name?: T;
   description?: T;
   price?: T;
-  freeFrom?: T;
+  priceMedium?: T;
+  priceSmall?: T;
   deliveryTime?: T;
   allowCod?: T;
   active?: T;
@@ -1722,6 +1984,7 @@ export interface OrdersSelect<T extends boolean = true> {
   stripeSessionId?: T;
   requestId?: T;
   emailsSent?: T;
+  confirmedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1798,6 +2061,27 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles_select".
+ */
+export interface ArticlesSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  lead?: T;
+  content?: T;
+  image?: T;
+  products?: T;
+  category?: T;
+  publishAt?: T;
+  active?: T;
+  key?: T;
+  metaTitle?: T;
+  metaDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1976,6 +2260,31 @@ export interface EmployeesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "absences_select".
+ */
+export interface AbsencesSelect<T extends boolean = true> {
+  employee?: T;
+  from?: T;
+  to?: T;
+  kind?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "plan-steps_select".
+ */
+export interface PlanStepsSelect<T extends boolean = true> {
+  order?: T;
+  stage?: T;
+  employee?: T;
+  doneOn?: T;
+  doneBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payouts_select".
  */
 export interface PayoutsSelect<T extends boolean = true> {
@@ -2060,6 +2369,12 @@ export interface ReportsSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  twoFactor?: T;
+  totpSecret?: T;
+  totpLastStep?: T;
+  recoveryCodes?: T;
+  codeFails?: T;
+  codeLockedUntil?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -2077,6 +2392,46 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proposals_select".
+ */
+export interface ProposalsSelect<T extends boolean = true> {
+  title?: T;
+  summary?: T;
+  oneOff?: T;
+  monthly?: T;
+  costNote?: T;
+  benefits?: T;
+  calculation?: T;
+  risk?: T;
+  steps?: T;
+  sources?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  priority?: T;
+  status?: T;
+  decidedAt?: T;
+  note?: T;
+  key?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log_select".
+ */
+export interface AuditLogSelect<T extends boolean = true> {
+  who?: T;
+  what?: T;
+  kind?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2465,6 +2820,33 @@ export interface Production {
     szycie?: string | null;
     tapicernia?: string | null;
   };
+  stages?:
+    | {
+        name: string;
+        /**
+         * Puste — etap wspólny dla wszystkich zamówień, także z samymi materacami.
+         */
+        segment?: ('stolarnia' | 'wyklejarnia' | 'szycie' | 'tapicernia') | null;
+        days: number;
+        /**
+         * Np. na dostawę tkaniny.
+         */
+        waitAfter?: number | null;
+        /**
+         * Puste — wszystkie osoby z działu, po kolei. Nieobecnych plan pomija.
+         */
+        people?: (number | Employee)[] | null;
+        together?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  daysOff?:
+    | {
+        day: string;
+        name?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   calendarKey?: string | null;
   reportKey?: string | null;
   updatedAt?: string | null;
@@ -2488,7 +2870,7 @@ export interface Setting {
    */
   storeStatus: 'preparing' | 'live';
   /**
-   * Krótka informacja nad menu, np. „Darmowa dostawa od 3000 zł”. Puste = pasek ukryty.
+   * Krótka informacja nad menu, np. „Płatność przy odbiorze · Bezpłatne próbki tkanin”. Puste = pasek ukryty.
    */
   announcement?: string | null;
   contact?: {
@@ -2889,6 +3271,24 @@ export interface ProductionSelect<T extends boolean = true> {
         wyklejarnia?: T;
         szycie?: T;
         tapicernia?: T;
+      };
+  stages?:
+    | T
+    | {
+        name?: T;
+        segment?: T;
+        days?: T;
+        waitAfter?: T;
+        people?: T;
+        together?: T;
+        id?: T;
+      };
+  daysOff?:
+    | T
+    | {
+        day?: T;
+        name?: T;
+        id?: T;
       };
   calendarKey?: T;
   reportKey?: T;

@@ -37,8 +37,14 @@ export const bedSize = (product: Product, size: number, length: number = 200) =>
 
 const bedOption = ([size, length]: readonly [number, number]): Option => ({ value: `${size}x${length}`, label: `${size} × ${length} cm`, test: (product) => bedSize(product, size, length) })
 
-/** Rozmiary materacy: najpierw dziecięce i młodzieżowe, potem standardowe o długości 200 cm. */
-const MATTRESS_SIZES = [[60, 120], [70, 140], [80, 160], [80, 180], [90, 180], [90, 190], [80, 200], [90, 200], [100, 200], [120, 200], [140, 200], [160, 200], [180, 200], [200, 200]] as const
+/** Rozmiary materacy, od najwęższego. */
+const MATTRESS_SIZES = [[80, 200], [90, 190], [90, 200], [100, 200], [120, 200], [140, 200], [160, 200], [180, 200], [200, 200], [200, 220]] as const
+
+const kind = (value: string, label: string, pattern: RegExp): Option => ({
+  value,
+  label,
+  test: (product) => (product.specs ?? []).some((spec) => /^rodzaj/i.test(spec.label) && pattern.test(spec.value.trim())),
+})
 
 const firmness = (level: string, label: string): Option => ({
   value: level,
@@ -66,6 +72,17 @@ export const FACETS = [
       range('100-200', '100–200 cm', width, 100.5, 200),
       range('200-250', '200–250 cm', width, 200, 250),
       range('od-250', 'od 250 cm', width, 250, Infinity),
+    ],
+  },
+  {
+    param: 'rodzaj',
+    label: 'Rodzaj materaca',
+    options: [
+      kind('kieszeniowe', 'Kieszeniowe', /^kieszeniowy$/i),
+      kind('multipocket', 'Multipocket', /multipocket/i),
+      kind('micropocket', 'Micropocket', /micropocket/i),
+      kind('piankowe', 'Piankowe', /^piankowy/i),
+      kind('lateksowe', 'Lateksowe', /^lateksowy/i),
     ],
   },
   { param: 'materac', label: 'Rozmiar materaca', options: MATTRESS_SIZES.map(bedOption) },

@@ -19,8 +19,7 @@ describe('zdjęcia oferty startowej', () => {
 
 describe('prawdziwe meble', () => {
   it('do sprzedaży trafiają tylko modele z ceną, wymiarami i zdjęciem', () => {
-    expect(FURNITURE.filter(isComplete).map((item) => item.slug)).toEqual(['naroznik-auris-max', 'naroznik-velaro-grand', 'naroznik-torino-max'])
-    expect(FURNITURE.every((item) => !item.salePrice || item.salePrice < (item.price ?? 0))).toBe(true)
+    expect(FURNITURE.filter(isComplete).map((item) => item.slug)).toEqual(['naroznik-auris-max', 'naroznik-velaro-grand', 'naroznik-torino-max', 'naroznik-modena-lux'])
     expect(FURNITURE.flatMap((item) => item.matches ?? []).filter((slug) => REPLACED_SAMPLES.includes(slug))).toEqual([])
   })
 

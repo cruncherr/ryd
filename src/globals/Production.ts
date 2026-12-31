@@ -51,6 +51,78 @@ export const Production: GlobalConfig = {
             },
           ],
         },
+        {
+          label: 'Etapy zamówienia',
+          description: 'Kolejność prac przy każdym zamówieniu. Z tego i z terminów powstaje codzienny plan na stronie /praca/plan.',
+          fields: [
+            {
+              name: 'stages',
+              type: 'array',
+              label: 'Etapy',
+              labels: { singular: 'Etap', plural: 'Etapy' },
+              maxRows: 20,
+              admin: { initCollapsed: true, components: { RowLabel: '@/components/admin/RowLabels#StageRowLabel' } },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'name', type: 'text', label: 'Etap', required: true, maxLength: 60, admin: { width: '50%' } },
+                    {
+                      name: 'segment',
+                      type: 'select',
+                      label: 'Dział',
+                      options: SEGMENTS.map(({ value, label }) => ({ value, label })),
+                      admin: { width: '50%', description: 'Puste — etap wspólny dla wszystkich zamówień, także z samymi materacami.' },
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'days', type: 'number', label: 'Dni pracy', required: true, min: 1, max: 30, defaultValue: 1, admin: { width: '50%' } },
+                    { name: 'waitAfter', type: 'number', label: 'Czekanie po etapie (dni robocze)', min: 0, max: 60, defaultValue: 0, admin: { width: '50%', description: 'Np. na dostawę tkaniny.' } },
+                  ],
+                },
+                {
+                  name: 'people',
+                  type: 'relationship',
+                  relationTo: 'employees',
+                  hasMany: true,
+                  maxRows: 10,
+                  label: 'Kto to robi',
+                  admin: { description: 'Puste — wszystkie osoby z działu, po kolei. Nieobecnych plan pomija.' },
+                },
+                {
+                  name: 'together',
+                  type: 'checkbox',
+                  label: 'Jedna osoba może tego dnia zrobić kilka zamówień',
+                  defaultValue: false,
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Dni wolne',
+          description: 'Święta państwowe i weekendy plan zna sam. Tu wpisz tylko dodatkowe dni wolne w firmie.',
+          fields: [
+            {
+              name: 'daysOff',
+              type: 'array',
+              label: 'Dodatkowe dni wolne',
+              labels: { singular: 'Dzień wolny', plural: 'Dni wolne' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'day', type: 'date', label: 'Dzień', required: true, admin: { width: '40%', date: { pickerAppearance: 'dayOnly' } } },
+                    { name: 'name', type: 'text', label: 'Opis', maxLength: 80, admin: { width: '60%', placeholder: 'np. inwentaryzacja' } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
     // Klucze tworzy strona /praca/kalendarz; nie pokazujemy ich w panelu, żeby nikt nie zmienił ich przypadkiem.

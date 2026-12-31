@@ -26,7 +26,7 @@ Odpowiadamy za zgodność mebla z umową przez dwa lata od jego dostarczenia.
 
 ## Uszkodzenie w transporcie
 
-Sprawdź przesyłkę przy kurierze. Jeśli opakowanie lub mebel są uszkodzone, spisz z kurierem protokół szkody i zrób zdjęcia. Protokół nie jest warunkiem reklamacji, ale ułatwia szybkie załatwienie sprawy.
+Obejrzyj przesyłkę razem z kierowcą. Jeśli opakowanie lub mebel są uszkodzone, spisz z nim protokół szkody i zrób zdjęcia. Protokół nie jest warunkiem reklamacji, ale ułatwia szybkie załatwienie sprawy.
 
 ## Pomoc poza sądem
 

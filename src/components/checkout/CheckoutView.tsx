@@ -21,10 +21,10 @@ import { Checkbox, FieldError, OptionCard, TextArea, TextField } from '@/compone
 import { trackBeginCheckout } from '@/lib/analytics'
 import { cartSubtotal, useCart, type CartLine } from '@/lib/cart/store'
 import { computeDiscount, type DiscountCodeRule } from '@/lib/cart/discounts'
-import { orderTotal, shippingCostFor, type PaymentOption } from '@/lib/cart/totals'
+import { largestSize, orderTotal, shippingCostFor, type PaymentOption } from '@/lib/cart/totals'
 import { CUSTOM_MADE_NOTE, type PaymentMethod } from '@/lib/constants'
 import { useCartSync } from '@/lib/hooks'
-import { formatPLN, sum } from '@/lib/money'
+import { formatPLN } from '@/lib/money'
 import { placeOrder } from '@/lib/orders/actions'
 import type { PlaceOrderResult } from '@/lib/orders/types'
 import { shippingLabel } from '@/lib/orders/view'
@@ -47,7 +47,8 @@ export type CheckoutShippingMethod = {
   description: string | null
   deliveryTime: string | null
   price: number
-  freeFrom: number | null
+  priceMedium: number | null
+  priceSmall: number | null
   allowCod: boolean
 }
 
@@ -170,18 +171,22 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
     )
   }, [])
 
-  const { shippingMethods, paymentOptions, links } = config
+  const { paymentOptions, links } = config
+  // Cena dostawy zależy od największej rzeczy w koszyku; metody, które jej nie obejmują, w ogóle nie pokazujemy.
+  const deliverySize = largestSize(lines.filter((line) => !line.unavailable).map((line) => line.deliverySize))
+  const shippingMethods = config.shippingMethods.flatMap((method) => {
+    const cost = shippingCostFor(method, deliverySize)
+    return cost === null ? [] : [{ ...method, cost }]
+  })
   const subtotal = cartSubtotal(lines)
   const { discount, code: codeOutcome } = computeDiscount(lines, { extraItemPercent: config.extraItemPercent, code: codeRule })
   const discountTotal = discount?.amount ?? 0
-  // Próg darmowej dostawy liczymy od kwoty po rabacie — tak samo jak serwer.
-  const goods = sum([subtotal, -discountTotal])
   const hasUnavailable = lines.some((line) => line.unavailable)
   const customMade = lines.filter((line) => line.customMade && !line.unavailable)
 
   // Domyślnie zaznaczona jest najtańsza dostawa; klient może ją zmienić jednym kliknięciem.
-  const cheapestShipping = shippingMethods.reduce<CheckoutShippingMethod | null>(
-    (best, method) => (best === null || shippingCostFor(method, goods) < shippingCostFor(best, goods) ? method : best),
+  const cheapestShipping = shippingMethods.reduce<(typeof shippingMethods)[number] | null>(
+    (best, method) => (best === null || method.cost < best.cost ? method : best),
     null,
   )
   const shipping = shippingMethods.find((method) => method.id === shippingChoice) ?? cheapestShipping
@@ -190,7 +195,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
   const payment =
     availablePayments.find((option) => option.value === paymentChoice) ?? availablePayments.find((option) => option.fee === 0) ?? null
 
-  const shippingCost = shipping ? shippingCostFor(shipping, goods) : 0
+  const shippingCost = shipping?.cost ?? 0
   const paymentFee = payment?.fee ?? 0
   const total = orderTotal({ subtotal, discount: discountTotal, shippingCost, paymentFee })
   const busy = isPending || placed
@@ -327,7 +332,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
     })
   }
 
-  if (shippingMethods.length === 0 || paymentOptions.length === 0) {
+  if (config.shippingMethods.length === 0 || paymentOptions.length === 0) {
     return (
       <div className="mt-12 max-w-xl">
         <p className="lead">
@@ -450,10 +455,9 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
           </div>
         </Section>
 
-        <Section step={3} title="Dostawa">
+        <Section note="Jeden transport na całe zamówienie, bez względu na liczbę produktów." step={3} title="Dostawa">
           <div aria-describedby={errors.shippingMethodId ? 'blad-dostawa' : undefined} aria-label="Sposób dostawy" className="grid gap-3" role="radiogroup">
-            {shippingMethods.map((method) => {
-              const cost = shippingCostFor(method, goods)
+            {shippingMethods.map(({ cost, ...method }) => {
               return (
                 <OptionCard
                   aside={cost > 0 ? formatPLN(cost) : 'bezpłatnie'}
@@ -462,7 +466,7 @@ function CheckoutForm({ config, lines }: { config: CheckoutConfig; lines: CartLi
                     <>
                       {method.description}
                       {method.description && method.deliveryTime ? <br /> : null}
-                      {method.deliveryTime && <span className="text-ink">Czas dostawy: {method.deliveryTime}</span>}
+                      {method.deliveryTime && <span className="text-ink">Termin: {method.deliveryTime}</span>}
                     </>
                   }
                   invalid={Boolean(errors.shippingMethodId)}

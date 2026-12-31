@@ -107,10 +107,18 @@ describe('dane materacy', () => {
     }
   })
 
+  it('żaden rozmiar nie kosztuje mniej niż 1200 zł, a opisy nie wskazują obcej marki', () => {
+    expect(MATTRESSES).toHaveLength(52)
+    for (const item of MATTRESSES) {
+      for (const size of mattressSizes(item)) expect(item.price + (size.priceDelta ?? 0), item.slug).toBeGreaterThanOrEqual(1200)
+      expect(JSON.stringify(item), item.slug).not.toMatch(/\bfdm\b/i)
+    }
+  })
+
   it('polecane modele istnieją, a tytuły kategorii mieszczą się w Google', () => {
     const slugs = new Set(MATTRESSES.map((item) => item.slug))
     expect(slugs.has(BED_MATTRESS)).toBe(true)
-    expect(MATTRESS_MATCHES.filter((slug) => slug.startsWith('nakladka')).every((slug) => slugs.has(slug))).toBe(true)
+    expect(MATTRESS_MATCHES.every((slug) => slug.startsWith('lozko-'))).toBe(true)
     const bed = MATTRESSES.find((item) => item.slug === BED_MATTRESS)!
     for (const width of [140, 160, 180]) expect(bed.sizes.some((size) => size[0] === width && size[1] === 200)).toBe(true)
     for (const title of Object.values(CATEGORY_META_TITLES)) expect(title.length).toBeLessThanOrEqual(50)

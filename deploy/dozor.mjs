@@ -1,22 +1,12 @@
 // Codzienny dozór sklepu: otwiera wszystkie strony i zdjęcia, porównuje ceny i pilnuje promocji.
-// Tylko czyta. Uruchomienie: node deploy/dozor.mjs [--dostawca]
-//   --dostawca  porównuje też ceny materacy z cenami producenta (raz w tygodniu wystarczy)
-//   ADRES       inny adres sklepu, np. ADRES=http://localhost:3000
+// Uruchomienie: node deploy/dozor.mjs (inny adres sklepu: ADRES=http://localhost:3000)
+// Czyta sklep, a na początku prosi go o uzgodnienie cen z harmonogramem kampanii (sklep robi to też sam, przy wizytach).
 // Bez pakietów z node_modules, więc działa zaraz po pobraniu repozytorium.
-import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
-const DAY = 86_400_000
-const SUPPLIER = 'https://www.fdm.pl/produkt/'
-/** Adresy, które u producenta brzmią inaczej niż w sklepie. */
-const SUPPLIER_SLUGS = {
-  'materac-piankowy-oria': 'materac-piankowy-oria-1',
-  'materac-skladany-turystyczny-120x200': 'materac-turystyczny-120x200',
-  'materac-skladany-turystyczny-80x200': 'materac-turystyczny-80x200',
-}
-const PAGES = ['/', '/sklep', '/szukaj', '/ulubione', '/tkaniny', '/koszyk', '/zamowienie', '/kontakt', '/regulamin', '/dostawa-i-platnosci', '/robots.txt', '/sitemap.xml', '/admin/login']
+const PAGES = ['/', '/sklep', '/szukaj', '/ulubione', '/tkaniny', '/koszyk', '/zamowienie', '/kontakt', '/poradnik', '/regulamin', '/dostawa-i-platnosci', '/robots.txt', '/sitemap.xml', '/admin/login']
 /** Tych danych nikt z zewnątrz nie może przeczytać. */
-const PRIVATE = ['/api/orders', '/api/messages', '/api/withdrawals', '/api/discount-codes', '/api/employees', '/api/users', '/api/payouts', '/api/reports', '/api/invoices']
+const PRIVATE = ['/api/orders', '/api/messages', '/api/withdrawals', '/api/discount-codes', '/api/employees', '/api/users', '/api/payouts', '/api/reports', '/api/invoices', '/api/campaigns', '/api/proposals', '/api/audit-log', '/api/absences', '/api/plan-steps', '/api/work-days']
 
 /** Cena, którą sklep powinien dziś pokazać. */
 export function priceToday(product, now = new Date()) {
@@ -34,15 +24,28 @@ export function possiblePrices(product, percents = new Map(), now = new Date()) 
   return new Set(withFabric.flatMap((fabric) => withSize.map((size) => base + fabric + size)))
 }
 
-/** Uwagi do promocji: bez końca, kończące się i takie, które już minęły. */
+const plural = (count) => (count === 1 ? 'produkt' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'produkty' : 'produktów')
+
+/** Uwagi do promocji: bez końca, kończące się i takie, które już minęły. Kampania obejmuje wiele produktów, więc liczymy je razem. */
 export function promotionNotes(products, now = new Date()) {
-  return products.flatMap(({ title, salePrice, saleEndsAt }) => {
-    if (salePrice == null) return []
-    if (!saleEndsAt) return [`${title}: promocja ${salePrice} zł nie ma daty końca. Stała obniżka przestaje być promocją.`]
-    const days = Math.ceil((new Date(saleEndsAt) - now) / DAY)
-    if (days <= 0) return [`${title}: promocja się skończyła, sklep pokazuje cenę regularną. Usuń cenę promocyjną albo ustaw nowy termin.`]
-    return days <= 5 ? [`${title}: promocja ${salePrice} zł kończy się za ${days} dni.`] : []
-  })
+  const notes = []
+  const groups = new Map()
+  for (const { title, price, salePrice, saleStartsAt, saleEndsAt } of products) {
+    if (salePrice == null || salePrice >= price) continue
+    if (!saleEndsAt) notes.push(`${title}: promocja ${salePrice} zł nie ma daty końca. Stała obniżka przestaje być promocją.`)
+    else {
+      const key = `${saleStartsAt ?? ''}|${saleEndsAt}`
+      groups.set(key, { from: saleStartsAt, to: saleEndsAt, count: (groups.get(key)?.count ?? 0) + 1 })
+    }
+  }
+  const day = (value) => new Date(value).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', timeZone: 'Europe/Warsaw' })
+  for (const { from, to, count } of groups.values()) {
+    const what = `${count} ${plural(count)}`
+    if (new Date(to) <= now) notes.push(`Promocja do ${day(to)} już minęła, a ${what} wciąż ma wpisaną cenę promocyjną.`)
+    else if (from && new Date(from) > now) notes.push(`Od ${day(from)} promocja obejmie ${what}.`)
+    else notes.push(`Trwa promocja do ${day(to)}: ${what}.`)
+  }
+  return notes
 }
 
 /** Ceny z danych dla Google: `price` albo zakres wersji. */
@@ -57,28 +60,6 @@ export function structuredPrices(page) {
   }
   for (const [, json] of page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)) visit(JSON.parse(json))
   return found
-}
-
-/** Ceny wersji, które producent teraz sprzedaje; `null`, gdy strona wygląda inaczej niż zwykle. */
-export function supplierPrices(page) {
-  const start = page.indexOf('shopProductVariantList = ')
-  if (start < 0) return null
-  const from = page.indexOf('[', start)
-  let depth = 0
-  let quoted = false
-  for (let i = from; i < page.length; i++) {
-    const char = page[i]
-    if (quoted) {
-      if (char === '\\') i++
-      else if (char === '"') quoted = false
-    } else if (char === '"') quoted = true
-    else if (char === '[') depth++
-    else if (char === ']' && --depth === 0) {
-      const variants = JSON.parse(page.slice(from, i + 1))
-      return [...new Set(variants.filter((variant) => variant.forSale).map((variant) => Number(variant.priceGross)))].sort((a, b) => a - b)
-    }
-  }
-  return null
 }
 
 async function inParallel(items, count, work) {
@@ -146,32 +127,18 @@ async function checkShop(base) {
   return { products, problems, pages: pages.length, images: pictures.length, slowest: pages.slice(0, 3) }
 }
 
-async function checkSupplier(products) {
-  const mine = new Set(JSON.parse(await readFile(new URL('../src/seed/mattresses.json', import.meta.url), 'utf8')).map((item) => item.slug))
-  const notes = await inParallel(products.filter((product) => mine.has(product.slug)), 3, async (product) => {
-    const page = await open(SUPPLIER + (SUPPLIER_SLUGS[product.slug] ?? product.slug))
-    const theirs = page.status === 200 ? supplierPrices(page.body) : null
-    if (page.status === 404) return `${product.title}: producent usunął ten model.`
-    if (!theirs) return `${product.title}: nie udało się odczytać ceny producenta (kod ${page.status}).`
-    if (theirs.length === 0) return `${product.title}: producent chwilowo go nie sprzedaje.`
-    const ours = product.sizes.map((size) => product.price + (size.priceDelta ?? 0))
-    const added = theirs.filter((price) => !ours.includes(price))
-    return added.length > 0 ? `${product.title}: u producenta ${theirs[0]}–${theirs.at(-1)} zł, w sklepie ${Math.min(...ours)}–${Math.max(...ours)} zł. Nowe ceny: ${added.slice(0, 6).join(', ')}.` : null
-  })
-  return { checked: notes.length, notes: notes.filter(Boolean) }
-}
-
 async function main() {
   const base = process.env.ADRES ?? 'https://sklep-veluro.vercel.app'
+  const campaigns = await fetch(`${base}/api/harmonogram`, { method: 'POST' }).then((response) => response.json()).catch(() => null)
   const shop = await checkShop(base)
-  const [supplier, report] = await Promise.all([process.argv.includes('--dostawca') ? checkSupplier(shop.products) : null, open(`${base}/api/raport`)])
+  const report = await open(`${base}/api/raport`)
   const result = {
     adres: base,
     sprawdzono: { produkty: shop.products.length, strony: shop.pages, zdjecia: shop.images },
     problemy: shop.problems,
+    harmonogram: campaigns ?? 'nie udało się uruchomić harmonogramu kampanii',
     promocje: promotionNotes(shop.products),
     najwolniejszeStrony: shop.slowest,
-    producent: supplier ?? 'pominięto (uruchom z --dostawca)',
     raport: report.status === 200 ? JSON.parse(report.body) : `brak dostępu (kod ${report.status}): właściciel nie zapisał jeszcze klucza do raportu`,
   }
   console.log(JSON.stringify(result, null, 2))

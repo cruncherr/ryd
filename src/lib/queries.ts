@@ -1,7 +1,7 @@
 import { cache } from 'react'
 
 import { getPayloadClient } from '@/lib/payload'
-import type { Category, Fabric, Homepage, Page, Product, Setting, ShippingMethod } from '@/payload-types'
+import type { Article, Category, Fabric, Homepage, Page, Product, Setting, ShippingMethod } from '@/payload-types'
 
 /**
  * Zapytania sklepu do bazy. Każde korzysta z publicznych uprawnień (overrideAccess: false),
@@ -174,6 +174,19 @@ export const getPublishedPageSlugs = cache(async (): Promise<Array<{ slug: strin
     where: { _status: { equals: 'published' } },
   })
   return result.docs.map((doc) => ({ slug: doc.slug, updatedAt: doc.updatedAt }))
+})
+
+/** Wpisy poradnika, których dzień publikacji już nadszedł — od najnowszego. */
+export const getArticles = cache(async (): Promise<Article[]> => {
+  const payload = await getPayloadClient()
+  const result = await payload.find({ collection: 'articles', depth: 1, limit: 500, pagination: false, overrideAccess: false, sort: '-publishAt' })
+  return result.docs
+})
+
+export const getArticleBySlug = cache(async (slug: string): Promise<Article | null> => {
+  const payload = await getPayloadClient()
+  const result = await payload.find({ collection: 'articles', depth: 1, limit: 1, pagination: false, overrideAccess: false, where: { slug: { equals: slug } } })
+  return result.docs[0] ?? null
 })
 
 /** Tkaniny z próbnika widoczne w sklepie, w kolejności z panelu. */

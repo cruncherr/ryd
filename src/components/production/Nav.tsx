@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, ClipboardCheck, ClipboardList, Ruler, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, ClipboardList, LayoutGrid, ListChecks, Ruler, Wallet, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -16,11 +16,12 @@ const WORKER: Item[] = [
   { href: '/praca/rozliczenie', label: 'Rozliczenie', icon: Wallet },
 ]
 
+/** Pięć stron na co dzień; pozostałe są na pulpicie. */
 const OWNER: Item[] = [
-  { href: '/praca/zatwierdzanie', label: 'Dni pracy', icon: ClipboardCheck },
+  { href: '/praca/pulpit', label: 'Pulpit', icon: LayoutGrid },
+  { href: '/praca/plan', label: 'Plan', icon: ListChecks },
   { href: '/praca/kalendarz', label: 'Kalendarz', icon: CalendarDays },
-  { href: '/praca/zadania', label: 'Zadania', icon: ClipboardList },
-  { href: '/praca/meble', label: 'Rysunki', icon: Ruler },
+  { href: '/praca/zatwierdzanie', label: 'Dni pracy', icon: ClipboardCheck },
   { href: '/praca/biuro', label: 'Biuro', icon: Wallet },
 ]
 

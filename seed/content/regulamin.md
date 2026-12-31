@@ -55,7 +55,7 @@
 2. Dostępne sposoby dostawy, ich koszt oraz przewidywany czas są podawane w formularzu zamówienia.
 3. Czas realizacji zamówienia jest podany przy każdym Towarze. Liczy się go od dnia zaksięgowania płatności, a przy płatności przy odbiorze — od dnia zawarcia Umowy. Jeżeli przy Towarze nie podano czasu realizacji, wynosi on nie więcej niż 30 dni.
 4. O nadaniu przesyłki Sprzedawca informuje Klienta wiadomością e-mail.
-5. Zaleca się, aby Klient sprawdził stan przesyłki w obecności kuriera. W razie stwierdzenia uszkodzenia warto spisać protokół szkody — ułatwia to rozpatrzenie reklamacji, ale nie jest jej warunkiem.
+5. Zaleca się, aby Klient sprawdził stan przesyłki w obecności osoby, która ją dostarcza. W razie stwierdzenia uszkodzenia warto spisać protokół szkody — ułatwia to rozpatrzenie reklamacji, ale nie jest jej warunkiem.
 
 ## §6. Prawo odstąpienia od umowy
 

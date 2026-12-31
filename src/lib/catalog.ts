@@ -1,3 +1,4 @@
+import type { DeliverySize } from '@/lib/constants'
 import { effectivePrice, isOnSale } from '@/lib/money'
 import { lowestPriceBefore, reductionStart } from '@/lib/priceHistory'
 import type { Category, Media, Product } from '@/payload-types'
@@ -16,6 +17,9 @@ export function asMedia(value: number | Media | null | undefined): Media | null 
 export function asCategory(value: number | Category | null | undefined): Category | null {
   return value && typeof value === 'object' ? value : null
 }
+
+/** Gabaryt dostawy wynika z kategorii; bez kategorii liczymy jak duży mebel. */
+export const deliverySizeOf = (product: Pick<Product, 'category'>): DeliverySize => asCategory(product.category)?.deliverySize ?? 'large'
 
 export function variantImages(variant: Variant | undefined): Media[] {
   if (!variant?.images) return []
@@ -88,6 +92,10 @@ export function priceView(
 
 export function isPurchasable(product: Pick<Product, 'availability'>): boolean {
   return product.availability !== 'unavailable'
+}
+
+export function articlePath(article: { slug: string }): string {
+  return `/poradnik/${article.slug}`
 }
 
 export function productPath(product: Pick<Product, 'slug'>): string {

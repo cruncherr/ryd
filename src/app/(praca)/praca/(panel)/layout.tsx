@@ -6,6 +6,7 @@ import { Logo } from '@/components/brand/Logo'
 import { Nav } from '@/components/production/Nav'
 import { logout } from '@/lib/production/actions'
 import { requireViewer } from '@/lib/production/session'
+import { ownerLogout } from '@/lib/security/actions'
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const viewer = await requireViewer()
@@ -17,18 +18,17 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             <Logo className="h-3.5 w-auto text-brand" name="VELURO" />
           </Link>
           <div className="md:order-2 md:ml-auto max-md:ml-auto flex min-w-0 items-center gap-1 text-sm">
-            <span className="max-w-40 truncate text-ink-soft">{viewer.name}</span>
-            {viewer.role === 'owner' ? (
+            <span className={`max-w-40 truncate text-ink-soft ${viewer.role === 'owner' ? 'max-md:hidden' : ''}`}>{viewer.name}</span>
+            {viewer.role === 'owner' && (
               <Link className="ml-2 inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/admin" prefetch={false}>
                 Panel sklepu
               </Link>
-            ) : (
-              <form action={logout}>
-                <button aria-label="Wyloguj się" className="icon-btn" title="Wyloguj się" type="submit">
-                  <LogOut aria-hidden="true" size={19} strokeWidth={1.6} />
-                </button>
-              </form>
             )}
+            <form action={viewer.role === 'owner' ? ownerLogout : logout}>
+              <button aria-label="Wyloguj się" className="icon-btn" title="Wyloguj się" type="submit">
+                <LogOut aria-hidden="true" size={19} strokeWidth={1.6} />
+              </button>
+            </form>
           </div>
           <Nav role={viewer.role} />
         </div>

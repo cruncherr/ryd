@@ -1,4 +1,4 @@
-import { asMedia, variantImages } from '@/lib/catalog'
+import { asMedia, deliverySizeOf, variantImages } from '@/lib/catalog'
 import {
   configLine,
   configOptions,
@@ -14,6 +14,7 @@ import {
   versionName,
   type LineConfig,
 } from '@/lib/configurator'
+import type { DeliverySize } from '@/lib/constants'
 import { effectivePrice, isOnSale, lineTotal, sum } from '@/lib/money'
 import { getProductsByIds } from '@/lib/queries'
 
@@ -21,7 +22,7 @@ import type { CartInput } from './input'
 import type { CartLine } from './store'
 
 export { cartInputSchema, parseCartInput, type CartInput } from './input'
-export { orderTotal, paymentOptions, shippingCostFor, type PaymentOption } from './totals'
+export { largestSize, orderTotal, paymentOptions, shippingCostFor, type PaymentOption } from './totals'
 
 /**
  * Jedyne miejsce, w którym powstają kwoty zamówienia. Przeglądarka przysyła wyłącznie
@@ -48,6 +49,8 @@ export type PricedLine = {
   customMade: boolean
   /** Cena promocyjna — takiego produktu nie obniża rabat na kolejne produkty. */
   onSale: boolean
+  /** Gabaryt decydujący o cenie transportu. */
+  deliverySize: DeliverySize
   /** Produkt wycofany, niedostępny albo kolor wyłączony ze sprzedaży. */
   unavailable: boolean
 }
@@ -88,6 +91,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
         imageId: null,
         customMade: false,
         onSale: false,
+        deliverySize: 'small',
         unavailable: true,
       }
     }
@@ -120,6 +124,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       imageId: image?.id ?? null,
       customMade: isCustomMade(resolved, photos),
       onSale: isOnSale(product),
+      deliverySize: deliverySizeOf(product),
       unavailable,
     }
   })
@@ -149,6 +154,7 @@ export function toCartLines(priced: PricedCart): CartLine[] {
     imageUrl: line.imageUrl,
     customMade: line.customMade || undefined,
     onSale: line.onSale || undefined,
+    deliverySize: line.deliverySize,
     unavailable: line.unavailable || undefined,
   }))
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { fabricSurcharge } from '@/lib/configurator'
 
-import { possiblePrices, priceToday, promotionNotes, structuredPrices, supplierPrices } from '../../deploy/dozor.mjs'
+import { possiblePrices, priceToday, promotionNotes, structuredPrices } from '../../deploy/dozor.mjs'
 
 const now = new Date('2026-12-30T10:00:00Z')
 const product = { title: 'Sofa', price: 3690, salePrice: null as number | null, saleStartsAt: null as string | null, saleEndsAt: null as string | null, variants: [{ fabricLink: 1 }], sizes: [] as Array<{ priceDelta: number }> }
@@ -23,12 +23,12 @@ describe('codzienny dozór', () => {
     expect([...possiblePrices({ ...product, price: 94, sizes: [{ priceDelta: 0 }, { priceDelta: 10 }] }, new Map(), now)]).toEqual([94, 104])
   })
 
-  it('zgłasza promocje bez końca, kończące się i zakończone', () => {
-    const sale = (saleEndsAt: string | null) => promotionNotes([{ ...product, salePrice: 3290, saleEndsAt }], now)[0]
-    expect(sale(null)).toContain('nie ma daty końca')
-    expect(sale('2027-01-02T10:00:00Z')).toContain('kończy się za 3 dni')
-    expect(sale('2026-12-29T10:00:00Z')).toContain('się skończyła')
-    expect(sale('2027-01-18T10:00:00Z')).toBeUndefined()
+  it('opisuje kampanie jednym zdaniem: trwające, nadchodzące, zakończone i bez terminu', () => {
+    const sale = (saleEndsAt: string | null, saleStartsAt: string | null = null) => ({ ...product, salePrice: 3290, saleStartsAt, saleEndsAt })
+    expect(promotionNotes([sale(null)], now)[0]).toContain('nie ma daty końca')
+    expect(promotionNotes([sale('2027-01-18T10:00:00Z', '2026-12-28T10:00:00Z'), sale('2027-01-18T10:00:00Z', '2026-12-28T10:00:00Z')], now)).toEqual(['Trwa promocja do 18 stycznia: 2 produkty.'])
+    expect(promotionNotes([sale('2027-01-18T10:00:00Z', '2027-01-02T10:00:00Z')], now)[0]).toContain('Od 2 stycznia promocja obejmie')
+    expect(promotionNotes([sale('2026-12-29T10:00:00Z')], now)[0]).toContain('już minęła')
     expect(promotionNotes([product], now)).toEqual([])
   })
 
@@ -37,11 +37,5 @@ describe('codzienny dozór', () => {
     expect(structuredPrices(page({ '@type': 'Product', offers: { price: '4500.00' } }))).toEqual([4500])
     expect(structuredPrices(page([{ '@type': 'ProductGroup', hasVariant: [{ offers: { price: 485 } }, { offers: { price: 520 } }] }]))).toEqual([485, 520])
     expect(structuredPrices(page({ '@type': 'BreadcrumbList' }))).toEqual([])
-  })
-
-  it('czyta tylko ceny, po których producent teraz sprzedaje', () => {
-    const variants = [{ forSale: true, priceGross: 520, name: 'a]"[' }, { forSale: true, priceGross: 485 }, { forSale: false, priceGross: 1 }]
-    expect(supplierPrices(`<script>var shopProductVariantList = ${JSON.stringify(variants)}; var x = [1]</script>`)).toEqual([485, 520])
-    expect(supplierPrices('<html>inna strona</html>')).toBeNull()
   })
 })

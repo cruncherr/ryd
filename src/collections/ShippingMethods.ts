@@ -10,8 +10,9 @@ export const ShippingMethods: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     group: 'Sklep',
-    defaultColumns: ['name', 'price', 'freeFrom', 'active', 'sortOrder'],
-    description: 'Sposoby dostawy, które klient wybiera przy składaniu zamówienia.',
+    defaultColumns: ['name', 'price', 'priceMedium', 'priceSmall', 'active'],
+    description:
+      'Sposoby dostawy, które klient wybiera przy składaniu zamówienia. Ceny mebli nie obejmują dostawy. Całe zamówienie jedzie jednym transportem, więc sklep liczy jedną cenę: za największą rzecz w koszyku.',
   },
   defaultSort: 'sortOrder',
   access: {
@@ -41,16 +42,22 @@ export const ShippingMethods: CollectionConfig = {
       fields: [
         amountField({
           name: 'price',
-          label: 'Cena dostawy (zł brutto)',
+          label: 'Duży mebel (zł brutto)',
           required: true,
-          description: 'Wpisz 0, jeśli dostawa jest bezpłatna.',
-          width: '50%',
+          description: 'Sofy, narożniki, łóżka.',
+          width: '33%',
         }),
         amountField({
-          name: 'freeFrom',
-          label: 'Darmowa od wartości koszyka (zł)',
-          description: 'Zostaw puste, jeśli nie ma progu darmowej dostawy.',
-          width: '50%',
+          name: 'priceMedium',
+          label: 'Średni gabaryt (zł brutto)',
+          description: 'Fotele, krzesła, stoliki, materace. Puste — tej dostawy nie ma dla takich rzeczy.',
+          width: '33%',
+        }),
+        amountField({
+          name: 'priceSmall',
+          label: 'Paczka (zł brutto)',
+          description: 'Poduszki, panele. Puste — tej dostawy nie ma dla takich rzeczy.',
+          width: '33%',
         }),
       ],
     },

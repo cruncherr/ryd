@@ -20,7 +20,7 @@ const product = {
   ],
 } as unknown as Product
 
-const shipping = [{ id: 1, name: 'Kurier', price: 199, freeFrom: null }] as ShippingMethod[]
+const shipping = [{ id: 1, name: 'Kurier', price: 199 }] as ShippingMethod[]
 
 describe('opis produktu dla wyszukiwarek', () => {
   const previous = process.env.NEXT_PUBLIC_SERVER_URL

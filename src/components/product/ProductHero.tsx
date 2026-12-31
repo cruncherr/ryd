@@ -29,7 +29,7 @@ import {
   type LineConfig,
   type SleepSize,
 } from '@/lib/configurator'
-import { CART_LIMITS } from '@/lib/constants'
+import { CART_LIMITS, type DeliverySize } from '@/lib/constants'
 import { discountPercent, formatPLN } from '@/lib/money'
 import type { RatingSummary } from '@/lib/reviews'
 import { noOrphans } from '@/lib/typography'
@@ -69,6 +69,7 @@ export type ProductHeroData = {
   configurable: boolean
   /** Rozmiar materaca, na który jest łóżko — do dobrania materaca w komplecie. */
   sleep?: SleepSize | null
+  deliverySize: DeliverySize
   samplesEnabled: boolean
   /** Średnia ocen klientów — gwiazdki pod nazwą z odnośnikiem do opinii. */
   rating?: RatingSummary
@@ -176,6 +177,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
           imageUrl: photoVariant.thumbUrl,
           customMade: customMade || undefined,
           onSale: onSale || undefined,
+          deliverySize: product.deliverySize,
         }
       : null
 

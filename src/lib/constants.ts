@@ -157,3 +157,15 @@ export const REVIEW_RULES_HEADING = '§9. Opinie o Towarach'
 
 /** Dopisek przy meblu szytym w tkaninie z próbnika — w koszyku, zamówieniu i e-mailach. */
 export const CUSTOM_MADE_NOTE = 'Szyte na zamówienie, bez zwrotu'
+
+/**
+ * Gabaryt dostawy wybierany w kategorii: od niego zależy cena transportu. Kolejność ma znaczenie —
+ * całe zamówienie jedzie jednym transportem, więc o cenie decyduje największa rzecz w koszyku.
+ */
+export const DELIVERY_SIZES = [
+  { value: 'small', label: 'Paczka (poduszki, panele)' },
+  { value: 'medium', label: 'Średni gabaryt (fotele, krzesła, stoliki, materace)' },
+  { value: 'large', label: 'Duży mebel (sofy, narożniki, łóżka)' },
+] as const
+
+export type DeliverySize = (typeof DELIVERY_SIZES)[number]['value']

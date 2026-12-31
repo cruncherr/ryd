@@ -5,6 +5,7 @@ import { Hero, type HeroSwatch } from '@/components/home/Hero'
 import { Collection, ContactBand, Functions, LatestReviews, NewsletterBand, Promotions, Quality, Story, Usps } from '@/components/home/Sections'
 import { CategoryTiles, RoomTiles, Steps, type CategoryTile, type RoomTile } from '@/components/home/Showcase'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { getCurrentCampaign } from '@/lib/campaigns/current'
 import { asCategory, asMedia, categoryImage, categoryPath, imageAlt, priceView, productPath } from '@/lib/catalog'
 import { catalogItem, fromPrice } from '@/lib/catalogIndex'
 import { discountPercent, isOnSale } from '@/lib/money'
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
-  const [homepage, settings, featured, allProducts, categories, fabricDocs, ratings, latestReviews] = await Promise.all([
+  const [homepage, settings, featured, allProducts, categories, fabricDocs, ratings, latestReviews, campaign] = await Promise.all([
     getHomepage(),
     getSettings(),
     getProducts({ featuredOnly: true }),
@@ -31,6 +32,7 @@ export default async function HomePage() {
     getFabrics(),
     getRatingSummaries(),
     getLatestReviews(3),
+    getCurrentCampaign(),
   ])
   // Gdy żaden produkt nie jest oznaczony „Pokaż na stronie głównej”, pokazujemy całą ofertę.
   const products = featured.length > 0 ? featured : allProducts
@@ -110,7 +112,11 @@ export default async function HomePage() {
         fabricTile={fabrics.length > 0 ? { swatches, colorCount: swatches.length } : null}
         tiles={tiles}
       />
-      <Promotions content={homepage.promotions} products={onSale} ratings={ratings} />
+      <Promotions
+        content={campaign?.homeTitle ? { ...homepage.promotions, title: campaign.homeTitle, text: campaign.homeText } : homepage.promotions}
+        products={onSale}
+        ratings={ratings}
+      />
       <RoomTiles content={homepage.rooms} tiles={roomTiles} />
       <Collection content={homepage.collection} products={products} ratings={ratings} />
       <LatestReviews overall={mergeSummaries([...ratings.values()])} reviews={latestReviews} />

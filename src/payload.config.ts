@@ -9,6 +9,10 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { Absences } from './collections/Absences'
+import { Articles } from './collections/Articles'
+import { AuditLog } from './collections/AuditLog'
+import { Campaigns } from './collections/Campaigns'
 import { Categories } from './collections/Categories'
 import { Counters } from './collections/Counters'
 import { DiscountCodes } from './collections/DiscountCodes'
@@ -21,7 +25,9 @@ import { Messages } from './collections/Messages'
 import { Orders } from './collections/Orders'
 import { Pages } from './collections/Pages'
 import { Payouts } from './collections/Payouts'
+import { PlanSteps } from './collections/PlanSteps'
 import { Products } from './collections/Products'
+import { Proposals } from './collections/Proposals'
 import { Reports } from './collections/Reports'
 import { Reviews } from './collections/Reviews'
 import { ShippingMethods } from './collections/ShippingMethods'
@@ -32,6 +38,7 @@ import { WorkDays } from './collections/WorkDays'
 import { WorkshopCards } from './collections/WorkshopCards'
 import { WorkshopFiles } from './collections/WorkshopFiles'
 import { isShopUser } from './access'
+import { withAudit, withGlobalAudit } from './hooks/audit'
 import { Homepage } from './globals/Homepage'
 import { Production } from './globals/Production'
 import { Settings } from './globals/Settings'
@@ -64,10 +71,15 @@ export default buildConfig({
         Icon: '@/components/admin/Icon',
       },
       beforeDashboard: ['@/components/admin/BeforeDashboard'],
+      beforeLogin: ['@/components/admin/BeforeLogin'],
     },
   },
-  collections: [Products, Fabrics, Categories, DiscountCodes, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, WorkDays, WorkshopCards, WorkshopFiles, Employees, Payouts, Invoices, InvoiceFiles, Reports, Users, Visits, Counters],
-  globals: [Homepage, Production, Settings],
+  collections: withAudit([
+    Products, Fabrics, Categories, Campaigns, DiscountCodes, ShippingMethods, Orders, Withdrawals, Reviews, Messages,
+    Pages, Articles, Media, WorkDays, WorkshopCards, WorkshopFiles, Employees, Absences, PlanSteps, Payouts, Invoices, InvoiceFiles, Reports,
+    Users, Proposals, AuditLog, Visits, Counters,
+  ]),
+  globals: withGlobalAudit([Homepage, Production, Settings]),
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   db: postgresAdapter({

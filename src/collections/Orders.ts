@@ -6,6 +6,13 @@ import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '@/lib/constan
 
 import { notifyOnStatusChange } from './hooks/notifyOnStatusChange'
 
+/** Dzień potwierdzenia zamówienia: od niego liczy się plan pracy. */
+const stampConfirmed: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  const status = data.status ?? originalDoc?.status
+  if ((status === 'confirmed' || status === 'in_production') && !(data.confirmedAt ?? originalDoc?.confirmedAt)) data.confirmedAt = new Date().toISOString()
+  return data
+}
+
 /** Pełne imię i nazwisko w jednym polu — do listy zamówień i wyszukiwania. */
 const fillCustomerName: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   const firstName = data.firstName ?? originalDoc?.firstName ?? ''
@@ -351,9 +358,11 @@ export const Orders: CollectionConfig = {
     // Identyfikator próby złożenia zamówienia — ponowne kliknięcie „Zamawiam” przy słabym łączu nie tworzy duplikatu.
     { name: 'requestId', type: 'text', index: true, admin: { hidden: true } },
     { name: 'emailsSent', type: 'json', admin: { hidden: true } },
+    // Od tego dnia liczy się plan pracy (src/lib/production/schedule.ts).
+    { name: 'confirmedAt', type: 'date', admin: { hidden: true } },
   ],
   hooks: {
-    beforeChange: [fillCustomerName],
+    beforeChange: [fillCustomerName, stampConfirmed],
     afterChange: [notifyOnStatusChange],
   },
   endpoints: [

@@ -36,11 +36,13 @@ import { default as default_68cb5732f6bc7c014dfa2820e3e9c596 } from '@/component
 import { WorkEntryRowLabel as WorkEntryRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { PartRowLabel as PartRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { WorkshopLink as WorkshopLink_11223b9c8328d74373a59622cc11bdf6 } from '@/components/admin/WorkshopLink'
+import { StageRowLabel as StageRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { default as default_bbc5fe463cfe36a69c8401a7b88a9430 } from '@/components/admin/ExtraItemInfo'
 import { NavRowLabel as NavRowLabel_602181e9d445b98d48bce238807017cb } from '@/components/admin/RowLabels'
 import { default as default_534076e2c753ea5d539a54b05f456b1b } from '@/components/admin/Icon'
 import { default as default_a44df17d0fc3dcd873dae43dc3bf66bd } from '@/components/admin/Logo'
 import { default as default_915324d4628771dbb8d31cdc4601c33e } from '@/components/admin/BeforeDashboard'
+import { default as default_89344134860f9bc63867ffefbf33f214 } from '@/components/admin/BeforeLogin'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
@@ -84,11 +86,13 @@ export const importMap = {
   "@/components/admin/RowLabels#WorkEntryRowLabel": WorkEntryRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/RowLabels#PartRowLabel": PartRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/WorkshopLink#WorkshopLink": WorkshopLink_11223b9c8328d74373a59622cc11bdf6,
+  "@/components/admin/RowLabels#StageRowLabel": StageRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/ExtraItemInfo#default": default_bbc5fe463cfe36a69c8401a7b88a9430,
   "@/components/admin/RowLabels#NavRowLabel": NavRowLabel_602181e9d445b98d48bce238807017cb,
   "@/components/admin/Icon#default": default_534076e2c753ea5d539a54b05f456b1b,
   "@/components/admin/Logo#default": default_a44df17d0fc3dcd873dae43dc3bf66bd,
   "@/components/admin/BeforeDashboard#default": default_915324d4628771dbb8d31cdc4601c33e,
+  "@/components/admin/BeforeLogin#default": default_89344134860f9bc63867ffefbf33f214,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

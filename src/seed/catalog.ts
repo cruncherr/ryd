@@ -876,8 +876,8 @@ export const ROOM_IMAGES: Array<{ room: Room; file: string; alt: string }> = [
   { room: 'przedpokoj', file: 'pokoj-przedpokoj', alt: 'Zestaw do przedpokoju: ławka Lillesand, panele ścienne i pufa Bodo' },
 ]
 
-/** Darmowa dostawa od progu: przy poduszkach za 129 zł dostawa gratis zjadłaby cały zysk. */
-export const SHIPPING_V6 = { name: 'Dostawa kurierska', price: 19, freeFrom: 299 }
+/** Dostawa kurierska z wersji 6 (próg darmowej dostawy zniknął w wersji 10). */
+export const SHIPPING_V6 = { name: 'Dostawa kurierska', price: 19 }
 
 export const DISCOUNTS_V6 = { extraItemEnabled: true, extraItemPercent: 10 }
 

@@ -1,11 +1,11 @@
-import { asCategory, productPath, variantImages } from '@/lib/catalog'
-import { shippingCostFor } from '@/lib/cart/totals'
+import { articlePath, asCategory, asMedia, deliverySizeOf, productPath, variantImages } from '@/lib/catalog'
+import { deliveryFrom } from '@/lib/cart/totals'
 import { configOptions, shownPrice, sizeQuery, versionLabel } from '@/lib/configurator'
 import { effectivePrice, fromGrosze, isOnSale, toGrosze } from '@/lib/money'
 import { absoluteUrl, getSiteUrl } from '@/lib/site'
 import type { PublicReview } from '@/lib/reviewData'
 import type { RatingSummary } from '@/lib/reviews'
-import type { Product, Setting, ShippingMethod } from '@/payload-types'
+import type { Article, Product, Setting, ShippingMethod } from '@/payload-types'
 
 /**
  * Opisy stron w formacie, który rozumieją wyszukiwarki (schema.org). Dzięki nim Google może
@@ -89,6 +89,23 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[]): JsonLdData {
   }
 }
 
+export function articleJsonLd(article: Article, settings: Setting): JsonLdData {
+  const image = asMedia(article.image)
+  return clean({
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.metaDescription || article.lead,
+    datePublished: article.publishAt,
+    dateModified: article.updatedAt > article.publishAt ? article.updatedAt : article.publishAt,
+    inLanguage: 'pl-PL',
+    mainEntityOfPage: absoluteUrl(articlePath(article)),
+    image: image?.url ? absoluteUrl(image.url) : undefined,
+    author: sellerReference(settings),
+    publisher: sellerReference(settings),
+  })
+}
+
 export function productJsonLd(
   product: Product,
   settings: Setting,
@@ -105,10 +122,7 @@ export function productJsonLd(
   const colors = variants.filter((variant) => variant.available !== false && versionLabel(variant.name).label === 'Kolor').map((variant) => variant.name)
   const sku = variants.find((variant) => variant.sku)?.sku
 
-  const cheapestShipping = shippingMethods.reduce<number | null>((lowest, method) => {
-    const cost = shippingCostFor(method, price)
-    return lowest === null || cost < lowest ? cost : lowest
-  }, null)
+  const cheapestShipping = deliveryFrom(shippingMethods)[deliverySizeOf(product)]
 
   const { width, depth, height } = product.dimensions ?? {}
   const dimension = (value: number | null | undefined) =>
