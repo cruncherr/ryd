@@ -59,14 +59,14 @@ export function Elevation({ design, catalog, wall, selected, onSelect, numbers =
             tabIndex={onSelect ? 0 : undefined}
           >
             <rect fill={cabinet.kind === 'panel' || cabinet.kind === 'front' ? front.color : '#f6f3ee'} height={cabinet.height} stroke={active ? '#a34e2b' : '#1c1a18'} strokeWidth={active ? 14 : 5} width={cabinet.width} x={cabinet.offset} y={y(bottom + cabinet.height)} />
-            {cabinet.kind !== 'panel' && cabinet.kind !== 'front' && spans.map(({ section, from, to, open }) => {
+            {cabinet.kind !== 'panel' && cabinet.kind !== 'front' && spans.map(({ section, from, to, open, front: [low] }) => {
               const blind = Math.min(cabinet.blind, cabinet.width - 100)
               const x0 = cabinet.offset + (cabinet.blindSide === 'left' ? blind : 0)
               const width = cabinet.width - blind
               if (section.kind === 'doors' || section.kind === 'drawers') {
                 return Array.from({ length: Math.max(1, section.count) }, (_, index) => {
                   const share = Math.max(1, section.count)
-                  const [fx, fy, fw, fh] = section.kind === 'doors' ? [x0 + (index * width) / share, to, width / share, to - from] : [x0, from + ((index + 1) * (to - from)) / share, width, (to - from) / share]
+                  const [fx, fy, fw, fh] = section.kind === 'doors' ? [x0 + (index * width) / share, to, width / share, to - low] : [x0, from + ((index + 1) * (to - from)) / share, width, (to - from) / share]
                   return <rect fill={front.color} height={Math.max(1, fh - 6)} key={`${section.id}-${index}`} stroke="#1c1a18" strokeWidth={3} width={Math.max(1, fw - 6)} x={fx + 3} y={y(bottom + fy) + 3} />
                 })
               }

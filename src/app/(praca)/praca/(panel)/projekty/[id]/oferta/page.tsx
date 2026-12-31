@@ -27,6 +27,8 @@ export default async function OfferPage({ params }: PageProps<'/praca/projekty/[
   const report = buildReport(design, catalog)
   const quote = buildQuote(report, nestAll(report, catalog), design, catalog, pricing)
   const day = today()
+  // Suma bez wszystkich cen byłaby za niska, więc jej nie pokazujemy.
+  const money = (value: number) => (quote.missing.length > 0 ? '—' : formatPLN(value))
   return (
     <article className="mx-auto max-w-3xl">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 print:hidden">
@@ -110,11 +112,11 @@ export default async function OfferPage({ params }: PageProps<'/praca/projekty/[
 
       <dl className="tabular mt-8 ml-auto grid max-w-xs break-inside-avoid grid-cols-[1fr_auto] gap-y-1.5">
         <dt className="text-ink-soft">Netto</dt>
-        <dd className="text-right">{formatPLN(quote.net)}</dd>
+        <dd className="text-right">{money(quote.net)}</dd>
         <dt className="text-ink-soft">VAT {quote.vatRate}%</dt>
-        <dd className="text-right">{formatPLN(quote.vat)}</dd>
+        <dd className="text-right">{money(quote.vat)}</dd>
         <dt className="border-t border-ink pt-2 font-medium">Razem brutto</dt>
-        <dd className="border-t border-ink pt-2 text-right text-xl font-medium">{formatPLN(quote.gross)}</dd>
+        <dd className="border-t border-ink pt-2 text-right text-xl font-medium">{money(quote.gross)}</dd>
       </dl>
       {pricing.note && <p className="mt-8 whitespace-pre-line">{pricing.note}</p>}
     </article>

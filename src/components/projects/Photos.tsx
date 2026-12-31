@@ -14,6 +14,7 @@ import type { Proposal } from '@/lib/projects/proposal'
 import type { Photo } from '@/lib/projects/store'
 import type { Design } from '@/lib/projects/types'
 
+import { photoUrl } from './photoUrl'
 import { PdfPages } from './PdfPages'
 import { ProposalReview } from './ProposalReview'
 import { draw, PAGE_SIDE, send, shrink, toJpeg } from './upload'
@@ -75,7 +76,7 @@ function Annotated({ projectId, photo, busy, canRead, onRead, onAdded }: { proje
       <div className="relative overflow-hidden rounded-[var(--radius-panel)] bg-stage">
         {/* Prywatny plik za logowaniem: bez pośrednika, który trzymałby jego kopię. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="Pomieszczenie lub rysunek klienta" className="block h-auto w-full" height={height} ref={picture} src={`/praca/projekty/${projectId}/zdjecia-pliki/${photo.id}`} width={width} />
+        <img alt="Pomieszczenie lub rysunek klienta" className="block h-auto w-full" height={height} ref={picture} src={photoUrl(projectId, photo.id)} width={width} />
         <svg aria-hidden="true" className="absolute inset-0 size-full cursor-crosshair" onPointerUp={tap} viewBox={`0 0 ${width} ${height}`}>
           {marks.map((mark) => (
             <g key={mark.id}>
@@ -186,7 +187,7 @@ export function Photos({ id, photos, design, revision, canRead }: { id: number; 
     }
   }
 
-  if (proposal) return <ProposalReview design={design} id={id} image={`/praca/projekty/${id}/zdjecia-pliki/${proposal.photo.id}`} onCancel={() => setProposal(null)} proposal={proposal.data} revision={revision} />
+  if (proposal) return <ProposalReview design={design} id={id} image={photoUrl(id, proposal.photo.id)} onCancel={() => setProposal(null)} proposal={proposal.data} revision={revision} />
 
   const picker = 'btn h-12 cursor-pointer px-6 text-[0.9375rem] focus-within:outline-2 focus-within:outline-offset-3'
   return (

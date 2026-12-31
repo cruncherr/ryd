@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, Copy, Plus, Save, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { canCover } from '@/lib/projects/build'
 import { CABINET_KINDS, SECTION_KINDS, WALL_LABELS, WALLS, type Cabinet, type Catalog, type Section, type SectionKind, type Wall } from '@/lib/projects/types'
 
 import { NumberField } from './NumberField'
@@ -35,7 +36,7 @@ export const Boards = ({ catalog, ordered = false }: { catalog: Catalog; ordered
     </option>
   ))
 
-function SectionRow({ section, index, count, onChange, onMove, onRemove }: { section: Section; index: number; count: number; onChange: (change: Partial<Section>) => void; onMove: (by: number) => void; onRemove: () => void }) {
+function SectionRow({ section, index, count, coverable, onChange, onMove, onRemove }: { section: Section; index: number; count: number; coverable: boolean; onChange: (change: Partial<Section>) => void; onMove: (by: number) => void; onRemove: () => void }) {
   const name = `sekcja ${index + 1}`
   const { kind } = section
   return (
@@ -69,6 +70,7 @@ function SectionRow({ section, index, count, onChange, onMove, onRemove }: { sec
           <option value="right">Po prawej</option>
         </Select>
       )}
+      {coverable && <Check checked={section.cover} label="Drzwi zasłaniają też sekcję pod spodem" onChange={(cover) => onChange({ cover })} />}
       {(kind === 'doors' || kind === 'open') && <Check checked={section.rail} label="Drążek na ubrania" onChange={(rail) => onChange({ rail })} />}
     </li>
   )
@@ -114,11 +116,11 @@ export function CabinetPanel({ cabinet, catalog, onChange, onDuplicate, onRemove
           <h3 className="font-medium">Podział szafki</h3>
           <ul className="mt-2">
             {sections.map((section, index) => (
-              <SectionRow count={sections.length} index={index} key={section.id} onChange={(change) => sectionAt(index, change)} onMove={(by) => moveSection(index, by)} onRemove={() => onChange({ sections: sections.filter((_, at) => at !== index) })} section={section} />
+              <SectionRow count={sections.length} coverable={canCover(sections, index)} index={index} key={section.id} onChange={(change) => sectionAt(index, change)} onMove={(by) => moveSection(index, by)} onRemove={() => onChange({ sections: sections.filter((_, at) => at !== index) })} section={section} />
             )).reverse()}
           </ul>
           {sections.length < 8 && (
-            <button className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4" onClick={() => onChange({ sections: [...sections, { id: crypto.randomUUID(), kind: 'open', height: 300, count: 0, shelves: 0, hinge: 'left', rail: false }] })} type="button">
+            <button className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4" onClick={() => onChange({ sections: [...sections, { id: crypto.randomUUID(), kind: 'open', height: 300, count: 0, shelves: 0, hinge: 'left', rail: false, cover: false }] })} type="button">
               <Plus aria-hidden="true" size={16} /> Dodaj sekcję u góry
             </button>
           )}

@@ -1,6 +1,7 @@
 'use server'
 
 import { randomUUID } from 'crypto'
+import { isDeepStrictEqual } from 'util'
 import { refresh } from 'next/cache'
 import type { Payload, PayloadRequest } from 'payload'
 import { z } from 'zod'
@@ -110,6 +111,8 @@ export async function saveDesign(id: unknown, revision: unknown, input: unknown)
   if (!parsed.success) return fail('Sprawdź wymiary: któryś jest poza dozwolonym zakresem.')
   return change('zapis projektu', async (payload, req, lock) => {
     const project = await projectFor(payload, req, lock, id)
+    // Zapis doszedł, ale odpowiedź zginęła po drodze: to samo okno próbuje drugi raz.
+    if (project.revision === revision + 1 && isDeepStrictEqual(designSchema.parse(project.design), parsed.data)) return { revision: revision + 1 }
     if (project.revision !== revision) throw new WorkError('Ten projekt zmieniono w innym oknie lub na innym urządzeniu. Odśwież stronę, żeby zobaczyć nowszą wersję.')
     await payload.update({ collection: 'projects', id, data: { design: parsed.data, revision: revision + 1 }, depth: 0, req })
     return { revision: revision + 1 }

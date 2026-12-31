@@ -28,7 +28,7 @@ export function ProposalReview({ id, revision, design, proposal, image, onCancel
   const { room } = draft
   const cabinetAt = (key: string, change: Partial<ProposalCabinet>) => setDraft((current) => ({ ...current, cabinets: current.cabinets.map((item) => (item.id === key ? { ...item, ...change } : item)) }))
   const openingAt = (key: string, change: Partial<ProposalOpening>) => setDraft((current) => ({ ...current, openings: current.openings.map((item) => (item.id === key ? { ...item, ...change } : item)) }))
-  const roomField = (label: string, key: 'width' | 'depth' | 'height', min: number, max: number) => <NumberField empty label={label} max={max} min={min} onChange={(value) => setDraft({ ...draft, room: { ...room, [key]: value } })} placeholder={`zostanie ${design.room[key]}`} uncertain={!room.sure || room[key] === null} value={room[key]} />
+  const roomField = (label: string, key: 'width' | 'depth' | 'height', min: number, max: number) => <NumberField empty label={label} max={max} min={min} onChange={(value) => setDraft({ ...draft, room: { ...room, [key]: value } })} placeholder={`${design.room[key]}`} uncertain={!room.sure || room[key] === null} value={room[key]} />
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" data-wide="">
@@ -49,7 +49,7 @@ export function ProposalReview({ id, revision, design, proposal, image, onCancel
           {roomField('Wysokość', 'height', 1000, 6000)}
         </div>
         <div className="mt-3 max-w-56">
-          <NumberField empty label="Takich samych kompletów" max={100} min={1} onChange={(copies) => setDraft({ ...draft, copies })} placeholder={`zostanie ${design.copies}`} unit="szt." value={draft.copies} />
+          <NumberField empty label="Takich samych kompletów" max={100} min={1} onChange={(copies) => setDraft({ ...draft, copies })} placeholder={`${design.copies}`} unit="szt." value={draft.copies} />
         </div>
         {draft.openings.length > 0 && <h3 className="mt-6 font-medium">Okna, drzwi i przeszkody</h3>}
         <ul>

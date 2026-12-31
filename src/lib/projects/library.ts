@@ -2,7 +2,7 @@ import type { CabinetShape, Section } from './types'
 
 /** Biblioteka gotowych szafek. Każdą można po wstawieniu dowolnie zmienić i zapisać jako własną. */
 
-const section = (kind: Section['kind'], data: Partial<Section> = {}): Section => ({ id: 's1', kind, height: null, count: kind === 'doors' ? 1 : kind === 'drawers' ? 3 : 0, shelves: 0, hinge: 'left', rail: false, ...data })
+const section = (kind: Section['kind'], data: Partial<Section> = {}): Section => ({ id: 's1', kind, height: null, count: kind === 'doors' ? 1 : kind === 'drawers' ? 3 : 0, shelves: 0, hinge: 'left', rail: false, cover: false, ...data })
 const stack = (...sections: Section[]): Section[] => sections.map((item, index) => ({ ...item, id: `s${index + 1}` }))
 
 const common = { back: true, blind: 0, blindSide: 'left', carcass: null, front: null } as const
@@ -37,6 +37,7 @@ export const LIBRARY: Template[] = [
   { key: 'slupek-piekarnik', group: 'Słupki', shape: tall('Słupek na piekarnik', 600, stack(section('drawers', { count: 2, height: 600 }), section('niche', { height: 595 }), section('doors', { shelves: 1 }))) },
   { key: 'slupek-lodowka', group: 'Słupki', shape: tall('Obudowa lodówki', 600, stack(section('niche', { height: 1780 }), section('doors')), { back: false, height: 2220 }) },
   { key: 'slupek-pralka', group: 'Słupki', shape: tall('Zabudowa pralki', 660, stack(section('niche', { height: 900 }), section('doors', { count: 2, shelves: 3 })), { back: false, height: 2300, depth: 600, elevation: 0 }) },
+  { key: 'slupek-pralka-drzwi', group: 'Słupki', shape: tall('Pralka za drzwiami', 700, stack(section('niche', { height: 900 }), section('doors', { count: 2, shelves: 3, cover: true })), { back: false, height: 2300, depth: 600, elevation: 0 }) },
   { key: 'szafa-drazek', group: 'Szafy', shape: tall('Szafa z drążkiem', 900, stack(section('doors', { count: 2, shelves: 1, rail: true })), { height: 2300, depth: 580, elevation: 80 }) },
   { key: 'szafa-polki', group: 'Szafy', shape: tall('Szafa z półkami', 500, stack(section('doors', { shelves: 5 })), { height: 2300, depth: 580, elevation: 80 }) },
   { key: 'szafa-szuflady', group: 'Szafy', shape: tall('Szafa z szufladami i drążkiem', 900, stack(section('drawers', { count: 3, height: 660 }), section('doors', { count: 2, rail: true })), { height: 2300, depth: 580, elevation: 80 }) },

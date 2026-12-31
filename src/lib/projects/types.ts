@@ -32,6 +32,8 @@ export const sectionSchema = z.object({
   shelves: z.number().int().min(0).max(12),
   hinge: z.enum(['left', 'right']),
   rail: z.boolean(),
+  /** Drzwi sięgają też na wnękę lub otwartą sekcję pod spodem, np. jedno skrzydło przed pralką. */
+  cover: z.boolean().default(false),
 })
 export type Section = z.infer<typeof sectionSchema>
 

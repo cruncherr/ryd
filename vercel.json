@@ -2,5 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm deploy:build"
+  "buildCommand": "pnpm deploy:build",
+  "git": {
+    "deploymentEnabled": {
+      "claude/magical-feynman-yb3evn": false
+    }
+  }
 }

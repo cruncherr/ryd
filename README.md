@@ -167,7 +167,7 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - *Nowy projekt* wymaga imienia, nazwiska i adresu klienta. Te dane są na każdej stronie projektu i na wydrukach.
 - *Zdjęcia*: zrób zdjęcie pomieszczenia albo rysunku, lub wczytaj PDF od architekta i zaznacz strony tego projektu. Wymiar nanosisz dwoma dotknięciami i liczbą. Gdy na stronie jest kilka rysunków, wytnij każdy przyciskiem *Fragment*: odczyt będzie dokładniejszy.
 - *Odczytaj i zrób projekt* wysyła obraz do usługi AI i pokazuje odczyt obok rysunku. Żółte pola są niepewne lub puste. Do projektu trafia dopiero to, co zatwierdzisz. Funkcję włącza ustawienie `AI_GATEWAY_MODEL` na hostingu.
-- *Projekt 3D*: szafki z biblioteki przesuwasz myszą lub palcem, a wymiary i podział zmieniasz z boku. Zmiany zapisują się same. Własną szafkę dodasz do biblioteki. Przy jednakowych mieszkaniach ustaw *Pomieszczenie → Takich samych kompletów*.
+- *Projekt 3D*: szafki z biblioteki przesuwasz myszą lub palcem, a wymiary i podział zmieniasz z boku. Zmiany zapisują się same. Własną szafkę dodasz do biblioteki. Drzwi mogą zasłaniać też wnękę pod spodem, np. pralkę. Przy jednakowych mieszkaniach ustaw *Pomieszczenie → Takich samych kompletów*.
 - *Rozpiska*: szafki, formatki z wymiarem do cięcia, lista zakupów, rozkrój arkuszy, plik do Excela i programy woodWOP. *Wycena* i *Oferta* liczą się z tych samych danych.
 - Zacznij od *Cennika*: program nie zgaduje cen, tylko wypisuje brakujące. To, co kupujesz gotowe na wymiar (np. fronty ze szkła), oznacz jako *Na wymiar*.
 
@@ -269,6 +269,8 @@ Bez danych SMTP e-maile nie są wysyłane — sklep zapisuje ostrzeżenie w dzie
 - **Nigdy nie uruchamiaj `pnpm dev` na bazie produkcyjnej.** Tryb deweloperski zostawia w bazie znacznik, po którym `payload migrate` zatrzymuje się na pytaniu o potwierdzenie — a tym samym kolejne wdrożenie.
 - Numery zamówień pochodzą z tabeli `counters` (jedno polecenie `INSERT … ON CONFLICT … RETURNING`), więc nie powtarzają się nawet przy równoczesnych zamówieniach.
 - Wdrożenia podglądowe (Preview) na Vercelu używają tych samych zmiennych co produkcja, o ile ich nie rozdzielisz — dla gałęzi z nowymi migracjami ustaw osobną bazę.
+- Dlatego `vercel.json` wyłącza budowę gałęzi `claude/magical-feynman-yb3evn` (dział Projekty, nowe tabele). Usuń ten wpis `git.deploymentEnabled`, gdy właściciel zdecyduje o wdrożeniu.
+- `node deploy/proba/build.mjs <katalog>` buduje wersję próbną działu Projekty: ten sam kod, dane w pamięci przeglądarki, bez serwera i bazy.
 
 ### Struktura
 

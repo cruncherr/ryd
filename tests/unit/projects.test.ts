@@ -289,6 +289,28 @@ describe('komplety, blaty i elementy na zamówienie', () => {
   })
 })
 
+describe('drzwi zasłaniające wnękę', () => {
+  const cabinet = place('slupek-pralka-drzwi')
+  it('skrzydło sięga od dołu do góry, a prowadniki omijają półkę stałą', () => {
+    const { panels } = build(cabinet)
+    const [door] = named(panels, 'Drzwi')
+    expect(door!.length).toBe(2297)
+    const shelf = named(panels, 'Półka stała')[0]!
+    const line = shelf.position[1] + shelf.size[1] / 2
+    const plates = named(panels, 'Bok lewy')[0]!.drills.filter(({ diameter, depth }) => diameter === 5 && depth === 12)
+    expect(plates.some(({ at }) => Math.abs(at[1] - line) < 30)).toBe(false)
+  })
+  it('bez zaznaczenia drzwi kończą się nad wnęką', () => {
+    const sections = cabinet.sections.map((section) => ({ ...section, cover: false }))
+    expect(named(build({ ...cabinet, sections }).panels, 'Drzwi')[0]!.length).toBeLessThan(1400)
+  })
+  it('szafka zapisana wcześniej wczytuje się bez zmian', () => {
+    const { cover, ...old } = cabinet.sections[1]!
+    expect(cover).toBe(true)
+    expect(designSchema.parse({ ...designOf(cabinet), cabinets: [{ ...cabinet, sections: [old] }] }).cabinets[0]!.sections[0]!.cover).toBe(false)
+  })
+})
+
 it('po zmianie cennika projekt nie wskazuje na usunięte materiały', () => {
   const smaller = { ...catalog, boards: catalog.boards.filter(({ id }) => id !== 'plyta-dab-18') }
   const next = rebind(designOf(place('dolna-1d', { front: 'plyta-dab-18' })), smaller)

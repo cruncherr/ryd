@@ -53,7 +53,10 @@ const SYSTEM_LINE = 37
 const STRETCHER = 100
 export const SLIDE_LENGTHS = [250, 300, 350, 400, 450, 500, 550, 600]
 
-type Span = { section: Section; from: number; to: number; open: [number, number] }
+type Span = { section: Section; from: number; to: number; open: [number, number]; /** Granice frontu; niżej niż sekcja, gdy drzwi zasłaniają też wnękę pod spodem. */ front: [number, number] }
+
+/** Drzwi mogą zasłonić tylko to, co samo nie ma frontu. */
+export const canCover = (sections: Section[], index: number): boolean => sections[index]?.kind === 'doors' && ['niche', 'open'].includes(sections[index - 1]?.kind ?? '')
 
 /** Rozkład sekcji od dołu do góry: granice frontów i światło każdej sekcji. */
 export function layoutSections(shape: Pick<CabinetShape, 'height' | 'sections'>, thickness: number): { spans: Span[]; dividers: number[]; problem: string | null } {
@@ -91,7 +94,12 @@ export function layoutSections(shape: Pick<CabinetShape, 'height' | 'sections'>,
     edges[index]![1] = bottom
     edges[index + 1]![0] = bottom + thickness
   }
-  return { spans: sections.map((section, index) => ({ section, from: bounds[index]!, to: bounds[index + 1]!, open: edges[index]! })), dividers, problem }
+  const spans = sections.map((section, index): Span => {
+    const from = bounds[index]!
+    const to = bounds[index + 1]!
+    return { section, from, to, open: edges[index]!, front: [section.cover && canCover(sections, index) ? bounds[index - 1]! : from, to] }
+  })
+  return { spans, dividers, problem }
 }
 
 export const hingeCount = (height: number): number => (height <= 900 ? 2 : height <= 1600 ? 3 : height <= 2000 ? 4 : 5)
@@ -245,7 +253,7 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
   if (blind > 0) addFront('Blenda narożna', 'blind', cabinet.blindSide === 'left' ? 0 : W - blind, 0, blind, H)
 
   const pins: Array<{ side: Panel; at: Vec; dir: Vec }> = []
-  for (const { section, from, to, open } of spans) {
+  for (const { section, from, to, open, front: [low, high] } of spans) {
     const clear = open[1] - open[0]
     if (section.rail && section.kind !== 'drawers') need('rail', inner / 1000)
 
@@ -268,7 +276,7 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
 
     if (section.kind === 'doors' && section.count > 0) {
       const wing = (x1 - x0) / section.count
-      const height = to - from
+      const height = high - low
       if (wing > 600) issues.push(`Drzwi mają ${Math.round(wing)} mm szerokości — zalecane jest najwyżej 600 mm.`)
       if (section.count > 2) issues.push('Więcej niż dwa skrzydła wymagają przegrody pionowej — lepiej wstaw dwie szafki obok siebie.')
       if (blind > 0 && section.count > 1) issues.push('Szafka narożna powinna mieć jedno skrzydło — drugie nie ma do czego się zamocować.')
@@ -277,11 +285,14 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
         // Przy narożniku zawias jest po stronie boku, a nie ślepej części.
         if (blind > 0 && section.count === 1) hinge = cabinet.blindSide === 'left' ? 'right' : 'left'
         const x = x0 + index * wing
-        const door = addFront('Drzwi', 'front', x, from, wing, height)
+        const door = addFront('Drzwi', 'front', x, low, wing, height)
         const hingeX = hinge === 'left' ? door.position[0] + 22.5 : door.position[0] + door.size[0] - 22.5
         const side = hinge === 'left' ? left : right
         for (const offset of hingeHeights(door.size[1])) {
-          const y = round(door.position[1] + offset)
+          // Prowadnik zawiasu nie może wypaść na półce stałej, więc odsuwamy go w bliższą stronę.
+          let y = round(door.position[1] + offset)
+          const shelf = dividers.map((line) => line + T / 2).find((line) => Math.abs(line - y) < 50)
+          if (shelf !== undefined) y = round(shelf + (y < shelf ? -50 : 50))
           need('hinge', 1)
           door.drills.push({ at: [round(hingeX), y, D], dir: [0, 0, 1], diameter: 35, depth: 13, through: false })
           for (const shift of [-16, 16]) {
@@ -289,7 +300,7 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
           }
         }
         const reach = Math.min(rules.handleSpacing / 2 + 50, door.size[1] / 2)
-        const handleY = cabinet.kind === 'wall' ? door.position[1] + reach : cabinet.elevation + from > 1200 ? door.position[1] + reach : cabinet.kind === 'tall' && height > 1200 ? Math.min(1000, door.position[1] + door.size[1] - reach) : door.position[1] + door.size[1] - reach
+        const handleY = cabinet.kind === 'wall' ? door.position[1] + reach : cabinet.elevation + low > 1200 ? door.position[1] + reach : cabinet.kind === 'tall' && height > 1200 ? Math.min(1000, door.position[1] + door.size[1] - reach) : door.position[1] + door.size[1] - reach
         addHandle(door, hinge === 'left' ? door.position[0] + door.size[0] - 40 : door.position[0] + 40, handleY, true)
       }
     }
