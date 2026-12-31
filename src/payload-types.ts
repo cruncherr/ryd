@@ -86,6 +86,9 @@ export interface Config {
     payouts: Payout;
     invoices: Invoice;
     'invoice-files': InvoiceFile;
+    projects: Project;
+    'project-files': ProjectFile;
+    'project-cabinets': ProjectCabinet;
     reports: Report;
     users: User;
     visits: Visit;
@@ -115,6 +118,9 @@ export interface Config {
     payouts: PayoutsSelect<false> | PayoutsSelect<true>;
     invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     'invoice-files': InvoiceFilesSelect<false> | InvoiceFilesSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    'project-files': ProjectFilesSelect<false> | ProjectFilesSelect<true>;
+    'project-cabinets': ProjectCabinetsSelect<false> | ProjectCabinetsSelect<true>;
     reports: ReportsSelect<false> | ReportsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     visits: VisitsSelect<false> | VisitsSelect<true>;
@@ -131,11 +137,13 @@ export interface Config {
   globals: {
     homepage: Homepage;
     production: Production;
+    'project-settings': ProjectSetting;
     settings: Setting;
   };
   globalsSelect: {
     homepage: HomepageSelect<false> | HomepageSelect<true>;
     production: ProductionSelect<false> | ProductionSelect<true>;
+    'project-settings': ProjectSettingsSelect<false> | ProjectSettingsSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
   };
   locale: null;
@@ -1207,6 +1215,110 @@ export interface InvoiceFile {
   focalY?: number | null;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: number;
+  title: string;
+  firstName: string;
+  lastName: string;
+  street: string;
+  postalCode: string;
+  city: string;
+  phone?: string | null;
+  email?: string | null;
+  status: 'measure' | 'quote' | 'accepted' | 'production' | 'assembly' | 'done' | 'rejected';
+  design:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  catalog:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pricing:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  tasks:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  revision: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-files".
+ */
+export interface ProjectFile {
+  id: number;
+  project: number | Project;
+  marks?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-cabinets".
+ */
+export interface ProjectCabinet {
+  id: number;
+  name: string;
+  shape:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Zgłoszenia bez podpisu. Najwygodniej odpowiadać na stronie /praca/zgloszenia.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1371,6 +1483,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'invoice-files';
         value: number | InvoiceFile;
+      } | null)
+    | ({
+        relationTo: 'projects';
+        value: number | Project;
+      } | null)
+    | ({
+        relationTo: 'project-files';
+        value: number | ProjectFile;
+      } | null)
+    | ({
+        relationTo: 'project-cabinets';
+        value: number | ProjectCabinet;
       } | null)
     | ({
         relationTo: 'reports';
@@ -2044,6 +2168,59 @@ export interface InvoiceFilesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  title?: T;
+  firstName?: T;
+  lastName?: T;
+  street?: T;
+  postalCode?: T;
+  city?: T;
+  phone?: T;
+  email?: T;
+  status?: T;
+  design?: T;
+  catalog?: T;
+  pricing?: T;
+  tasks?: T;
+  revision?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-files_select".
+ */
+export interface ProjectFilesSelect<T extends boolean = true> {
+  project?: T;
+  marks?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-cabinets_select".
+ */
+export interface ProjectCabinetsSelect<T extends boolean = true> {
+  name?: T;
+  shape?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reports_select".
  */
 export interface ReportsSelect<T extends boolean = true> {
@@ -2471,6 +2648,24 @@ export interface Production {
   createdAt?: string | null;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-settings".
+ */
+export interface ProjectSetting {
+  id: number;
+  catalog?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Nazwa sklepu, dane firmy, płatności i menu. Zmiany widać w sklepie od razu po zapisaniu.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2892,6 +3087,16 @@ export interface ProductionSelect<T extends boolean = true> {
       };
   calendarKey?: T;
   reportKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-settings_select".
+ */
+export interface ProjectSettingsSelect<T extends boolean = true> {
+  catalog?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

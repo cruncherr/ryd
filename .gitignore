@@ -15,6 +15,7 @@ next-env.d.ts
 /media
 /workshop-files
 /invoice-files
+/project-files
 
 # testy
 /coverage
