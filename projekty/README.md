@@ -23,6 +23,16 @@ Katalog `dist/` to zwykłe pliki. Działa w nim wszystko poza odczytem rysunków
 
 `src/lib/storage.ts` to jedyne miejsce, które zna te dwa sposoby zapisu. Każdy projekt trzyma kopię cennika, więc zmiana cen nie zmienia wydanych ofert.
 
+## Edytor
+
+Działa podobnie do programów stolarskich typu Corpus. Projekt: biblioteka po lewej, widok w środku, lista elementów po prawej, narzędzia na wstążce. Dwuklik na szafce otwiera jej edytor.
+
+- Szafka z biblioteki ma podział na sekcje (`sections`). Dodanie pierwszego elementu zamienia go na osobne elementy (`additions`) o tych samych formatkach: `explode` w `src/lib/elements.ts`.
+- Zmiany okleiny, nazwy, płyty i ukrycia pojedynczej formatki są w `edits`, pod stałym kluczem formatki.
+- Formuły (`src/lib/formula.ts`) znają szerokość, wysokość, głębokość, własne zmienne i pola elementów, np. `bok_lewy.X + bok_lewy.grubość + 300`. Zero jest w lewym dolnym przednim rogu, a Z w głąb jest ujemne.
+- Element ukryty w edytorze szafki nie idzie do rozpiski. Szafka ukryta w projekcie znika tylko z widoku.
+- Formatka wiercona z dwóch stron ma drugi program `.mpr`.
+
 ## Producenci
 
 `src/lib/producers.ts`: płyty laminowane, akryl i lakier, systemy szuflad, okucia i akcesoria.

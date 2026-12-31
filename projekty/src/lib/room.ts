@@ -113,3 +113,38 @@ export function checkRoom(design: Design): Warning[] {
   }
   return warnings
 }
+
+const GRID = 10
+const SNAP = 35
+
+/** Przesunięcie trzyma się ściany, siatki 10 mm i krawędzi sąsiadów; z klawiszem Ctrl tylko ściany. */
+export function snap(design: Design, cabinet: Cabinet, wanted: number, free: boolean): number {
+  const limit = Math.max(0, wallLength(design.room, cabinet.wall) - cabinet.width)
+  if (free) return Math.round(Math.min(limit, Math.max(0, wanted)))
+  const edges = [0, limit]
+  for (const other of design.cabinets) if (other.id !== cabinet.id && other.wall === cabinet.wall) edges.push(other.offset + other.width, other.offset - cabinet.width)
+  const near = edges.filter((edge) => edge >= 0 && edge <= limit).sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0]
+  if (near !== undefined && Math.abs(near - wanted) <= SNAP) return near
+  return Math.round(Math.min(limit, Math.max(0, wanted)) / GRID) * GRID
+}
+
+export type Push = 'left' | 'right' | 'up' | 'down'
+/** Dosuwa szafkę do pierwszej przeszkody: sąsiada, ściany, podłogi albo sufitu. */
+export function pushed(design: Design, cabinet: Cabinet, way: Push): Partial<Cabinet> {
+  const level = way === 'up' || way === 'down'
+  const limit = level ? design.room.height - cabinet.height : wallLength(design.room, cabinet.wall) - cabinet.width
+  const at = level ? cabinet.elevation : cabinet.offset
+  const forward = way === 'up' || way === 'right'
+  let best = forward ? Math.max(at, limit) : 0
+  for (const other of design.cabinets) {
+    if (other.id === cabinet.id || other.wall !== cabinet.wall) continue
+    const [from, to] = level ? [other.elevation, other.elevation + other.height] : [other.offset, other.offset + other.width]
+    const size = level ? cabinet.height : cabinet.width
+    // Przeszkodą jest tylko to, co stoi na drodze, a nie obok niej.
+    const lane = level ? { ...cabinet, elevation: other.elevation, height: other.height } : { ...cabinet, offset: other.offset, width: other.width }
+    if (!overlaps(boxOf(design.room, lane), boxOf(design.room, other))) continue
+    if (forward && from >= at + size - 1) best = Math.min(best, from - size)
+    if (!forward && to <= at + 1) best = Math.max(best, to)
+  }
+  return level ? { elevation: Math.max(0, best) } : { offset: Math.max(0, best) }
+}

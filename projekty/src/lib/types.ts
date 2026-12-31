@@ -46,6 +46,74 @@ export const CABINET_KINDS = [
 ] as const
 export type CabinetKind = (typeof CABINET_KINDS)[number]['value']
 
+/** Strony elementu patrząc na szafkę od frontu. */
+export const SIDES = ['front', 'back', 'left', 'right', 'top', 'bottom'] as const
+export type Side = (typeof SIDES)[number]
+export const SIDE_LABELS: Record<Side, string> = { front: 'przód', back: 'tył', left: 'lewa', right: 'prawa', top: 'góra', bottom: 'dół' }
+
+export const ADDITION_KINDS = ['partition', 'fixed', 'shelf', 'doors', 'drawers', 'rail', 'board'] as const
+export type AdditionKind = (typeof ADDITION_KINDS)[number]
+
+const formula = text(160)
+/** Jak front zachodzi na element obok: do końca, do połowy, wcale. „auto”: na bok korpusu cały, na przegrodę do połowy. */
+export const COVERS = ['auto', 'full', 'half', 'none'] as const
+const cover = z.enum(COVERS).default('auto')
+
+/**
+ * Element dodany w edytorze szafki. Położenie opisują sąsiednie elementy albo formuły,
+ * więc po zmianie wymiarów szafki wszystko przelicza się samo.
+ */
+export const additionSchema = z.object({
+  id,
+  kind: z.enum(ADDITION_KINDS),
+  /** Nazwa używana w formułach, np. „przegroda_1”. */
+  code: text(40).min(1),
+  /** Nazwa na liście formatek; pusta = domyślna. */
+  name: text(80).default(''),
+  /** Co ogranicza przestrzeń: nazwa elementu albo formuła położenia. */
+  left: formula.default('bok_lewy'),
+  right: formula.default('bok_prawy'),
+  bottom: formula.default('wieniec_dolny'),
+  top: formula.default('wieniec_górny'),
+  count: z.number().int().min(1).max(12).default(1),
+  /** Kolejne światła od lewej lub od dołu, rozdzielone średnikiem; brakujące dzielą się po równo. Przy szufladach wysokości frontów. */
+  gaps: formula.default(''),
+  /** Cofnięcie od przodu korpusu. */
+  setback: mm(0, 1000).default(0),
+  hinge: z.enum(['left', 'right']).default('left'),
+  /** Front wpuszczony między boki zamiast nałożonego. */
+  inset: z.boolean().default(false),
+  covers: z.object({ left: cover, right: cover, bottom: cover, top: cover }).default({ left: 'auto', right: 'auto', bottom: 'auto', top: 'auto' }),
+  /** Płyta: „carcass”, „front”, „back” albo konkretna z cennika. */
+  material: id.default('carcass'),
+  edged: z.array(z.enum(SIDES)).max(6).default(['front']),
+  /** Swobodna formatka: płaszczyzna i formuły jak w opisie elementu. */
+  plane: z.enum(['side', 'flat', 'front']).default('flat'),
+  x: formula.default('0'),
+  y: formula.default('0'),
+  z: formula.default('0'),
+  length: formula.default('szerokość'),
+  width: formula.default('głębokość'),
+  /** Łączenie z elementami, których dotyka końcami. */
+  joined: z.boolean().default(true),
+})
+export type Addition = z.infer<typeof additionSchema>
+
+/** Zmiana pojedynczej formatki, także tej z szablonu. */
+export const editSchema = z.object({
+  key: z.string().min(1).max(120),
+  /** Ukryty element nie idzie do rozpiski ani wyceny. */
+  hidden: z.boolean().default(false),
+  name: text(80).default(''),
+  material: id.nullable().default(null),
+  /** Okleina na wskazanej stronie; `null` = bez okleiny. */
+  edging: z.partialRecord(z.enum(SIDES), id.nullable()).default({}),
+})
+export type Edit = z.infer<typeof editSchema>
+
+export const variableSchema = z.object({ name: text(40).min(1), value: formula })
+export type Variable = z.infer<typeof variableSchema>
+
 export const cabinetShape = z.object({
   name: text(80).min(1),
   kind: z.enum(['base', 'wall', 'tall', 'panel', 'front']),
@@ -65,6 +133,11 @@ export const cabinetShape = z.object({
   /** Materiał inny niż w całym projekcie. */
   carcass: id.nullable(),
   front: id.nullable(),
+  /** Własne zmienne do formuł. */
+  variables: z.array(variableSchema).max(40).default([]),
+  /** Elementy dodane w edytorze szafki. */
+  additions: z.array(additionSchema).max(80).default([]),
+  edits: z.array(editSchema).max(200).default([]),
 })
 export type CabinetShape = z.infer<typeof cabinetShape>
 

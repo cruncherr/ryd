@@ -80,6 +80,12 @@ export function rebind(design: Design, catalog: Catalog): Design {
       ...cabinet,
       carcass: cabinet.carcass && known.has(cabinet.carcass) ? cabinet.carcass : null,
       front: cabinet.front && known.has(cabinet.front) ? cabinet.front : null,
+      additions: cabinet.additions.map((item) => (['carcass', 'front', 'back'].includes(item.material) || known.has(item.material) ? item : { ...item, material: item.kind === 'doors' || item.kind === 'drawers' ? 'front' : 'carcass' })),
+      edits: cabinet.edits.map((edit) => ({
+        ...edit,
+        material: edit.material && known.has(edit.material) ? edit.material : null,
+        edging: Object.fromEntries(Object.entries(edit.edging).filter(([, id]) => id === null || edges.has(id!))),
+      })),
     })),
   }
 }

@@ -1,13 +1,15 @@
-import { layoutSections } from '@/lib/build'
+import { buildCabinet, layoutSections } from '@/lib/build'
 import { board } from '@/lib/catalog'
 import { runs, wallLength, worktops } from '@/lib/room'
 import type { Cabinet, Catalog, Design, Wall } from '@/lib/types'
 
+import { CabinetFace } from './CabinetFace'
+
 /** Widok ściany z wymiarami — do edytora, rozpiski i oferty. Rysunek jest wektorowy, więc drukuje się ostro. */
-export function Elevation({ design, catalog, wall, selected, onSelect, numbers = true }: { design: Design; catalog: Catalog; wall: Wall; selected?: string | null; onSelect?: (id: string) => void; numbers?: boolean }) {
+export function Elevation({ design, catalog, wall, selected, onSelect, onOpen, hidden, numbers = true }: { design: Design; catalog: Catalog; wall: Wall; selected?: string[]; onSelect?: (id: string, more: boolean) => void; onOpen?: (id: string) => void; hidden?: (cabinet: Cabinet) => boolean; numbers?: boolean }) {
   const length = wallLength(design.room, wall)
   const { height } = design.room
-  const cabinets = design.cabinets.map((cabinet, index) => ({ cabinet, number: index + 1 })).filter(({ cabinet }) => cabinet.wall === wall)
+  const cabinets = design.cabinets.map((cabinet, index) => ({ cabinet, number: index + 1 })).filter(({ cabinet }) => cabinet.wall === wall && !hidden?.(cabinet))
   const type = Math.max(length, height) / 48
   const pad = type * 3.4
   const y = (value: number) => height - value
@@ -44,7 +46,7 @@ export function Elevation({ design, catalog, wall, selected, onSelect, numbers =
       {cabinets.map(({ cabinet, number }) => {
         const front = board(catalog, cabinet.front ?? design.materials.front)
         const thickness = board(catalog, cabinet.carcass ?? design.materials.carcass).thickness
-        const active = selected === cabinet.id
+        const active = selected?.includes(cabinet.id)
         const { spans } = layoutSections(cabinet, thickness)
         const bottom = cabinet.elevation
         return (
@@ -53,13 +55,20 @@ export function Elevation({ design, catalog, wall, selected, onSelect, numbers =
             aria-pressed={onSelect ? active : undefined}
             className={onSelect ? 'cursor-pointer' : undefined}
             key={cabinet.id}
-            onClick={onSelect && (() => onSelect(cabinet.id))}
-            onKeyDown={onSelect && ((event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), onSelect(cabinet.id)))}
+            onClick={onSelect && ((event) => onSelect(cabinet.id, event.shiftKey))}
+            onDoubleClick={onOpen && (() => onOpen(cabinet.id))}
+            onKeyDown={onSelect && ((event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), onSelect(cabinet.id, event.shiftKey)))}
             role={onSelect ? 'button' : undefined}
             tabIndex={onSelect ? 0 : undefined}
           >
             <rect fill={cabinet.kind === 'panel' || cabinet.kind === 'front' ? front.color : '#f6f3ee'} height={cabinet.height} stroke={active ? '#a34e2b' : '#1c1a18'} strokeWidth={active ? 14 : 5} width={cabinet.width} x={cabinet.offset} y={y(bottom + cabinet.height)} />
-            {cabinet.kind !== 'panel' && cabinet.kind !== 'front' && spans.map(({ section, from, to, open, front: [low] }) => {
+            {(cabinet.additions.length > 0 || cabinet.edits.length > 0) && (
+              <g transform={`translate(${cabinet.offset} ${y(bottom + cabinet.height)})`}>
+                <CabinetFace catalog={catalog} height={cabinet.height} panels={buildCabinet(cabinet, design, catalog).panels} />
+                {active && <rect fill="none" height={cabinet.height} stroke="#a34e2b" strokeWidth={14} width={cabinet.width} />}
+              </g>
+            )}
+            {cabinet.additions.length === 0 && cabinet.edits.length === 0 && cabinet.kind !== 'panel' && cabinet.kind !== 'front' && spans.map(({ section, from, to, open, front: [low] }) => {
               const blind = Math.min(cabinet.blind, cabinet.width - 100)
               const x0 = cabinet.offset + (cabinet.blindSide === 'left' ? blind : 0)
               const width = cabinet.width - blind

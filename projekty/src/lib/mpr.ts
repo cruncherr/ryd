@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 
-import { acrossOf, dot, type Panel, type Vec } from './build'
+import { acrossOf, dot, flipped, twoSided, type Panel, type Vec } from './build'
 import { byMaterial, type Part, type Report } from './cutlist'
 import type { Catalog } from './types'
 
@@ -26,17 +26,18 @@ export function machineDrills(panel: Panel): MachineDrill[] {
     const value = dot(relative, axis)
     return fixed(axis.some((part) => part < 0) ? value - dot(size, axis) : value)
   }
-  return panel.drills.map((drill): MachineDrill => {
+  return panel.drills.flatMap((drill): MachineDrill[] => {
     const x = measure(along, drill.at)
     const y = measure(across, drill.at)
     const down = dot(drill.dir, face)
     if (down !== 0) {
-      if (down > 0 && !drill.through) throw new Error(`Otwór od spodu formatki „${panel.name}”`)
-      return { kind: 'vertical', x, y, diameter: drill.diameter, depth: drill.depth, through: drill.through }
+      // Otwory od spodu ma osobny program na drugą stronę.
+      if (down > 0 && !drill.through) return []
+      return [{ kind: 'vertical', x, y, diameter: drill.diameter, depth: drill.depth, through: drill.through }]
     }
     const forward = dot(drill.dir, along)
     const direction = forward > 0 ? 'XP' : forward < 0 ? 'XM' : dot(drill.dir, across) > 0 ? 'YP' : 'YM'
-    return { kind: 'horizontal', x, y, diameter: drill.diameter, depth: drill.depth, direction }
+    return [{ kind: 'horizontal', x, y, diameter: drill.diameter, depth: drill.depth, direction }]
   })
 }
 
@@ -48,10 +49,11 @@ const fileName = (value: string): string => plain(value).toLowerCase().replace(/
 const numberText = (value: number): string => String(fixed(value))
 const block = (head: string, values: Record<string, string>): string => [`<${head}\\`, ...Object.entries(values).map(([key, value]) => `${key}="${value}"`), ''].join('\r\n')
 
-export function mprProgram(part: Part, project: string): string {
+/** `back` = program na drugą stronę: tylko otwory od spodu, formatka obrócona wzdłuż długiej krawędzi. */
+export function mprProgram(part: Part, project: string, back = false): string {
   if (!part.panel) throw new Error('Brak opisu formatki')
   const { length, width, thickness } = part
-  const drills = machineDrills(part.panel)
+  const drills = back ? machineDrills(flipped(part.panel)).filter((drill) => drill.kind === 'vertical' && !drill.through) : machineDrills(part.panel)
   const six = (value: number) => value.toFixed(6)
   const head = ['[H', 'VERSION="4.0"', 'OP="0"', 'MAT="HOMAG"', 'INCH="0"', `_BSX=${six(length)}`, `_BSY=${six(width)}`, `_BSZ=${six(thickness)}`, '_FNX=0.000000', '_FNY=0.000000', '_RNX=0.000000', '_RNY=0.000000', '_RNZ=0.000000', `_RX=${six(length)}`, `_RY=${six(width)}`, '']
   const variables = ['[001', `L="${numberText(length)}"`, 'KM="Dlugosc"', `B="${numberText(width)}"`, 'KM="Szerokosc"', `D="${numberText(thickness)}"`, 'KM="Grubosc"', '']
@@ -64,7 +66,7 @@ export function mprProgram(part: Part, project: string): string {
     head.join('\r\n'),
     variables.join('\r\n'),
     block('100 \\WerkStck', { LA: 'L', BR: 'B', DI: 'D', FNX: '0', FNY: '0', AX: '0', AY: '0' }),
-    block('101 \\Kommentar', { KM: plain(`${project} / ${part.code} ${part.name} / ${part.cabinet}`) }),
+    block('101 \\Kommentar', { KM: plain(`${project} / ${part.code} ${part.name} / ${part.cabinet}${back ? ' / DRUGA STRONA' : ''}`) }),
     ...operations,
     '!\r\n',
   ].join('\r\n')
@@ -82,7 +84,7 @@ export function cutlistCsv(report: Report, catalog: Catalog): string {
 }
 
 export const hasProgram = (part: Part): boolean => !part.ordered && Boolean(part.panel?.drills.length)
-export const programName = (part: Part): string => `${part.code.replace('.', '_')}_${fileName(part.name)}.mpr`
+export const programName = (part: Part, back = false): string => `${part.code.replace('.', '_')}_${fileName(part.name)}${back ? '_druga_strona' : ''}.mpr`
 
 const README = `PLIKI DLA MASZYN — PRZECZYTAJ PRZED UŻYCIEM
 
@@ -94,10 +96,16 @@ const README = `PLIKI DLA MASZYN — PRZECZYTAJ PRZED UŻYCIEM
    Maszyna musi mieć te wiertła. Numerów narzędzi program nie narzuca.
 5. Programy nie zawierają: otworów pod prowadnice szuflad, wkrętów zawiasów, połączeń skrzyń szuflad ani rowków.
    Zależą od producenta okuć.
+6. Plik z dopiskiem „druga_strona” to otwory od spodu tej samej formatki. Obróć ją wokół długiej krawędzi:
+   długość zostaje w X, a szerokość liczy się od przeciwnej krawędzi.
 `
 
 export function machineZip(report: Report, catalog: Catalog, project: string): Uint8Array {
   const files: Record<string, Uint8Array> = { 'PRZECZYTAJ.txt': strToU8(`\uFEFF${README.replace(/\n/g, '\r\n')}`), 'formatki.csv': strToU8(cutlistCsv(report, catalog)) }
-  for (const part of report.parts) if (hasProgram(part)) files[`woodwop/${programName(part)}`] = strToU8(mprProgram(part, project))
+  for (const part of report.parts) {
+    if (!hasProgram(part)) continue
+    files[`woodwop/${programName(part)}`] = strToU8(mprProgram(part, project))
+    if (twoSided(part.panel!)) files[`woodwop/${programName(part, true)}`] = strToU8(mprProgram(part, project, true))
+  }
   return zipSync(files)
 }

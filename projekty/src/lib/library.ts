@@ -5,7 +5,7 @@ import type { CabinetShape, Section } from './types'
 const section = (kind: Section['kind'], data: Partial<Section> = {}): Section => ({ id: 's1', kind, height: null, count: kind === 'doors' ? 1 : kind === 'drawers' ? 3 : 0, shelves: 0, hinge: 'left', rail: false, cover: false, ...data })
 const stack = (...sections: Section[]): Section[] => sections.map((item, index) => ({ ...item, id: `s${index + 1}` }))
 
-const common = { back: true, blind: 0, blindSide: 'left', carcass: null, front: null } as const
+const common = { back: true, blind: 0, blindSide: 'left' as const, carcass: null, front: null, variables: [], additions: [], edits: [] }
 const base = (name: string, width: number, sections: Section[], data: Partial<CabinetShape> = {}): CabinetShape => ({
   ...common, name, kind: 'base', width, height: 720, depth: 510, elevation: 100, sections, top: 'stretchers', worktop: true, ...data,
 })

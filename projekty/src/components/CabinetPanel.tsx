@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Copy, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, PencilRuler, Plus, Save, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { canCover } from '@/lib/build'
@@ -75,7 +75,7 @@ function SectionRow({ section, index, count, coverable, onChange, onMove, onRemo
 }
 
 /** Właściwości zaznaczonej szafki. */
-export function CabinetPanel({ cabinet, catalog, onChange, onDuplicate, onRemove, onSave }: { cabinet: Cabinet; catalog: Catalog; onChange: (change: Partial<Cabinet>) => void; onDuplicate: () => void; onRemove: () => void; onSave: () => void }) {
+export function CabinetPanel({ cabinet, catalog, onChange, onOpen, onSave }: { cabinet: Cabinet; catalog: Catalog; onChange: (change: Partial<Cabinet>) => void; onOpen: () => void; onSave: () => void }) {
   const { sections, kind } = cabinet
   const box = kind === 'base' || kind === 'wall' || kind === 'tall'
   const sectionAt = (index: number, change: Partial<Section>) => onChange({ sections: sections.map((item, at) => (at === index ? { ...item, ...change } : item)) })
@@ -85,9 +85,12 @@ export function CabinetPanel({ cabinet, catalog, onChange, onDuplicate, onRemove
     next.splice(index + by, 0, item!)
     onChange({ sections: next })
   }
-  const number = (label: string, key: 'width' | 'height' | 'depth' | 'offset' | 'elevation' | 'gap' | 'blind', min: number, max: number) => <NumberField label={label} max={max} min={min} onChange={(value) => onChange({ [key]: value ?? min })} value={cabinet[key]} />
+  const number = (label: string, key: 'width' | 'height' | 'depth' | 'offset' | 'elevation' | 'gap' | 'blind', min: number, max: number) => <NumberField label={label} max={max} min={min} onChange={(value) => onChange({ [key]: value ?? min })} unit="" value={cabinet[key]} />
   return (
     <div className="grid gap-4">
+      <button className="btn h-11 bg-ink px-4 text-sm text-paper" onClick={onOpen} type="button">
+        <PencilRuler aria-hidden="true" size={16} strokeWidth={1.75} /> Edytuj szafkę
+      </button>
       <label>
         <span className="mb-1 block text-[0.8125rem] font-medium">Nazwa szafki</span>
         <input className="field-input min-h-11 px-3 py-2" defaultValue={cabinet.name} key={cabinet.id} maxLength={80} onBlur={(event) => event.target.value.trim() && event.target.value.trim() !== cabinet.name && onChange({ name: event.target.value.trim() })} />
@@ -109,7 +112,8 @@ export function CabinetPanel({ cabinet, catalog, onChange, onDuplicate, onRemove
         {number('Od podłogi', 'elevation', 0, 3000)}
         {number('Od ściany', 'gap', 0, 10000)}
       </div>
-      {box && (
+      {box && sections.length === 0 && cabinet.additions.length > 0 && <p className="text-sm text-ink-soft">Wnętrze składa się z osobnych elementów ({cabinet.additions.length}). Zmienisz je w edytorze szafki.</p>}
+      {box && (sections.length > 0 || cabinet.additions.length === 0) && (
         <section>
           <h3 className="font-medium">Podział szafki</h3>
           <ul className="mt-2">
@@ -162,11 +166,9 @@ export function CabinetPanel({ cabinet, catalog, onChange, onDuplicate, onRemove
         </div>
       </details>
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        {([['Powiel', Copy, onDuplicate], ['Do biblioteki', Save, onSave], ['Usuń', Trash2, onRemove]] as const).map(([label, Icon, action]) => (
-          <button className="btn h-11 border border-line-strong px-4 text-sm" key={label} onClick={action} type="button">
-            <Icon aria-hidden="true" size={16} strokeWidth={1.75} /> {label}
-          </button>
-        ))}
+        <button className="btn h-11 border border-line-strong px-4 text-sm" onClick={onSave} type="button">
+          <Save aria-hidden="true" size={16} strokeWidth={1.75} /> Zapisz do biblioteki
+        </button>
       </div>
     </div>
   )

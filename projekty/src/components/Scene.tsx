@@ -1,18 +1,18 @@
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { BoxGeometry, EdgesGeometry, Mesh, Plane, Vector3 } from 'three'
+import { Plane, Vector3 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
-import { buildCabinet, type Panel, type Vec } from '@/lib/build'
+import { buildCabinet } from '@/lib/build'
 import { board } from '@/lib/catalog'
 import { originOf, plinths, WALL_ANGLE, wallLength, worktops } from '@/lib/room'
 import type { Cabinet, Catalog, Design, Wall } from '@/lib/types'
 
+import { ACCENT, Block, EDGES, Lights, MM, PanelModel } from './Model'
+import type { Look } from './look'
+
 /** Widok 3D. Rysuje dokładnie te panele, które trafiają do rozpiski. Jednostka sceny to metr. */
 
-const BOX = new BoxGeometry(1, 1, 1)
-const EDGES = new EdgesGeometry(BOX)
-const MM = 0.001
 /** Kierunek „w prawo” wzdłuż ściany. */
 const ALONG: Record<Wall, [number, number, number]> = { A: [1, 0, 0], B: [0, 0, 1], C: [-1, 0, 0], D: [0, 0, -1] }
 const INTO: Record<Wall, [number, number, number]> = { A: [0, 0, 1], B: [-1, 0, 0], C: [0, 0, -1], D: [1, 0, 0] }
@@ -20,54 +20,33 @@ const INTO: Record<Wall, [number, number, number]> = { A: [0, 0, 1], B: [-1, 0, 
 /** Ściana, za którą stoi kamera, zasłaniałaby pokój: jej szafki są wtedy prawie przezroczyste. */
 const GHOST = 0.1
 const behind = (room: Design['room'], x: number, z: number): Wall[] => [...(z < 0 ? ['A' as const] : []), ...(x > room.width ? ['B' as const] : []), ...(z > room.depth ? ['C' as const] : []), ...(x < 0 ? ['D' as const] : [])]
-const skip = () => null
-
-function Block({ position, size, color, edge = '#1c1a18', opacity = 1 }: { position: Vec; size: Vec; color: string; edge?: string; opacity?: number }) {
-  return (
-    <group position={[position[0] + size[0] / 2, position[1] + size[1] / 2, position[2] + size[2] / 2]} scale={[size[0], size[1], size[2]]}>
-      <mesh geometry={BOX} {...(opacity < 1 ? { raycast: skip } : { raycast: Mesh.prototype.raycast })}>
-        <meshStandardMaterial color={color} depthWrite={opacity === 1} key={opacity === 1 ? 'pełny' : 'duch'} opacity={opacity} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} roughness={0.75} transparent={opacity < 1} />
-      </mesh>
-      <lineSegments geometry={EDGES} raycast={skip}>
-        <lineBasicMaterial color={edge} opacity={opacity < 1 ? 0.18 : 0.55} transparent />
-      </lineSegments>
-    </group>
-  )
-}
-
-/** Uchwyt biegnie między otworami, które naprawdę zostaną wywiercone. */
-function Handle({ panel, opacity }: { panel: Panel; opacity: number }) {
-  const holes = panel.drills.filter((drill) => drill.through && drill.diameter === 5)
-  const [a, b] = holes
-  if (!a) return null
-  const end = b ?? a
-  const z = panel.position[2] + panel.size[2]
-  const min: Vec = [Math.min(a.at[0], end.at[0]) - 6, Math.min(a.at[1], end.at[1]) - 6, z]
-  return <Block color="#2b2b2b" opacity={opacity} position={min} size={[Math.abs(a.at[0] - end.at[0]) + 12, Math.abs(a.at[1] - end.at[1]) + 12, 24]} />
-}
-
 type CabinetProps = {
   cabinet: Cabinet
   design: Design
   catalog: Catalog
   selected: boolean
   fronts: boolean
+  look: Look
+  outline: boolean
   ghost: boolean
   controlsRef: RefObject<OrbitControls | null>
-  onSelect: (id: string) => void
-  onMove: (id: string, offset: number, done: boolean) => void
+  onSelect: (id: string, more: boolean) => void
+  onOpen: (id: string) => void
+  onMenu: (id: string, x: number, y: number) => void
+  /** `free` = bez przyciągania, gdy trzymany jest Ctrl. */
+  onMove: (id: string, offset: number, done: boolean, free: boolean) => void
 }
 
-function CabinetModel({ cabinet, design, catalog, selected, fronts, ghost, controlsRef, onSelect, onMove }: CabinetProps) {
+function CabinetModel({ cabinet, design, catalog, selected, fronts, look, outline, ghost, controlsRef, onSelect, onOpen, onMenu, onMove }: CabinetProps) {
   const { materials, handles, joint, room } = design
-  const { panels } = useMemo(() => buildCabinet(cabinet, { materials, handles, joint }, catalog), [cabinet, materials, handles, joint, catalog])
+  const { panels, fittings } = useMemo(() => buildCabinet(cabinet, { materials, handles, joint }, catalog), [cabinet, materials, handles, joint, catalog])
   const opacity = ghost && !selected ? GHOST : 1
   const drag = useRef<{ plane: Plane; start: Vector3; offset: number; x: number; y: number; moved: boolean; last: number } | null>(null)
 
   const down = (event: ThreeEvent<PointerEvent>) => {
     if (event.button !== 0) return
     event.stopPropagation()
-    onSelect(cabinet.id)
+    onSelect(cabinet.id, event.shiftKey)
     const plane = new Plane().setFromNormalAndCoplanarPoint(new Vector3(...INTO[cabinet.wall]), event.point)
     drag.current = { plane, start: event.point.clone(), offset: cabinet.offset, x: event.clientX, y: event.clientY, moved: false, last: cabinet.offset }
     if (controlsRef.current) controlsRef.current.enabled = false
@@ -83,7 +62,7 @@ function CabinetModel({ cabinet, design, catalog, selected, fronts, ghost, contr
     state.moved = true
     const shift = point.sub(state.start).dot(new Vector3(...ALONG[cabinet.wall])) / MM
     state.last = state.offset + shift
-    onMove(cabinet.id, state.last, false)
+    onMove(cabinet.id, state.last, false, event.ctrlKey || event.metaKey)
   }
   const up = (event: ThreeEvent<PointerEvent>) => {
     const state = drag.current
@@ -91,22 +70,18 @@ function CabinetModel({ cabinet, design, catalog, selected, fronts, ghost, contr
     drag.current = null
     if (controlsRef.current) controlsRef.current.enabled = true
     ;(event.target as Element).releasePointerCapture(event.pointerId)
-    if (state.moved) onMove(cabinet.id, state.last, true)
+    if (state.moved) onMove(cabinet.id, state.last, true, event.ctrlKey || event.metaKey)
   }
 
   return (
-    <group onPointerCancel={up} onPointerDown={down} onPointerMove={move} onPointerUp={up} position={originOf(room, cabinet)} rotation={[0, WALL_ANGLE[cabinet.wall], 0]}>
+    <group onContextMenu={(event) => { event.stopPropagation(); onMenu(cabinet.id, event.clientX, event.clientY) }} onDoubleClick={(event) => { event.stopPropagation(); onOpen(cabinet.id) }} onPointerCancel={up} onPointerDown={down} onPointerMove={move} onPointerUp={up} position={originOf(room, cabinet)} rotation={[0, WALL_ANGLE[cabinet.wall], 0]}>
       {panels.map((panel) => {
         const front = panel.role === 'front' || panel.role === 'blind'
         if (front && !fronts) return null
-        return (
-          <group key={panel.id}>
-            <Block color={board(catalog, panel.materialId).color} edge={selected ? '#a34e2b' : '#1c1a18'} opacity={opacity} position={panel.position} size={panel.size} />
-            {panel.role === 'front' && <Handle opacity={opacity} panel={panel} />}
-          </group>
-        )
+        return <PanelModel catalog={catalog} key={panel.id} look={look} opacity={opacity} outline={outline} panel={panel} pickable={opacity === 1} />
       })}
-      {selected && <lineSegments geometry={EDGES} position={[cabinet.width / 2, cabinet.height / 2, cabinet.depth / 2 + 10]} scale={[cabinet.width + 8, cabinet.height + 8, cabinet.depth + 48]}><lineBasicMaterial color="#a34e2b" /></lineSegments>}
+      {look !== 'edges' && fittings.map((item, index) => <Block color="#9a9a98" key={index} opacity={opacity} pickable={false} position={item.position} size={item.size} />)}
+      {selected && <lineSegments geometry={EDGES} position={[cabinet.width / 2, cabinet.height / 2, cabinet.depth / 2 + 10]} scale={[cabinet.width + 8, cabinet.height + 8, cabinet.depth + 48]}><lineBasicMaterial color={ACCENT} /></lineSegments>}
     </group>
   )
 }
@@ -186,22 +161,19 @@ function Camera({ controlsRef, design, reset, onWalls }: { controlsRef: RefObjec
   return null
 }
 
-type SceneProps = Pick<CabinetProps, 'design' | 'catalog' | 'fronts' | 'onMove'> & { selected: string | null; onSelect: (id: string | null) => void; reset: number }
+type SceneProps = Pick<CabinetProps, 'design' | 'catalog' | 'fronts' | 'look' | 'outline' | 'onMove' | 'onOpen' | 'onMenu'> & { selected: string[]; hidden: (cabinet: Cabinet) => boolean; onSelect: (id: string | null, more: boolean) => void; reset: number }
 
-export default function Scene({ design, catalog, fronts, selected, onSelect, onMove, reset }: SceneProps) {
+export default function Scene({ design, catalog, fronts, look, outline, selected, hidden, onSelect, onOpen, onMenu, onMove, reset }: SceneProps) {
   const controlsRef = useRef<OrbitControls | null>(null)
   const [walls, setWalls] = useState('')
   return (
-    <Canvas camera={{ fov: 42, near: 0.05, far: 120 }} dpr={[1, 2]} fallback={<p className="p-6">Ta przeglądarka nie pokazuje 3D. Skorzystaj z widoku ścian.</p>} flat frameloop="demand" onPointerMissed={() => onSelect(null)}>
-      <color args={['#ebe6de']} attach="background" />
-      <ambientLight intensity={2.1} />
-      <directionalLight intensity={1.3} position={[3, 6, 5]} />
-      <directionalLight intensity={0.35} position={[-4, 3, -2]} />
+    <Canvas camera={{ fov: 42, near: 0.05, far: 120 }} dpr={[1, 2]} fallback={<p className="p-6">Ta przeglądarka nie pokazuje 3D. Skorzystaj z widoku ścian.</p>} flat frameloop="demand" onPointerMissed={(event) => event.type === 'click' && !event.shiftKey && onSelect(null, false)}>
+      <Lights />
       <Camera controlsRef={controlsRef} design={design} onWalls={setWalls} reset={reset} />
       <group scale={MM}>
         <Room catalog={catalog} design={design} hidden={[...walls] as Wall[]} />
-        {design.cabinets.map((cabinet) => (
-          <CabinetModel cabinet={cabinet} catalog={catalog} controlsRef={controlsRef} design={design} fronts={fronts} ghost={walls.includes(cabinet.wall)} key={cabinet.id} onMove={onMove} onSelect={onSelect} selected={selected === cabinet.id} />
+        {design.cabinets.filter((cabinet) => !hidden(cabinet)).map((cabinet) => (
+          <CabinetModel cabinet={cabinet} catalog={catalog} controlsRef={controlsRef} design={design} fronts={fronts} ghost={walls.includes(cabinet.wall)} key={cabinet.id} look={look} onMenu={onMenu} onMove={onMove} onOpen={onOpen} onSelect={onSelect} outline={outline} selected={selected.includes(cabinet.id)} />
         ))}
       </group>
     </Canvas>

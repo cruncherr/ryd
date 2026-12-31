@@ -1,5 +1,5 @@
 // Przechodzi całą aplikację w przeglądarce, na komputerze i telefonie, z podstawioną bazą, zdjęciami i odczytem Claude.
-// Użycie: pnpm test:app [katalog na zrzuty ekranu]. Wymaga Playwrighta z Chromium zainstalowanego w systemie.
+// Użycie: pnpm test:app [katalog na zrzuty ekranu] [calosc|edytor]. Wymaga Playwrighta z Chromium zainstalowanego w systemie.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import http from 'node:http'
@@ -63,11 +63,116 @@ function fakeClaude() {
   window.claude = { use: async (name) => tools[name] ?? null }
 }
 
-async function walk(name, options) {
+async function editor({ page, look, open, button, phone }) {
+  await button('Dodaj projekt pokazowy').click()
+  await page.waitForSelector('canvas')
+  const views = page.getByRole('group', { name: 'Widok', exact: true })
+  const tools = page.getByRole('group', { name: 'Zakładki narzędzi' })
+  const list = page.getByRole('list', { name: 'Elementy projektu' })
+  for (const [label, title] of [['Rzut z góry', 'plan'], ['Cztery okna', 'cztery-okna'], ['Widok ściany A', 'sciana']]) {
+    await views.getByRole('button', { name: label }).click()
+    await page.waitForTimeout(900)
+    await look(title)
+  }
+
+  // Edytor szafki: pusty korpus, przegroda i półka wskazane w widoku, drzwi, formuła, ukrycie, odrzucenie zmian.
+  await tools.getByRole('button', { name: 'Wstaw' }).click()
+  await button('Pusta dolna').click()
+  const count = await list.locator('li').count()
+  await tools.getByRole('button', { name: 'Edytuj' }).click()
+  await button('Edytuj szafkę').first().click()
+  const tree = page.getByRole('group', { name: 'Drzewo elementów' })
+  const scene = page.getByRole('group', { name: 'Widok szafki' })
+  const middle = async () => {
+    await scene.locator('canvas').waitFor()
+    await page.waitForTimeout(900)
+    await scene.scrollIntoViewIfNeeded()
+    const box = await scene.boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  }
+  await button('Przegroda').click()
+  await middle()
+  await tree.getByRole('button', { name: /Przegroda.*przegroda/ }).first().waitFor()
+  await look('edytor-przegroda')
+  await button('Podwójne').click()
+  await page.getByRole('status').filter({ hasText: 'zasłonią drzwi' }).waitFor()
+  await page.waitForTimeout(500)
+  await look('edytor-wskaz')
+  await button('Anuluj dodawanie').click()
+  await button('Formatka').click()
+  await page.getByLabel('Długość', { exact: true }).fill('szerokość/2 +')
+  await page.getByLabel('Długość', { exact: true }).press('Enter')
+  await tree.getByText('błąd').waitFor()
+  await page.getByLabel('Długość', { exact: true }).fill('szerokość/2')
+  await page.getByLabel('Długość', { exact: true }).press('Enter')
+  await tree.getByText('błąd').waitFor({ state: 'detached' })
+  await page.getByLabel('Nazwa na liście').fill('Deska próbna')
+  await page.getByLabel('Nazwa na liście').press('Enter')
+  await look('edytor-formatka')
+  const zakladka = page.getByRole('group', { name: 'Zakładki narzędzi' })
+  await zakladka.getByRole('button', { name: 'Widok' }).click()
+  for (const label of ['Nawierty', 'Okleina']) {
+    await button(label).click()
+    await page.waitForTimeout(600)
+    await look(`edytor-${label}`)
+  }
+  await button('Zatwierdź').click()
+  assert.equal(await list.locator('li').count(), count)
+  // Odrzucenie wraca do stanu sprzed wejścia.
+  await button('Edytuj szafkę').first().click()
+  await tree.getByRole('button', { name: /^Deska próbna/ }).click()
+  await button('Usuń element').click()
+  await tree.getByText('Deska próbna').waitFor({ state: 'detached' })
+  await button('Odrzuć').click()
+  await page.waitForTimeout(200)
+  await button('Odrzuć').click()
+  await page.waitForSelector('canvas', { state: 'detached' })
+  // Szablon po rozłożeniu daje te same formatki.
+  await list.locator('li button').first().click()
+  const total = page.locator('p').filter({ hasText: /szaf(ka|ki|ek) .*formatek.*arkusz/ })
+  const whole = await total.innerText()
+  await button('Edytuj szafkę').first().click()
+  await button('Rozłóż teraz').click()
+  await page.waitForTimeout(900)
+  await look('edytor-szablon')
+  await button('Zatwierdź').click()
+  assert.equal(await total.innerText(), whole)
+  // Działanie w polu liczby i obrót spacją.
+  const width = page.getByLabel(/^Szerokość/).first()
+  const old = Number(await width.inputValue())
+  await width.fill('+20')
+  await width.press('Enter')
+  assert.equal(Number(await width.inputValue()), old + 20)
+  await button('Cofnij').click()
+  if (!phone) {
+    await page.locator('body').press('Control+a')
+    await page.getByText(`Zaznaczone: ${count}`).waitFor()
+    await look('zaznaczone')
+    await page.locator('body').press('Escape')
+    await views.getByRole('button', { name: 'Widok 3D' }).click()
+    await page.waitForTimeout(900)
+    const room = page.getByRole('group', { name: 'Wizualizacja 3D projektu' })
+    const area = await room.boundingBox()
+    await room.click({ button: 'right', position: { x: area.width * 0.58, y: area.height * 0.28 } })
+    await page.getByRole('menuitem', { name: 'Zastąp innym meblem' }).click()
+    await page.getByText('Wybierz mebel, który zastąpi').waitFor()
+    await look('zastap')
+    await button('Anuluj', { exact: true }).last().click()
+  }
+  await page.waitForTimeout(400)
+  await page.reload()
+  await page.waitForSelector('canvas, svg[role=group]')
+  await open('Rozpiska')
+  await page.getByText('Deska próbna').first().waitFor()
+}
+
+/** `part`: 'edytor' sprawdza edytor, 'calosc' resztę aplikacji. Idą równolegle, każda w swojej przeglądarce. */
+async function walk(device, part, options) {
+  const name = `${device}-${part}`
   const browser = await chromium.launch()
   const context = await browser.newContext(options)
   const page = await context.newPage()
-  page.setDefaultTimeout(15_000)
+  page.setDefaultTimeout(10_000)
   const problems = []
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
   page.on('pageerror', (error) => problems.push(error.message))
@@ -101,6 +206,12 @@ async function walk(name, options) {
     await page.goto(address)
     await button('Dodaj projekt pokazowy').waitFor()
     await look('pusta-lista')
+    if (part === 'edytor') {
+      await editor({ page, look, open, button, phone: device === 'telefon' })
+      assert.deepEqual(problems, [])
+      console.log(`${name}: dobrze`)
+      return files
+    }
 
     // Cennik: producent płyty, akcesorium, system szuflad i dane firmy.
     await page.getByRole('link', { name: 'Cennik i producenci' }).first().click()
@@ -178,7 +289,7 @@ async function walk(name, options) {
     await look('odczyt')
     await button(/Utwórz|Zrób|Zatwierd|projekt/).last().click()
     await page.waitForSelector('canvas')
-    const summary = page.getByText(/szafk[ai].*formatek/)
+    const summary = page.locator('p').filter({ hasText: /szaf(ka|ki|ek) .*formatek.*arkusz/ })
     await button('Materiały').click()
     await page.getByLabel('Dodaj z cennika').selectOption({ label: 'Rejs cargo' })
     await page.getByLabel(/^Fronty/).selectOption({ label: 'Alvic Luxe, Zenit Biel mat 18' })
@@ -235,7 +346,8 @@ async function walk(name, options) {
   }
 }
 
-const [files] = await Promise.all([walk('komputer', { viewport: { width: 1440, height: 950 } }), walk('telefon', { ...devices['iPhone 14'], deviceScaleFactor: 1 })])
+const SCREENS = [['komputer', { viewport: { width: 1440, height: 950 } }], ['telefon', { ...devices['iPhone 14'], deviceScaleFactor: 1 }]]
+const [files] = await Promise.all((process.argv[3] ? [process.argv[3]] : ['calosc', 'edytor']).flatMap((part) => SCREENS.map(([device, options]) => walk(device, part, options))))
 if (shots) {
   const { writeFileSync } = await import('node:fs')
   for (const [filename, data] of files) writeFileSync(path.join(shots, filename), data)
