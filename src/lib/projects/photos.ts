@@ -9,7 +9,8 @@ import type { ProjectFile } from '@/payload-types'
 import { marksSvg, type Mark } from './marks'
 
 export const MAX_UPLOAD = 4 * 1024 * 1024
-const SIDE = 2400
+/** Rysunek architekta formatu A3 musi zostać czytelny po powiększeniu. */
+const SIDE = 3600
 
 /** Zdjęcie do zapisania: obrócone jak trzeba, zmniejszone i bez metadanych (w tym miejsca wykonania). `null`, gdy to nie zdjęcie. */
 export async function normalizePhoto(data: Buffer): Promise<Buffer | null> {
@@ -36,7 +37,7 @@ export async function photoForReading(payload: Payload, file: ProjectFile, marks
   const response = await photoResponse(payload, file)
   if (!response.ok) throw new Error(`Plik zdjęcia niedostępny (${response.status})`)
   const source = Buffer.from(await response.arrayBuffer())
-  const { data, info } = await sharp(source).resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true })
+  const { data, info } = await sharp(source).resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true }).toBuffer({ resolveWithObject: true })
   const image = sharp(data)
   return marks.length ? image.composite([{ input: Buffer.from(marksSvg(marks, info.width, info.height)) }]).jpeg({ quality: 86 }).toBuffer() : image.jpeg({ quality: 86 }).toBuffer()
 }

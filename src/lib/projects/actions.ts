@@ -15,7 +15,7 @@ import type { Project } from '@/payload-types'
 import { emptyDesign, rebind } from './catalog'
 import { marksSchema, parseMarks } from './marks'
 import { photoForReading } from './photos'
-import type { Proposal } from './reading'
+import type { Proposal } from './proposal'
 import { loadCatalog, type SavedCabinet } from './store'
 import { cabinetShape, catalogSchema, clientSchema, DEFAULT_TASKS, designSchema, emptyPricing, pricingSchema, PROJECT_STATUSES, tasksSchema, type ProjectTask } from './types'
 

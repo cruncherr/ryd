@@ -19,6 +19,8 @@ export type Part = {
   cutLength: number
   cutWidth: number
   grain: boolean
+  /** Kupowana gotowa na wymiar — nie trafia na piłę ani na wiertarkę. */
+  ordered: boolean
   quantity: number
   edging: { x0: string | null; x1: string | null; y0: string | null; y1: string | null }
   panel: Panel | null
@@ -27,6 +29,8 @@ export type Part = {
 export type CabinetReport = { number: number; cabinet: Cabinet; built: Built }
 
 export type Report = {
+  /** Liczba jednakowych kompletów. Formatki, okucia i obrzeża są już przez nią pomnożone; szafki i blaty dotyczą jednego. */
+  copies: number
   cabinets: CabinetReport[]
   parts: Part[]
   hardware: Hardware
@@ -48,6 +52,7 @@ const signature = (part: Part): string =>
   ])
 
 export function buildReport(design: Design, catalog: Catalog): Report {
+  const { copies } = design
   const cabinets = design.cabinets.map((cabinet, index) => ({ number: index + 1, cabinet, built: buildCabinet(cabinet, design, catalog) }))
   const edgeThickness = (id: string | null) => (id ? (catalog.edges.find((edge) => edge.id === id)?.thickness ?? 0) : 0)
   const hardware: Hardware = {}
@@ -57,7 +62,7 @@ export function buildReport(design: Design, catalog: Catalog): Report {
 
   for (const { number, cabinet, built } of cabinets) {
     built.issues.forEach((message) => warnings.push({ cabinetId: cabinet.id, message: `„${cabinet.name}”: ${message}` }))
-    for (const [key, count] of Object.entries(built.hardware) as Array<[HardwareKey, number]>) hardware[key] = round((hardware[key] ?? 0) + count)
+    for (const [key, count] of Object.entries(built.hardware) as Array<[HardwareKey, number]>) hardware[key] = round((hardware[key] ?? 0) + count * copies)
     const own = new Map<string, Part>()
     for (const panel of built.panels) {
       const { x0, x1, y0, y1 } = panel.edging
@@ -72,13 +77,14 @@ export function buildReport(design: Design, catalog: Catalog): Report {
         cutLength: round(panel.length - edgeThickness(x0) - edgeThickness(x1)),
         cutWidth: round(panel.width - edgeThickness(y0) - edgeThickness(y1)),
         grain: board(catalog, panel.materialId).grain,
-        quantity: 1,
+        ordered: board(catalog, panel.materialId).ordered,
+        quantity: copies,
         edging: panel.edging,
         panel,
       }
       const key = signature(part)
       const same = own.get(key)
-      if (same) same.quantity += 1
+      if (same) same.quantity += copies
       else own.set(key, part)
     }
     ;[...own.values()].forEach((part, index) => parts.push({ ...part, code: `${number}.${String(index + 1).padStart(2, '0')}` }))
@@ -90,10 +96,10 @@ export function buildReport(design: Design, catalog: Catalog): Report {
     // Długi cokół dzielimy na równe części, które mieszczą się na arkuszu.
     const pieces = Math.max(1, Math.ceil(strip.length / (front.sheetLength - 2 * catalog.rules.trim)))
     const length = round(strip.length / pieces)
-    const edge = design.materials.edge
+    const edge = front.ordered ? null : design.materials.edge
     parts.push({
       code: `C.${String(index + 1).padStart(2, '0')}`, name: 'Cokół', cabinet: `Ściana ${strip.wall}`, materialId: front.id, length, width: strip.height, thickness: front.thickness,
-      cutLength: length, cutWidth: round(strip.height - edgeThickness(edge)), grain: front.grain, quantity: pieces, edging: { x0: null, x1: null, y0: null, y1: edge }, panel: null,
+      cutLength: length, cutWidth: round(strip.height - edgeThickness(edge)), grain: front.grain, ordered: front.ordered, quantity: pieces * copies, edging: { x0: null, x1: null, y0: null, y1: edge }, panel: null,
     })
   })
 
@@ -103,7 +109,7 @@ export function buildReport(design: Design, catalog: Catalog): Report {
       if (id) edges[id] = (edges[id] ?? 0) + (length * part.quantity) / 1000
     }
   }
-  return { cabinets, parts, hardware, drawers: cabinets.reduce((total, { built }) => total + built.drawers, 0), edges, worktops: worktops(design, catalog), plinths: strips, warnings }
+  return { copies, cabinets, parts, hardware, drawers: copies * cabinets.reduce((total, { built }) => total + built.drawers, 0), edges, worktops: worktops(design, catalog), plinths: strips, warnings }
 }
 
 export const hardwareRows = (hardware: Hardware): Array<{ key: HardwareKey; label: string; unit: string; quantity: number }> =>

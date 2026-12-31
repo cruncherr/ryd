@@ -3,7 +3,7 @@ import { fromGrosze, toGrosze } from '@/lib/money'
 import { board } from './catalog'
 import { byMaterial, hardwareRows, type Report } from './cutlist'
 import { nest, type Nesting } from './nesting'
-import type { Catalog, Design, Pricing } from './types'
+import type { Board, Catalog, Design, Pricing } from './types'
 
 /** Wycena: koszty netto, marża, rabat i VAT. Kwoty liczone na groszach. */
 
@@ -27,7 +27,25 @@ export type Quote = {
 /** Obrzeża kupuje się z zapasem na końcówki. */
 export const EDGE_ALLOWANCE = 1.1
 
-export const nestAll = (report: Report, catalog: Catalog): Nesting[] => byMaterial(report.parts, catalog).map(({ material, parts }) => nest(parts, material, catalog))
+export const nestAll = (report: Report, catalog: Catalog): Nesting[] => byMaterial(report.parts, catalog).filter(({ material }) => !material.ordered).map(({ material, parts }) => nest(parts, material, catalog))
+
+/** Ile sztuk blatu trzeba kupić. Odcinki układamy od najdłuższego; dłuższy niż blat łączy się z kilku. */
+export function worktopPieces(lengths: number[], stock: number, kerf: number): number {
+  const free: number[] = []
+  let whole = 0
+  for (const length of [...lengths].sort((a, b) => b - a)) {
+    whole += Math.floor(length / stock)
+    const rest = length % stock
+    if (rest === 0) continue
+    const found = free.findIndex((space) => space >= rest)
+    if (found >= 0) free[found] = free[found]! - rest - kerf
+    else free.push(stock - rest - kerf)
+  }
+  return whole + free.length
+}
+
+export const worktopCount = (report: Report, material: Board, catalog: Catalog): number =>
+  worktopPieces(Array.from({ length: report.copies }, () => report.worktops.map(({ length }) => length)).flat(), material.sheetLength, catalog.rules.kerf)
 
 export function buildQuote(report: Report, nestings: Nesting[], design: Design, catalog: Catalog, pricing: Pricing): Quote {
   const lines: CostLine[] = []
@@ -38,9 +56,9 @@ export function buildQuote(report: Report, nestings: Nesting[], design: Design, 
   }
 
   for (const { material, sheets, unplaced } of nestings) add('Materiały', material.name, sheets.length + unplaced.length, 'ark.', material.price)
+  for (const { material, area } of byMaterial(report.parts, catalog)) if (material.ordered) add('Materiały', material.name, area, 'm²', material.price)
   const top = board(catalog, design.materials.worktop, 'worktop')
-  const worktopLength = report.worktops.reduce((total, item) => total + item.length, 0)
-  add('Materiały', top.name, Math.ceil(worktopLength / top.sheetLength), 'szt.', top.price)
+  add('Materiały', top.name, worktopCount(report, top, catalog), 'szt.', top.price)
   let meters = 0
   for (const [id, length] of Object.entries(report.edges)) {
     const edge = catalog.edges.find((item) => item.id === id)
@@ -51,7 +69,7 @@ export function buildQuote(report: Report, nestings: Nesting[], design: Design, 
   for (const row of hardwareRows(report.hardware)) add('Okucia', row.label, row.quantity, row.unit, catalog.hardware[row.key] ?? null)
 
   const { rates } = catalog
-  const count = report.cabinets.length
+  const count = report.cabinets.length * report.copies
   add('Praca', 'Rozkrój', nestings.reduce((total, item) => total + item.sheets.length, 0), 'ark.', rates.cutPerSheet)
   add('Praca', 'Oklejanie', Math.ceil(meters), 'mb', rates.edgingPerMeter)
   add('Praca', 'Wykonanie szafek', count, 'szt.', rates.perCabinet)

@@ -4,12 +4,13 @@ import type { Board, Catalog, Design } from './types'
 export const defaultCatalog = (): Catalog => ({
   version: 1,
   boards: [
-    { id: 'plyta-biala-18', name: 'Płyta laminowana biała 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: false, color: '#f3f2ee', price: null },
-    { id: 'plyta-dab-18', name: 'Płyta laminowana dąb 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: true, color: '#c9a77b', price: null },
-    { id: 'plyta-grafit-18', name: 'Płyta laminowana grafit 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: false, color: '#4a4c4e', price: null },
-    { id: 'front-mdf-18', name: 'Płyta MDF lakierowana 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: false, color: '#8fa394', price: null },
-    { id: 'hdf-bialy-3', name: 'HDF biały 3', use: 'back', thickness: 3, sheetLength: 2800, sheetWidth: 2070, grain: false, color: '#e6e3dc', price: null },
-    { id: 'blat-38', name: 'Blat laminowany 38, głębokość 600', use: 'worktop', thickness: 38, sheetLength: 4100, sheetWidth: 600, grain: true, color: '#8a6a4a', price: null },
+    { id: 'plyta-biala-18', name: 'Płyta laminowana biała 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: false, ordered: false, color: '#f3f2ee', price: null },
+    { id: 'plyta-dab-18', name: 'Płyta laminowana dąb 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: true, ordered: false, color: '#c9a77b', price: null },
+    { id: 'plyta-grafit-18', name: 'Płyta laminowana grafit 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: false, ordered: false, color: '#4a4c4e', price: null },
+    { id: 'front-mdf-18', name: 'Płyta MDF lakierowana 18', use: 'board', thickness: 18, sheetLength: 2800, sheetWidth: 2070, grain: false, ordered: false, color: '#8fa394', price: null },
+    { id: 'front-szklany', name: 'Front szklany brązowy, na zamówienie', use: 'board', thickness: 4, sheetLength: 2800, sheetWidth: 2070, grain: false, ordered: true, color: '#7d6552', price: null },
+    { id: 'hdf-bialy-3', name: 'HDF biały 3', use: 'back', thickness: 3, sheetLength: 2800, sheetWidth: 2070, grain: false, ordered: false, color: '#e6e3dc', price: null },
+    { id: 'blat-38', name: 'Blat laminowany 38, głębokość 600', use: 'worktop', thickness: 38, sheetLength: 4100, sheetWidth: 600, grain: true, ordered: false, color: '#8a6a4a', price: null },
   ],
   edges: [
     { id: 'abs-08', name: 'Obrzeże ABS 0,8', thickness: 0.8, price: null },
@@ -42,6 +43,7 @@ export const emptyDesign = (catalog: Catalog): Design => ({
   },
   handles: true,
   joint: 'confirmat',
+  copies: 1,
 })
 
 /** Materiał z cennika projektu. Usunięty z cennika zastępuje pierwszy o tym samym przeznaczeniu. */

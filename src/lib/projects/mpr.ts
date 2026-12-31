@@ -75,13 +75,13 @@ const cell = (value: string | number): string => (typeof value === 'number' ? St
 export function cutlistCsv(report: Report, catalog: Catalog): string {
   const edge = (id: string | null) => catalog.edges.find((item) => item.id === id)?.name ?? ''
   const head = ['Nr', 'Element', 'Szafka', 'Materiał', 'Grubość', 'Długość cięcia', 'Szerokość cięcia', 'Ilość', 'Obrót dozwolony', 'Długość gotowa', 'Szerokość gotowa', 'Obrzeże dł. 1', 'Obrzeże dł. 2', 'Obrzeże szer. 1', 'Obrzeże szer. 2', 'Program']
-  const rows = byMaterial(report.parts, catalog).flatMap(({ material, parts }) =>
+  const rows = byMaterial(report.parts.filter((part) => !part.ordered), catalog).flatMap(({ material, parts }) =>
     parts.map((part) => [part.code, part.name, part.cabinet, material.name, part.thickness, part.cutLength, part.cutWidth, part.quantity, part.grain ? 'nie' : 'tak', part.length, part.width, edge(part.edging.y0), edge(part.edging.y1), edge(part.edging.x0), edge(part.edging.x1), hasProgram(part) ? programName(part) : '']),
   )
   return `\uFEFF${[head, ...rows].map((row) => row.map(cell).join(';')).join('\r\n')}\r\n`
 }
 
-export const hasProgram = (part: Part): boolean => Boolean(part.panel?.drills.length)
+export const hasProgram = (part: Part): boolean => !part.ordered && Boolean(part.panel?.drills.length)
 export const programName = (part: Part): string => `${part.code.replace('.', '_')}_${fileName(part.name)}.mpr`
 
 const README = `PLIKI DLA MASZYN — PRZECZYTAJ PRZED UŻYCIEM

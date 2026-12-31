@@ -48,7 +48,7 @@ export const cabinetShape = z.object({
   name: text(80).min(1),
   kind: z.enum(['base', 'wall', 'tall', 'panel', 'front']),
   width: mm(10, 4000),
-  height: mm(50, 3000),
+  height: mm(10, 3000),
   /** Głębokość korpusu razem z plecami, bez frontu. */
   depth: mm(10, 1200),
   /** Dół korpusu nad podłogą; przy szafkach stojących to wysokość nóżek. */
@@ -101,6 +101,8 @@ export const designSchema = z.object({
   materials: z.object({ carcass: id, front: id, back: id, edge: id, frontEdge: id, worktop: id }),
   handles: z.boolean(),
   joint: z.enum(['confirmat', 'dowel']),
+  /** Ile takich samych kompletów powstaje, np. dwa jednakowe mieszkania. Projekt opisuje jeden. */
+  copies: z.number().int().min(1).max(100).default(1),
 })
 export type Design = z.infer<typeof designSchema>
 
@@ -116,7 +118,9 @@ export const boardSchema = z.object({
   /** Rysunek drewna: formatek nie wolno obracać. */
   grain: z.boolean(),
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
-  /** Cena netto arkusza, a przy blacie całej sztuki. */
+  /** Kupowane gotowe na wymiar (szkło, front fornirowany): bez rozkroju, okleiny i plików maszynowych, cena za m². */
+  ordered: z.boolean().default(false),
+  /** Cena netto arkusza, przy blacie całej sztuki, a przy zamawianych na wymiar metra kwadratowego. */
   price,
 })
 export type Board = z.infer<typeof boardSchema>

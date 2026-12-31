@@ -36,12 +36,17 @@ export const LIBRARY: Template[] = [
   { key: 'slupek-polki', group: 'Słupki', shape: tall('Słupek z półkami', 600, stack(section('doors', { height: 1000, shelves: 2 }), section('doors', { shelves: 2 }))) },
   { key: 'slupek-piekarnik', group: 'Słupki', shape: tall('Słupek na piekarnik', 600, stack(section('drawers', { count: 2, height: 600 }), section('niche', { height: 595 }), section('doors', { shelves: 1 }))) },
   { key: 'slupek-lodowka', group: 'Słupki', shape: tall('Obudowa lodówki', 600, stack(section('niche', { height: 1780 }), section('doors')), { back: false, height: 2220 }) },
+  { key: 'slupek-pralka', group: 'Słupki', shape: tall('Zabudowa pralki', 660, stack(section('niche', { height: 900 }), section('doors', { count: 2, shelves: 3 })), { back: false, height: 2300, depth: 600, elevation: 0 }) },
   { key: 'szafa-drazek', group: 'Szafy', shape: tall('Szafa z drążkiem', 900, stack(section('doors', { count: 2, shelves: 1, rail: true })), { height: 2300, depth: 580, elevation: 80 }) },
   { key: 'szafa-polki', group: 'Szafy', shape: tall('Szafa z półkami', 500, stack(section('doors', { shelves: 5 })), { height: 2300, depth: 580, elevation: 80 }) },
   { key: 'szafa-szuflady', group: 'Szafy', shape: tall('Szafa z szufladami i drążkiem', 900, stack(section('drawers', { count: 3, height: 660 }), section('doors', { count: 2, rail: true })), { height: 2300, depth: 580, elevation: 80 }) },
   { key: 'regal', group: 'Szafy', shape: tall('Regał otwarty', 800, stack(section('open', { shelves: 5 })), { height: 1900, depth: 320, elevation: 0 }) },
   { key: 'komoda', group: 'Szafy', shape: base('Komoda 4 szuflady', 900, stack(section('drawers', { count: 4 })), { depth: 430, height: 800, elevation: 60, top: 'panel', worktop: false }) },
+  { key: 'lazienka-szuflada', group: 'Łazienka', shape: wall('Szuflada podwieszana', 600, stack(section('drawers', { count: 1 })), { height: 180, depth: 400, elevation: 295 }) },
+  { key: 'lazienka-slupek', group: 'Łazienka', shape: wall('Słupek łazienkowy', 400, stack(section('doors', { shelves: 4 })), { height: 1600, depth: 250, elevation: 300 }) },
   { key: 'bok-ozdobny', group: 'Dodatki', shape: { ...common, name: 'Bok ozdobny', kind: 'panel', width: 18, height: 820, depth: 580, elevation: 0, sections: [], top: 'panel', back: false, worktop: true } },
+  { key: 'polka', group: 'Dodatki', shape: { ...common, name: 'Półka ścienna', kind: 'panel', width: 800, height: 18, depth: 250, elevation: 1500, sections: [], top: 'panel', back: false, worktop: false } },
+  { key: 'listwa', group: 'Dodatki', shape: { ...common, name: 'Listwa dekoracyjna', kind: 'panel', width: 2400, height: 100, depth: 18, elevation: 900, sections: [], top: 'panel', back: false, worktop: false } },
   { key: 'blenda', group: 'Dodatki', shape: { ...common, name: 'Blenda maskująca', kind: 'panel', width: 60, height: 720, depth: 18, elevation: 100, sections: [], top: 'panel', back: false, worktop: true } },
 ]
 

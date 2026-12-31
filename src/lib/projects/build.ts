@@ -153,7 +153,7 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
   const addFront = (name: string, role: PanelRole, x: number, y: number, w: number, h: number): Panel => {
     const gap = rules.gap
     const panel = add({ name, role, materialId: front.id, position: [x + gap / 2, y + gap / 2, D], size: [w - gap, h - gap, F], along: Y, face: [0, 0, -1] })
-    band(panel, materials.frontEdge, X, flip(X), Y, flip(Y))
+    if (!front.ordered) band(panel, materials.frontEdge, X, flip(X), Y, flip(Y))
     return panel
   }
 
@@ -169,13 +169,17 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
   }
 
   if (cabinet.kind === 'panel') {
-    const upright = W <= D
-    const thickness = upright ? W : D
+    // Najcieńszy wymiar mówi, jak stoi płyta: bok, półka albo pas w płaszczyźnie frontów.
+    const flat = H < W && H < D
+    const upright = !flat && W <= D
+    const thickness = flat ? H : upright ? W : D
     if (Math.abs(thickness - F) > 0.01) issues.push(`Grubość elementu (${thickness} mm) jest inna niż płyty „${front.name}” (${F} mm).`)
-    const panel = upright
+    const panel = flat
+      ? add({ name: cabinet.name, role: 'panel', materialId: front.id, position: [0, 0, 0], size: [W, F, D], along: X, face: Y })
+      : upright
       ? add({ name: cabinet.name, role: 'panel', materialId: front.id, position: [0, 0, 0], size: [F, H, D], along: Y, face: X })
-      : add({ name: cabinet.name, role: 'panel', materialId: front.id, position: [0, 0, 0], size: [W, H, F], along: Y, face: [0, 0, -1] })
-    band(panel, materials.frontEdge, Y, flip(Y), ...(upright ? [FRONT_SIDE] : [X, flip(X)]))
+      : add({ name: cabinet.name, role: 'panel', materialId: front.id, position: [0, 0, 0], size: [W, H, F], along: H < 300 && W > H ? X : Y, face: [0, 0, -1] })
+    if (!front.ordered) band(panel, materials.frontEdge, ...(flat ? [X, flip(X), FRONT_SIDE] : [Y, flip(Y), ...(upright ? [FRONT_SIDE] : [X, flip(X)])]))
     return { panels, hardware, drawers, issues }
   }
 
