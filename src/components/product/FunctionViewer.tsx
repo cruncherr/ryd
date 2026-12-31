@@ -1,9 +1,9 @@
 'use client'
 
 import { Tabs } from '@base-ui/react/tabs'
-import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { cn } from '@/lib/cn'
 
 export type FunctionView = {
@@ -89,7 +89,7 @@ export function FunctionViewer({ views, sizes, className }: Props) {
     >
       <div className="stage aspect-[4/3]">
         {views.map((view, index) => (
-          <Image
+          <Photo
             alt={view.alt}
             aria-hidden={view.id === active ? undefined : true}
             className={cn(

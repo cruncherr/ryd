@@ -1,10 +1,10 @@
 'use client'
 
 import { Plus } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { trackAddToCart } from '@/lib/analytics'
 import { suggestForCart } from '@/lib/cart/actions'
 import { useCart, type CartLine } from '@/lib/cart/store'
@@ -48,7 +48,7 @@ export function CartSuggestions({ extraItemPercent, className, onNavigate }: Pro
           {shown.map(({ key, quantity: _quantity, ...line }) => (
             <li className="flex items-center gap-3 py-2.5 last:pb-0" key={key}>
               <span className="relative aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-lg bg-stage">
-                {line.imageUrl && <Image alt="" className="packshot" fill sizes="64px" src={line.imageUrl} />}
+                {line.imageUrl && <Photo alt="" className="packshot" fill sizes="64px" src={line.imageUrl} />}
               </span>
               <span className="min-w-0 flex-1 text-sm">
                 <Link className="line-clamp-2 leading-snug font-medium" href={`/produkt/${line.slug}`} onClick={onNavigate}>

@@ -1,8 +1,8 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 
+import { Photo } from '@/components/ui/Photo'
 import { FavoriteButton } from '@/components/favorites/FavoriteButton'
 import { LowestPrice, Price } from '@/components/ui/Price'
 import type { CatalogItem } from '@/lib/catalogTypes'
@@ -15,7 +15,7 @@ export function CatalogCard({ item, sizes }: { item: CatalogItem; sizes: string 
   return (
     <article className="group relative">
       <div className="stage aspect-[4/3]">
-        {item.imageUrl && <Image alt={item.imageAlt} className="packshot" fill quality={85} sizes={sizes} src={item.imageUrl} />}
+        {item.imageUrl && <Photo alt={item.imageAlt} className="packshot" fill quality={85} sizes={sizes} src={item.imageUrl} />}
         {badge && (
           <span
             className={`absolute top-2.5 left-2.5 rounded-full px-2 py-1 text-xs md:top-4 md:left-4 md:px-3 md:py-1.5 leading-none font-semibold ${item.unavailable ? 'bg-paper text-ink' : 'bg-accent text-white'}`}

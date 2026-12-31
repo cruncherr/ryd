@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -15,6 +14,7 @@ import {
   type ReactNode,
 } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Checkbox, FieldError, OptionCard, TextArea, TextField } from '@/components/ui/Field'
@@ -126,7 +126,7 @@ function SummaryLines({ lines }: { lines: CartLine[] }) {
       {lines.map((line) => (
         <li className="flex items-center gap-4 border-b border-line py-4 last:border-b-0" key={line.key}>
           <div className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-lg bg-stage">
-            {line.imageUrl && <Image alt="" className="packshot" fill sizes="80px" src={line.imageUrl} />}
+            {line.imageUrl && <Photo alt="" className="packshot" fill sizes="80px" src={line.imageUrl} />}
           </div>
           <div className="min-w-0 flex-1">
             <p className="line-clamp-3 leading-snug font-medium" title={line.title}>

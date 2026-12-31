@@ -2,9 +2,9 @@
 
 import { NavigationMenu } from '@base-ui/react/navigation-menu'
 import { ArrowRight, ChevronDown } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 
+import { Photo } from '@/components/ui/Photo'
 import { cn } from '@/lib/cn'
 import { plural } from '@/lib/typography'
 
@@ -53,7 +53,7 @@ export function MainNav({ items, categories, rooms, hasPromotions }: Props) {
                         <li key={category.href}>
                           <PanelLink className="block rounded-xl p-2 outline-none transition-colors duration-150 hover:bg-stage/60 focus-visible:bg-stage" href={category.href}>
                             <span className="relative block aspect-[3/2] overflow-hidden rounded-lg bg-stage">
-                              {category.imageUrl && <Image alt="" className="packshot p-1.5" fill sizes="180px" src={category.imageUrl} />}
+                              {category.imageUrl && <Photo alt="" className="packshot p-1.5" fill sizes="180px" src={category.imageUrl} />}
                             </span>
                             <span className="mt-2 block text-[0.9375rem] leading-snug font-medium">{category.title}</span>
                             <span className="tabular text-[0.8125rem] text-ink-soft">

@@ -100,12 +100,15 @@ async function checkShop(base) {
   const products = all.filter((product) => product._status !== 'draft')
   const problems = []
   const images = new Set()
+  const own = new Map()
   const paths = [...PAGES, ...categories.map(({ slug }) => `/sklep/${slug}`), ...products.map(({ slug }) => `/produkt/${slug}`)]
   const bySlug = new Map(products.map((product) => [`/produkt/${product.slug}`, product]))
   const pages = await inParallel(paths, 8, async (path) => {
     const page = await open(base + path)
     if (page.status !== 200) problems.push(`${path}: strona nie działa (kod ${page.status}).`)
     for (const [src] of page.body.matchAll(/\/_next\/image\?url=[^" ]+?w=640[^" ]*/g)) images.add(src.replaceAll('&amp;', '&'))
+    // Zdjęcia z projektu mają kilka gotowych szerokości; sprawdzamy najmniejszą, żeby nie zużywać transferu.
+    for (const [, width, name] of page.body.matchAll(/\/zdjecia\/(\d+)\/([\w-]+)\.webp/g)) own.set(name, Math.min(Number(width), own.get(name) ?? Infinity))
     const product = bySlug.get(path)
     if (product && page.status === 200) {
       const allowed = possiblePrices(product, percents)
@@ -118,7 +121,7 @@ async function checkShop(base) {
     return { path, ms: page.ms }
   })
   const [pictures, closed] = await Promise.all([
-    inParallel([...images], 8, async (src) => ({ src, page: await open(base + src) })),
+    inParallel([...images, ...[...own].map(([name, width]) => `/zdjecia/${width}/${name}.webp`)], 8, async (src) => ({ src, page: await open(base + src) })),
     inParallel(PRIVATE, 4, async (path) => ({ path, page: await open(base + path) })),
   ])
   for (const { src, page } of pictures) if (page.status !== 200 || !page.type.startsWith('image')) problems.push(`Zdjęcie nie działa: ${decodeURIComponent(src)}`)

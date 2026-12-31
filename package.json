@@ -6,8 +6,8 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
-    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "dev": "node deploy/zdjecia.mjs && cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "build": "node deploy/zdjecia.mjs && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "deploy:build": "node deploy/sprawdz-ustawienia.mjs && node deploy/adres-sklepu.mjs && pnpm migrate && pnpm seed:auto && pnpm build",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",

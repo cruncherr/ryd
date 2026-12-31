@@ -2,9 +2,9 @@
 
 import { Drawer } from '@base-ui/react/drawer'
 import { Menu, X } from 'lucide-react'
-import Image from 'next/image'
 import { useState } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { isShopItem, type MenuCategory, type MenuRoom } from './MainNav'
 import { NavLink } from './NavLink'
 
@@ -49,7 +49,7 @@ export function MobileMenu({ items, categories, rooms, phone, email }: Props) {
                       <li key={category.href}>
                         <NavLink className="flex items-center gap-2 rounded-xl bg-stage/70 p-1.5 pr-2 active:bg-stage" href={category.href} onNavigate={close}>
                           <span className="relative aspect-square w-11 shrink-0 overflow-hidden rounded-lg bg-stage">
-                            {category.imageUrl && <Image alt="" className="packshot" fill sizes="48px" src={category.imageUrl} />}
+                            {category.imageUrl && <Photo alt="" className="packshot" fill sizes="48px" src={category.imageUrl} />}
                           </span>
                           <span className="min-w-0 text-[0.8125rem] leading-tight font-medium hyphens-auto">{category.title}</span>
                         </NavLink>

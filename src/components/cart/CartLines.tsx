@@ -1,10 +1,10 @@
 'use client'
 
 import { Minus, Plus } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { useCart, type CartLine } from '@/lib/cart/store'
 import { cn } from '@/lib/cn'
 import { CART_LIMITS, CUSTOM_MADE_NOTE } from '@/lib/constants'
@@ -48,7 +48,7 @@ function Line({ line, onNavigate }: { line: CartLine; onNavigate?: () => void })
             onClick={onNavigate}
             tabIndex={-1}
           >
-            {line.imageUrl && <Image alt="" className="packshot" fill sizes="112px" src={line.imageUrl} />}
+            {line.imageUrl && <Photo alt="" className="packshot" fill sizes="112px" src={line.imageUrl} />}
           </Link>
 
           <div className="flex min-w-0 flex-1 flex-col">

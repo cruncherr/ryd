@@ -2,11 +2,11 @@
 
 import { Dialog } from '@base-ui/react/dialog'
 import { ArrowRight, Search, X } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useDeferredValue, useRef, useState, type KeyboardEvent } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { loadCatalog } from '@/lib/catalogClient'
 import type { CatalogIndex } from '@/lib/catalogTypes'
 import { cn } from '@/lib/cn'
@@ -147,7 +147,7 @@ export function SearchDialog({ rooms }: { rooms: Array<{ label: string; href: st
                         onClick={close}
                       >
                         <span className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-lg bg-stage">
-                          {item.imageUrl && <Image alt="" className="packshot" fill sizes="80px" src={item.imageUrl} />}
+                          {item.imageUrl && <Photo alt="" className="packshot" fill sizes="80px" src={item.imageUrl} />}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="line-clamp-2 leading-snug font-medium">{item.title}</span>

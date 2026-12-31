@@ -1,10 +1,10 @@
 import { Check } from 'lucide-react'
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { CopyButton, OrderPlacedEffects, PaymentStatusPoller, PayOnlineButton } from '@/components/checkout/OrderClient'
 import { ReviewForm } from '@/components/reviews/ReviewForm'
 import { buttonClass } from '@/components/ui/Button'
@@ -220,7 +220,7 @@ function ItemList({ order }: { order: Order }) {
         return (
           <li className="flex items-center gap-4 border-b border-line py-4 last:border-b-0" key={item.id ?? index}>
             <div className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-lg bg-stage">
-              {image && <Image alt="" className="packshot" fill sizes="80px" src={image} />}
+              {image && <Photo alt="" className="packshot" fill sizes="80px" src={image} />}
             </div>
             <div className="min-w-0 flex-1">
               <p className="line-clamp-3 leading-snug font-medium" title={item.title}>

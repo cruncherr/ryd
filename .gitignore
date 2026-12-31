@@ -16,6 +16,9 @@ next-env.d.ts
 /workshop-files
 /invoice-files
 
+# gotowe zdjęcia (tworzy je deploy/zdjecia.mjs)
+/public/zdjecia
+
 # testy
 /coverage
 /test-results/

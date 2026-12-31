@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdmin } from '@/access'
+import { serveOwnPhotos } from '@/hooks/ownPhotos'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
 
 export const Media: CollectionConfig = {
@@ -41,6 +42,7 @@ export const Media: CollectionConfig = {
     ],
   },
   hooks: {
+    afterRead: [serveOwnPhotos],
     afterChange: [revalidateAfterChange],
     afterDelete: [revalidateAfterDelete],
   },

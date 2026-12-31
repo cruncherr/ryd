@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 
+import { Photo } from '@/components/ui/Photo'
 import { EmptyState } from '@/components/production/Work'
 import { getPayloadClient } from '@/lib/payload'
 import { loadWorkCards, type WorkCard } from '@/lib/production/board'
@@ -54,7 +54,7 @@ export default async function CardsPage({ searchParams }: PageProps<'/praca/mebl
               <li className="border-b border-line" key={card.id}>
                 <Link className="flex items-center gap-4 py-3" href={`/praca/meble/${card.id}${date ? `?dzien=${date}` : ''}`}>
                   <span className="relative block aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-lg bg-stage">
-                    {card.imageUrl && <Image alt="" className="packshot" fill sizes="80px" src={card.imageUrl} />}
+                    {card.imageUrl && <Photo alt="" className="packshot" fill sizes="80px" src={card.imageUrl} />}
                   </span>
                   <span className="min-w-0">
                     <span className="block font-medium text-pretty">{card.title}</span>

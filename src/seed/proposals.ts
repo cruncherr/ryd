@@ -24,10 +24,10 @@ export const PROPOSALS: SeedProposal[] = [
     key: 'hosting-pro',
     priority: 10,
     title: 'Hosting sklepu: plan do sprzedaży (Vercel Pro)',
-    summary: 'Darmowy plan, na którym sklep działa teraz, jest tylko do użytku prywatnego. Do prawdziwej sprzedaży potrzebny jest plan Pro.',
+    summary: 'Darmowy plan, na którym sklep działa teraz, jest tylko do użytku prywatnego. Skończył się też jego miesięczny limit wgrywania plików. Do prawdziwej sprzedaży potrzebny jest plan Pro.',
     monthly: 85,
     costNote: '20 USD za osobę, po kursie 4,15 zł. W cenie jest 20 USD na zużycie; duży ruch może kosztować więcej.',
-    benefits: lines('Sklep działa zgodnie z regulaminem hostingu, więc nikt go nagle nie wyłączy', 'Zapas mocy na dni z reklamą i Black Week', 'Jedna osoba na koncie wystarczy: pracownicy i Ty logujecie się do sklepu, nie do hostingu'),
+    benefits: lines('Sklep działa zgodnie z regulaminem hostingu, więc nikt go nagle nie wyłączy', 'Odblokowany magazyn plików: w panelu znów wgrasz nowe zdjęcia i pliki faktur', 'Zapas mocy na dni z reklamą i Black Week', 'Jedna osoba na koncie wystarczy: pracownicy i Ty logujecie się do sklepu, nie do hostingu'),
     risk: 'Bez tego nie wolno uruchomić sprzedaży. To jedyny koszt z tej listy, bez którego sklep nie może ruszyć.',
     steps: lines('Podajesz kartę na swoim koncie Vercel i wybierasz plan Pro (robisz to tylko Ty)', 'Ja sprawdzam, czy sklep działa po zmianie, i ustawiam limit wydatków'),
     sources: [
@@ -145,4 +145,9 @@ export const PROPOSALS: SeedProposal[] = [
     steps: lines('Czekamy na wynik próby w Google', 'Zakładasz konto reklamowe Meta, a ja przygotowuję reklamy'),
     sources: [],
   },
+]
+
+/** Poprawki propozycji, które są już w sklepie. Zmieniamy tylko te, na które właściciel jeszcze nie odpowiedział i których sam nie zmienił. */
+export const PROPOSAL_UPDATES = [
+  { key: 'hosting-pro', was: 'Darmowy plan, na którym sklep działa teraz, jest tylko do użytku prywatnego. Do prawdziwej sprzedaży potrzebny jest plan Pro.' },
 ]

@@ -28,7 +28,7 @@ Ten plik ma dwie części: [dla właściciela sklepu](#dla-właściciela-sklepu)
 | Co | Po co | Uwagi |
 | --- | --- | --- |
 | Konto na [Vercel](https://vercel.com) | hosting sklepu | Plan darmowy (Hobby) jest wyłącznie do użytku niekomercyjnego — do sprzedaży potrzebny jest plan płatny (Pro). Sprawdź aktualny cennik. |
-| Baza danych Neon i magazyn Blob | dane sklepu i zdjęcia | Dodaje się je kilkoma kliknięciami w projekcie Vercel (zakładka *Storage*). |
+| Baza danych Neon i magazyn Blob | dane sklepu oraz zdjęcia i pliki wgrane w panelu (limit darmowego planu: 2000 operacji miesięcznie, potem blokada na 30 dni) | Dodaje się je kilkoma kliknięciami w projekcie Vercel (zakładka *Storage*). |
 | Skrzynka e-mail z dostępem SMTP | wysyłka potwierdzeń | Najlepiej w Twojej domenie, np. `sklep@twojadomena.pl`. Dane SMTP poda dostawca poczty. |
 | Własna domena | adres sklepu | Podpinasz ją w ustawieniach projektu Vercel (*Domains*). |
 | Konto Stripe (opcjonalnie) | płatności online | Sklep działa także bez niego. |
@@ -67,7 +67,7 @@ Pulpit panelu pokazuje, co zostało do zrobienia. Sklepu **nie da się uruchomi�
 
 1. **Dane sprzedawcy** — *Ustawienia sklepu → Firma*: pełna nazwa, adres, NIP. Trafiają do regulaminu, stopki i e-maili.
 2. **Kontakt dla klientów** — *Ustawienia sklepu → Sklep*: e-mail i telefon.
-3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. **Prawdziwe modele** to narożniki Auris Max, Velaro Grand i Torino Max: cena, gabaryty i spanie są od właściciela, a wymiary elementów z dopiskiem „ok.” odczytane ze zdjęć — sprawdź je i odznacz „Wymiary elementów są orientacyjne”. **Szkice** (Monza XL, Bergamo XL, Modena Lux, Lunaro, Altezza, Grant, Luna) czekają na brakujące dane; pulpit panelu pokazuje, czego brakuje. W zakładce „Opis i wymiary” jest też tabela **Wypełnienie** (rodzaj i gęstość pianek) — pusta nie pokazuje się w sklepie. Z tych pól sama powstaje **Karta produktu** do druku (`/produkt/…/karta`). **Pozostałe produkty** to propozycje oferty: nazwy, ceny i opisy są wymyślone na potrzeby prezentacji, a zdjęcia (poza sofami Bergen, Lund i Visby) są wizualizacjami. Zanim je sprzedasz, ustal, że możesz je wykonać w podanych wymiarach i cenie, i podmień zdjęcia — albo usuń te produkty. Przykładowe narożniki Oslo, Stavanger i Kalmar są ukryte (szkice).
+3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. **Prawdziwe modele** to narożniki Auris Max, Velaro Grand, Torino Max i Modena Lux: cena, gabaryty i spanie są od właściciela, a wymiary elementów z dopiskiem „ok.” odczytane ze zdjęć — sprawdź je i odznacz „Wymiary elementów są orientacyjne”. **Szkice** (Monza XL, Bergamo XL, Lunaro, Altezza, Grant, Luna) czekają na brakujące dane; pulpit panelu pokazuje, czego brakuje. W zakładce „Opis i wymiary” jest też tabela **Wypełnienie** (rodzaj i gęstość pianek) — pusta nie pokazuje się w sklepie. Z tych pól sama powstaje **Karta produktu** do druku (`/produkt/…/karta`). **Pozostałe produkty** to propozycje oferty: nazwy, ceny i opisy są wymyślone na potrzeby prezentacji, a zdjęcia (poza sofami Bergen, Lund i Visby) są wizualizacjami. Zanim je sprzedasz, ustal, że możesz je wykonać w podanych wymiarach i cenie, i podmień zdjęcia — albo usuń te produkty. Przykładowe narożniki Oslo, Stavanger i Kalmar są ukryte (szkice).
 4. **Metody dostawy** — *Sklep → Metody dostawy*: prawdziwe ceny i opis, osobno dla dużego mebla, średniego gabarytu i paczki (na start: pod adres 249 / 99 / 19 zł, z wniesieniem 399 / 179 zł). Puste pole znaczy, że tej dostawy nie ma dla takich rzeczy. Potem odznacz „Dane przykładowe”.
 5. **Płatności** — *Ustawienia sklepu → Zamówienia i płatności*: numer rachunku do przelewów, ewentualna dopłata za pobranie.
 6. **Regulamin i strony informacyjne** — *Treści → Strony*: szkice mają miejsca oznaczone `[UZUPEŁNIJ: …]` (na stronie podświetlone na żółto). Uzupełnij je, a następnie odznacz „Treść przykładowa”. **Regulamin, politykę prywatności i zasady zwrotów pokaż prawnikowi** — szkice są punktem wyjścia, nie poradą prawną.
@@ -97,6 +97,7 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - Produkty w trwającej promocji trafiają same do sekcji *Promocje* na stronie głównej (od największej obniżki) i pod filtr *Promocje* na liście produktów (`/sklep?filtr=promocje` — ten adres możesz wstawić do menu albo reklamy). Filtr *Dostępne od ręki* pokazuje produkty z dostępnością „Dostępny od ręki”.
 - *Dostępność → Chwilowo niedostępny* wyłącza możliwość zakupu, ale zostawia produkt w ofercie.
 - Zdjęcia najlepiej na białym tle, w poziomie, min. 2000 px szerokości — sklep sam przygotuje mniejsze wersje.
+- Zdjęcia dołączone do projektu (`seed/media`) sklep podaje sam, bez magazynu plików: `deploy/zdjecia.mjs` przygotowuje je przed budową. Po dodaniu nowego zdjęcia uruchom `node deploy/zdjecia.mjs --lista`. Zmienione zdjęcie zapisz pod nową nazwą, bo przeglądarki pamiętają stare przez 30 dni.
 
 **Konfigurator i tkaniny**
 

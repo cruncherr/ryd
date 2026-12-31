@@ -2,9 +2,9 @@
 
 import { Dialog } from '@base-ui/react/dialog'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { cn } from '@/lib/cn'
 
 export type GalleryImage = {
@@ -98,7 +98,7 @@ function Track({ images, sizes, label, startIndex = 0, onIndexChange, onSelect, 
           key={image.id}
           role="group"
         >
-          <Image
+          <Photo
             alt={image.alt}
             className={cn('packshot', onSelect && 'cursor-zoom-in')}
             fetchPriority={eagerFirst && index === 0 ? 'high' : undefined}
@@ -198,7 +198,7 @@ export function Gallery({ images, title }: Props) {
                 onClick={() => scrollToIndex(track.current, index)}
                 type="button"
               >
-                <Image alt="" className="packshot" fill quality={60} sizes="120px" src={image.url} />
+                <Photo alt="" className="packshot" fill quality={60} sizes="120px" src={image.url} />
               </button>
             </li>
           ))}

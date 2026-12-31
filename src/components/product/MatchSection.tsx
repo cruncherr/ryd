@@ -1,10 +1,10 @@
 'use client'
 
 import { Check, Plus } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice'
 import { buttonClass } from '@/components/ui/Button'
 import { trackAddToCart } from '@/lib/analytics'
@@ -163,7 +163,7 @@ export function MatchSection({ main, matches, extraItemPercent }: { main: Main; 
                 key={match.id}
               >
                 <span className="relative block aspect-[4/3] w-28 shrink-0 self-start overflow-hidden rounded-xl bg-stage sm:w-full">
-                  {line.imageUrl && <Image alt="" className="packshot" fill sizes="(min-width: 1280px) 280px, (min-width: 640px) 44vw, 112px" src={line.imageUrl} />}
+                  {line.imageUrl && <Photo alt="" className="packshot" fill sizes="(min-width: 1280px) 280px, (min-width: 640px) 44vw, 112px" src={line.imageUrl} />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <Link className="relative z-10 line-clamp-2 w-fit pr-9 leading-snug font-medium hover:underline sm:pr-0" href={`/produkt/${match.slug}`}>

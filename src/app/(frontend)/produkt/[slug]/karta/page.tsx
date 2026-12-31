@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { Photo } from '@/components/ui/Photo'
 import { PrintButton } from '@/components/product/PrintButton'
 import { DefinitionRows, FillingTable, Paragraphs, ProductDrawings, resolveManufacturer } from '@/components/product/ProductDetails'
 import { RichText, hasRichText } from '@/components/ui/RichText'
@@ -77,7 +77,7 @@ export default async function ProductSheetPage({ params }: PageProps<'/produkt/[
         </div>
         {image?.url && (
           <div className="stage aspect-[4/3] print:bg-white">
-            <Image
+            <Photo
               alt={image.alt?.trim() || product.title}
               className="packshot"
               fill
