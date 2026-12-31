@@ -32,16 +32,17 @@ export default async function ProjectReportPage({ params }: PageProps<'/praca/pr
   const pieces = report.parts.reduce((total, part) => total + part.quantity, 0)
   const sheets = nestings.reduce((total, item) => total + item.sheets.length, 0)
   const unplaced = nestings.flatMap((item) => item.unplaced)
-  const count = report.cabinets.length * report.copies
+  const count = report.boxes * report.copies
+  const loose = (report.cabinets.length - report.boxes) * report.copies
   const top = board(catalog, design.materials.worktop, 'worktop')
   const tops = worktopCount(report, top, catalog)
 
   return (
-    <div className="grid gap-12">
+    <div className="grid gap-12 *:min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="tabular text-lg">
           {report.copies > 1 && `Kompletów: ${report.copies}. Razem: `}
-          {count} {plural(count, 'szafka', 'szafki', 'szafek')}, {pieces} {plural(pieces, 'formatka', 'formatki', 'formatek')}, {sheets} {plural(sheets, 'arkusz', 'arkusze', 'arkuszy')}
+          {count} {plural(count, 'szafka', 'szafki', 'szafek')}{loose > 0 && `, ${loose} ${plural(loose, 'osobny element', 'osobne elementy', 'osobnych elementów')} (blendy, półki, fronty sprzętów)`}, {pieces} {plural(pieces, 'formatka', 'formatki', 'formatek')}, {sheets} {plural(sheets, 'arkusz', 'arkusze', 'arkuszy')}
         </p>
         <div className="flex flex-wrap gap-3 print:hidden">
           <a className={buttonClass({ variant: 'secondary' })} href={`/praca/projekty/${doc.id}/pliki/formatki`}>
@@ -103,7 +104,7 @@ export default async function ProjectReportPage({ params }: PageProps<'/praca/pr
             </tbody>
           </table>
         </div>
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6 lg:grid-cols-2 print:grid-cols-2">
           {WALLS.filter((wall) => design.cabinets.some((cabinet) => cabinet.wall === wall)).map((wall) => (
             <figure className="break-inside-avoid" key={wall}>
               <Elevation catalog={catalog} design={design} wall={wall} />

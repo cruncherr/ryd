@@ -59,6 +59,7 @@ export function CatalogForm({ catalog }: { catalog: Catalog }) {
   return (
     <form
       className="grid gap-12"
+      data-wide=""
       onSubmit={(event) => {
         event.preventDefault()
         run(() => saveCatalog(draft), () => setDirty(false))
@@ -68,14 +69,14 @@ export function CatalogForm({ catalog }: { catalog: Catalog }) {
         <h2 className="display-4">Płyty i blaty</h2>
         <ul className="mt-4 grid gap-5">
           {draft.boards.map((item) => (
-            <li className="grid grid-cols-2 gap-3 border-b border-line pb-5 sm:grid-cols-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_5rem_6rem_6rem_7rem_3.5rem_4.5rem_4.5rem_2.75rem]" key={item.id}>
+            <li className="grid grid-cols-2 gap-3 border-b border-line pb-5 sm:grid-cols-4 xl:grid-cols-[minmax(0,2.6fr)_minmax(0,1.2fr)_5rem_6rem_6rem_7rem_3.5rem_4.5rem_4.5rem_2.75rem]" key={item.id}>
               <label className="col-span-2 min-w-0 xl:col-span-1">
                 <span className="mb-1 block text-[0.8125rem] font-medium">Nazwa</span>
                 <input className="field-input min-h-11 px-3 py-2" maxLength={120} onChange={(event) => boardAt(item.id, { name: event.target.value })} required value={item.name} />
               </label>
               <label className="min-w-0">
                 <span className="mb-1 block text-[0.8125rem] font-medium">Na co</span>
-                <select className="field-input min-h-11 px-3 py-2" onChange={(event) => boardAt(item.id, { use: event.target.value as Board['use'], ...(event.target.value !== 'board' && { ordered: false }) })} value={item.use}>
+                <select className="select-arrow field-input min-h-11 px-3 py-2" onChange={(event) => boardAt(item.id, { use: event.target.value as Board['use'], ...(event.target.value !== 'board' && { ordered: false }) })} value={item.use}>
                   {USES.map(({ value, label }) => (
                     <option key={value} value={value}>
                       {label}
@@ -147,7 +148,7 @@ export function CatalogForm({ catalog }: { catalog: Catalog }) {
           <NumberField decimals empty label="Marża" max={500} onChange={(margin) => set({ margin })} placeholder="brak" unit="%" value={draft.margin} />
           <label>
             <span className="mb-1 block text-[0.8125rem] font-medium">VAT</span>
-            <select className="field-input min-h-11 px-3 py-2" onChange={(event) => set({ vat: Number(event.target.value) as Catalog['vat'] })} value={draft.vat}>
+            <select className="select-arrow field-input min-h-11 px-3 py-2" onChange={(event) => set({ vat: Number(event.target.value) as Catalog['vat'] })} value={draft.vat}>
               <option value={23}>23%</option>
               <option value={8}>8%</option>
               <option value={0}>0%</option>

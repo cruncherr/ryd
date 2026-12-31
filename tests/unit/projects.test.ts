@@ -7,7 +7,7 @@ import { buildReport } from '@/lib/projects/cutlist'
 import { LIBRARY, template } from '@/lib/projects/library'
 import { cutlistCsv, machineDrills, machineZip, mprProgram } from '@/lib/projects/mpr'
 import { nest } from '@/lib/projects/nesting'
-import { buildQuote, nestAll } from '@/lib/projects/quote'
+import { buildQuote, nestAll, worktopPieces } from '@/lib/projects/quote'
 import { boxOf, checkRoom, freeOffset, overlaps, worktops } from '@/lib/projects/room'
 import { catalogSchema, clientSchema, designSchema, emptyPricing, type Cabinet, type Catalog, type Design } from '@/lib/projects/types'
 
@@ -238,6 +238,54 @@ describe('pliki maszynowe', () => {
   it('nazwa zaczynająca się znakiem równości nie staje się formułą w Excelu', () => {
     const rows = buildReport(designOf(place('bok-ozdobny', { name: '=1+1' })), catalog)
     expect(cutlistCsv(rows, catalog)).toContain(`"'=1+1"`)
+  })
+})
+
+describe('komplety, blaty i elementy na zamówienie', () => {
+  const one = designOf(place('dolna-szuflady'), place('front-zmywarka', { offset: 600 }))
+  const quoteOf = (design: Design, prices = priced()) => {
+    const report = buildReport(design, prices)
+    return { report, quote: buildQuote(report, nestAll(report, prices), design, prices, emptyPricing()) }
+  }
+  it('dwa komplety to podwójne formatki, okucia i robocizna, ale jeden transport', () => {
+    const single = quoteOf(one)
+    const double = quoteOf({ ...one, copies: 2 })
+    const pieces = (report: typeof single.report) => report.parts.reduce((total, part) => total + part.quantity, 0)
+    expect(pieces(double.report)).toBe(2 * pieces(single.report))
+    expect(double.report.hardware.slide).toBe(6)
+    expect(double.report.drawers).toBe(6)
+    expect(double.quote.lines.find(({ name }) => name === 'Transport')?.quantity).toBe(1)
+  })
+  it('sam front i blenda nie liczą się jako wykonana szafka', () => {
+    expect(quoteOf(one).quote.lines.find(({ name }) => name === 'Wykonanie szafek')?.quantity).toBe(1)
+  })
+  it('projekt zapisany przed dodaniem kompletów wczytuje się jako jeden', () => {
+    const { copies, ...old } = one
+    expect(copies).toBe(1)
+    expect(designSchema.parse(old).copies).toBe(1)
+  })
+  it('z blatu 4100 wychodzi jeden odcinek 2330, więc trzy odcinki to trzy blaty', () => {
+    expect(worktopPieces([2330, 2330, 2330], 4100, 4)).toBe(3)
+    expect(worktopPieces([2000, 2000], 4100, 4)).toBe(1)
+    expect(worktopPieces([5000], 4100, 4)).toBe(2)
+    expect(worktopPieces([4100], 4100, 4)).toBe(1)
+    expect(worktopPieces([], 4100, 4)).toBe(0)
+  })
+  it('szklany front jest zamawiany z metra: bez rozkroju, okleiny i programu na maszynę', () => {
+    const { report, quote } = quoteOf(designOf(place('dolna-1d', { front: 'front-szklany' })))
+    const glass = report.parts.filter(({ ordered }) => ordered)
+    expect(glass).toHaveLength(1)
+    expect(Object.values(glass[0]!.edging)).toEqual([null, null, null, null])
+    expect(nestAll(report, catalog).some(({ material }) => material.ordered)).toBe(false)
+    expect(quote.lines.find(({ unit }) => unit === 'm²')?.quantity).toBeCloseTo(0.32, 2)
+    expect(cutlistCsv(report, catalog)).not.toContain('szklany')
+    expect(Object.keys(unzipSync(machineZip(report, catalog, 'x'))).some((name) => name.includes('drzwi'))).toBe(false)
+  })
+  it('półka leży, a listwa ma długość wzdłuż rysunku drewna', () => {
+    const shelf = build(place('polka')).panels[0]!
+    expect([shelf.length, shelf.width, shelf.thickness]).toEqual([800, 250, 18])
+    const strip = build(place('listwa')).panels[0]!
+    expect([strip.length, strip.width, strip.thickness]).toEqual([2400, 100, 18])
   })
 })
 

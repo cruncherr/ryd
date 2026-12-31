@@ -100,7 +100,7 @@ export default async function OfferPage({ params }: PageProps<'/praca/projekty/[
         </p>
       </section>
 
-      <div className="mt-8 grid gap-6">
+      <div className="mt-8 grid gap-6 print:grid-cols-2">
         {WALLS.filter((wall) => design.cabinets.some((cabinet) => cabinet.wall === wall)).map((wall) => (
           <div className="break-inside-avoid" key={wall}>
             <Elevation catalog={catalog} design={design} wall={wall} />

@@ -47,6 +47,13 @@ const finite = (value: number | null, min: number, max: number): number | null =
 
 /** Odrzuca wartości niemożliwe — model może się pomylić o rząd wielkości. */
 export function cleanAnswer(answer: Answer): Proposal {
+  // Wymiar spoza zakresu znika z pola, więc zostawiamy po nim ślad: listwa na całą ścianę musi zostać podzielona.
+  const rejected = answer.cabinets.slice(0, 80).flatMap((item, index) =>
+    ([['width', 'szerokość', 4000], ['height', 'wysokość', 3000], ['depth', 'głębokość', 1200]] as const).flatMap(([key, label, max]) => {
+      const value = item[key]
+      return value !== null && value > max ? [`Szafka ${index + 1}${item.name.trim() ? ` (${item.name.trim().slice(0, 60)})` : ''}: odczytana ${label} ${Math.round(value)} mm nie mieści się w jednym elemencie. Podziel go na kilka.`] : []
+    }),
+  )
   return {
     copies: finite(answer.copies, 1, 100),
     room: { width: finite(answer.room.width, 300, 20000), depth: finite(answer.room.depth, 300, 20000), height: finite(answer.room.height, 1000, 6000), sure: answer.room.sure },
@@ -71,7 +78,7 @@ export function cleanAnswer(answer: Answer): Proposal {
       drawers: finite(item.drawers, 0, 8),
       shelves: finite(item.shelves, 0, 12),
     })),
-    notes: answer.notes.map((note) => note.trim().slice(0, 300)).filter(Boolean).slice(0, 20),
+    notes: [...rejected, ...answer.notes].map((note) => note.trim().slice(0, 300)).filter(Boolean).slice(0, 30),
   }
 }
 

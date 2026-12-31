@@ -55,7 +55,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<'/praca/p
       </div>
       <form className="mt-7 grid gap-3 sm:grid-cols-[1fr_12rem_auto]" role="search">
         <input aria-label="Szukaj po nazwisku, adresie lub nazwie" className="field-input" defaultValue={query} name="q" placeholder="Nazwisko, adres albo nazwa" type="search" />
-        <select aria-label="Etap" className="field-input" defaultValue={status ?? ''} name="etap">
+        <select aria-label="Etap" className="select-arrow field-input" defaultValue={status ?? ''} name="etap">
           <option value="">Wszystkie etapy</option>
           {PROJECT_STATUSES.map(({ value, label }) => (
             <option key={value} value={value}>

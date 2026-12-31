@@ -16,12 +16,12 @@ Teksty po polsku, zrozumiałe dla stolarza. Milimetry całkowite. Dostęp tylko 
 - Brak cen → suma częściowa z jawną listą braków.
 
 ## Tasks
-- [ ] 1. `types.ts`, `catalog.ts`, `library.ts` — schematy, cennik domyślny bez cen, szafki; `tests/unit/projects.test.ts`
-- [ ] 2. `build.ts` — `buildCabinet(cabinet, design, catalog): Built` (panele, wiercenia, okucia); `room.ts` — położenie, ciągi, ostrzeżenia
-- [ ] 3. `cutlist.ts` (formatki), `nesting.ts` (rozkrój gilotynowy), `quote.ts` (wycena)
-- [ ] 4. `mpr.ts` (woodWOP, CSV, ZIP)
-- [ ] 5. Kolekcje `projects`, `project-files`, `project-cabinets`, global `project-settings`, migracja, akcje
-- [ ] 6. Strony: lista, nowy, klient, zadania, rozpiska, wycena, oferta, cennik
-- [ ] 7. Edytor 3D i widok ściany
-- [ ] 8. Zdjęcia, zaznaczanie wymiarów, odczyt AI i ekran sprawdzenia
-- [ ] 9. Testy w przeglądarce, dostępność, README, wdrożenie
+- [x] 1. `types.ts`, `catalog.ts`, `library.ts` — schematy, cennik domyślny bez cen, szafki; `tests/unit/projects.test.ts`
+- [x] 2. `build.ts` — `buildCabinet(cabinet, design, catalog): Built` (panele, wiercenia, okucia); `room.ts` — położenie, ciągi, ostrzeżenia
+- [x] 3. `cutlist.ts` (formatki), `nesting.ts` (rozkrój gilotynowy), `quote.ts` (wycena)
+- [x] 4. `mpr.ts` (woodWOP, CSV, ZIP)
+- [x] 5. Kolekcje `projects`, `project-files`, `project-cabinets`, global `project-settings`, migracja, akcje
+- [x] 6. Strony: lista, nowy, klient, zadania, rozpiska, wycena, oferta, cennik
+- [x] 7. Edytor 3D i widok ściany
+- [x] 8. Zdjęcia, zaznaczanie wymiarów, odczyt AI i ekran sprawdzenia
+- [x] 9. Testy w przeglądarce, dostępność, README, wdrożenie

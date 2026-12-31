@@ -160,7 +160,7 @@ export function Editor({ id, design: initial, revision, catalog, pricing, librar
         </div>
         <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <p className="tabular text-[0.9375rem]">
-            {report.copies > 1 && `Kompletów: ${report.copies} · `}{report.cabinets.length} {plural(report.cabinets.length, 'szafka', 'szafki', 'szafek')}{report.copies > 1 && ' w jednym'} · {report.parts.reduce((total, part) => total + part.quantity, 0)} formatek{report.copies > 1 && ' łącznie'} · {sheets} {plural(sheets, 'arkusz', 'arkusze', 'arkuszy')}
+            {report.copies > 1 && `Kompletów: ${report.copies} · `}{report.boxes} {plural(report.boxes, 'szafka', 'szafki', 'szafek')}{report.cabinets.length > report.boxes && ` + ${report.cabinets.length - report.boxes} el. osobnych`}{report.copies > 1 && ' w jednym'} · {report.parts.reduce((total, part) => total + part.quantity, 0)} formatek{report.copies > 1 && ' łącznie'} · {sheets} {plural(sheets, 'arkusz', 'arkusze', 'arkuszy')}
           </p>
           <p className="tabular font-medium">{quote.missing.length > 0 ? 'Cena: uzupełnij cennik' : `${formatPLN(quote.gross)} brutto`}</p>
         </div>

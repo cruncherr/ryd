@@ -69,13 +69,13 @@ export function buildQuote(report: Report, nestings: Nesting[], design: Design, 
   for (const row of hardwareRows(report.hardware)) add('Okucia', row.label, row.quantity, row.unit, catalog.hardware[row.key] ?? null)
 
   const { rates } = catalog
-  const count = report.cabinets.length * report.copies
+  const count = report.boxes * report.copies
   add('Praca', 'Rozkrój', nestings.reduce((total, item) => total + item.sheets.length, 0), 'ark.', rates.cutPerSheet)
   add('Praca', 'Oklejanie', Math.ceil(meters), 'mb', rates.edgingPerMeter)
   add('Praca', 'Wykonanie szafek', count, 'szt.', rates.perCabinet)
   add('Praca', 'Wykonanie szuflad', report.drawers, 'szt.', rates.perDrawer)
   add('Praca', 'Montaż u klienta', count, 'szt.', rates.assemblyPerCabinet)
-  add('Praca', 'Transport', count > 0 ? 1 : 0, 'usł.', rates.transport)
+  add('Praca', 'Transport', report.cabinets.length > 0 ? 1 : 0, 'usł.', rates.transport)
 
   const groups = { Materiały: 0, Okucia: 0, Praca: 0 }
   for (const line of lines) groups[line.group] = fromGrosze(toGrosze(groups[line.group]) + toGrosze(line.total))

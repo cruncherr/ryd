@@ -29,7 +29,7 @@ export function PricingForm({ id, pricing, defaults }: { id: number; pricing: Pr
         <NumberField decimals label="Rabat" max={100} onChange={(discount) => set({ discount: discount ?? 0 })} unit="%" value={draft.discount} />
         <label>
           <span className="mb-1 block text-[0.8125rem] font-medium">VAT</span>
-          <select className="field-input min-h-11 px-3 py-2" onChange={(event) => set({ vat: event.target.value === '' ? null : (Number(event.target.value) as 0 | 8 | 23) })} value={draft.vat ?? ''}>
+          <select className="select-arrow field-input min-h-11 px-3 py-2" onChange={(event) => set({ vat: event.target.value === '' ? null : (Number(event.target.value) as 0 | 8 | 23) })} value={draft.vat ?? ''}>
             <option value="">{defaults.vat}% (cennik)</option>
             <option value="23">23%</option>
             <option value="8">8%</option>

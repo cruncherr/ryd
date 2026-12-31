@@ -23,3 +23,11 @@ Pomieszczenie prostokątne; bez skosów. Bez wierceń pod prowadnice i bez rowk�
 1. **Dział w istniejącym panelu (wybrane)** — wspólne logowanie, baza, hosting i wygląd.
 2. Osobna aplikacja — drugi hosting i logowanie bez korzyści.
 3. Wtyczka do programu CAD — wymaga licencji i komputera, nie działa na telefonie u klienta.
+
+## Uzupełnienie po próbie na prawdziwym projekcie architekta
+
+- Źródłem bywa wielostronicowy PDF w centymetrach: strony wybiera się z miniatur, a pojedynczy rysunek można wyciąć przed odczytem.
+- `design.copies`: liczba takich samych kompletów. Mnoży formatki, okucia, obrzeża, blaty i robociznę; transport jest jeden.
+- `board.ordered`: materiał kupowany gotowy na wymiar (szkło), liczony z metra, bez rozkroju, okleiny i programów.
+- Blaty liczone są z odcinków, a nie z sumy długości. Blendy, półki i same fronty nie liczą się jako szafki.
+- Element dłuższy niż dopuszcza program nie znika po cichu: odczyt dodaje uwagę, żeby go podzielić.

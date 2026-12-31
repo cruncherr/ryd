@@ -177,11 +177,11 @@ type SceneProps = Pick<CabinetProps, 'design' | 'catalog' | 'fronts' | 'onMove'>
 export default function Scene({ design, catalog, fronts, selected, onSelect, onMove, reset }: SceneProps) {
   const controlsRef = useRef<OrbitControls | null>(null)
   return (
-    <Canvas camera={{ fov: 42, near: 0.05, far: 120 }} dpr={[1, 2]} fallback={<p className="p-6">Ta przeglądarka nie pokazuje 3D. Skorzystaj z widoku ścian.</p>} frameloop="demand" onPointerMissed={() => onSelect(null)}>
+    <Canvas camera={{ fov: 42, near: 0.05, far: 120 }} dpr={[1, 2]} fallback={<p className="p-6">Ta przeglądarka nie pokazuje 3D. Skorzystaj z widoku ścian.</p>} flat frameloop="demand" onPointerMissed={() => onSelect(null)}>
       <color args={['#ebe6de']} attach="background" />
-      <ambientLight intensity={1.5} />
-      <directionalLight intensity={1.9} position={[3, 6, 5]} />
-      <directionalLight intensity={0.6} position={[-4, 3, -2]} />
+      <ambientLight intensity={2.1} />
+      <directionalLight intensity={1.3} position={[3, 6, 5]} />
+      <directionalLight intensity={0.35} position={[-4, 3, -2]} />
       <Camera controlsRef={controlsRef} design={design} reset={reset} />
       <group scale={MM}>
         <Room catalog={catalog} design={design} />

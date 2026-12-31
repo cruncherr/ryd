@@ -11,7 +11,7 @@ export function Select({ label, value, onChange, children, className }: { label:
   return (
     <label className={className ?? 'block min-w-0'}>
       <span className="mb-1 block text-[0.8125rem] font-medium">{label}</span>
-      <select className="field-input min-h-11 px-3 py-2" onChange={(event) => onChange(event.target.value)} value={value}>
+      <select className="select-arrow field-input min-h-11 px-3 py-2" onChange={(event) => onChange(event.target.value)} value={value}>
         {children}
       </select>
     </label>

@@ -1,25 +1,27 @@
 import { layoutSections } from '@/lib/projects/build'
 import { board } from '@/lib/projects/catalog'
 import { runs, wallLength, worktops } from '@/lib/projects/room'
-import type { Catalog, Design, Wall } from '@/lib/projects/types'
+import type { Cabinet, Catalog, Design, Wall } from '@/lib/projects/types'
 
 /** Widok ściany z wymiarami — do edytora, rozpiski i oferty. Rysunek jest wektorowy, więc drukuje się ostro. */
 export function Elevation({ design, catalog, wall, selected, onSelect, numbers = true }: { design: Design; catalog: Catalog; wall: Wall; selected?: string | null; onSelect?: (id: string) => void; numbers?: boolean }) {
   const length = wallLength(design.room, wall)
   const { height } = design.room
   const cabinets = design.cabinets.map((cabinet, index) => ({ cabinet, number: index + 1 })).filter(({ cabinet }) => cabinet.wall === wall)
-  const pad = 260
   const type = Math.max(length, height) / 48
+  const pad = type * 3.4
   const y = (value: number) => height - value
+  /** Pas nad lub pod innymi szafkami nie dostaje wymiaru na wspólnej linii, bo zasłoniłby ich wymiary. */
+  const covers = (cabinet: Cabinet, items: typeof cabinets) => cabinet.kind === 'panel' && items.some(({ cabinet: other }) => other.id !== cabinet.id && other.offset < cabinet.offset + cabinet.width - 1 && other.offset + other.width > cabinet.offset + 1 && other.width < cabinet.width)
   const row = (items: typeof cabinets, line: number) =>
-    runs(items.map(({ cabinet }) => cabinet)).flatMap((run) =>
+    runs(items.filter(({ cabinet }) => !covers(cabinet, items)).map(({ cabinet }) => cabinet)).flatMap((run) =>
       run.cabinets.map((cabinet) => (
         <g key={cabinet.id}>
           <line stroke="#5c574f" strokeWidth={3} x1={cabinet.offset} x2={cabinet.offset + cabinet.width} y1={line} y2={line} />
           {[cabinet.offset, cabinet.offset + cabinet.width].map((x) => (
             <line key={x} stroke="#5c574f" strokeWidth={3} x1={x} x2={x} y1={line - 25} y2={line + 25} />
           ))}
-          <text fill="#1c1a18" fontSize={type} textAnchor="middle" x={cabinet.offset + cabinet.width / 2} y={line - 18}>
+          <text fill="#1c1a18" fontSize={type} textAnchor="middle" x={cabinet.offset + cabinet.width / 2} y={line - type * 0.25}>
             {cabinet.width}
           </text>
         </g>
@@ -78,7 +80,7 @@ export function Elevation({ design, catalog, wall, selected, onSelect, numbers =
                 </g>
               )
             })}
-            {numbers && cabinet.width >= 100 && (
+            {numbers && cabinet.width >= type * 1.9 && (
               <g>
                 <circle cx={cabinet.offset + cabinet.width / 2} cy={y(bottom + cabinet.height / 2)} fill="#ffffff" r={type * 0.95} stroke="#1c1a18" strokeWidth={3} />
                 <text fill="#1c1a18" fontSize={type} textAnchor="middle" x={cabinet.offset + cabinet.width / 2} y={y(bottom + cabinet.height / 2) + type * 0.35}>
@@ -89,13 +91,13 @@ export function Elevation({ design, catalog, wall, selected, onSelect, numbers =
           </g>
         )
       })}
-      {row(cabinets.filter(({ cabinet }) => cabinet.kind !== 'wall'), height + 90)}
-      {row(cabinets.filter(({ cabinet }) => cabinet.kind === 'wall'), -60)}
-      <line stroke="#1c1a18" strokeWidth={3} x1={0} x2={length} y1={height + 200} y2={height + 200} />
-      <text fill="#1c1a18" fontSize={type} textAnchor="middle" x={length / 2} y={height + 182}>
+      {row(cabinets.filter(({ cabinet }) => cabinet.kind !== 'wall'), height + type * 1.5)}
+      {row(cabinets.filter(({ cabinet }) => cabinet.kind === 'wall'), -type * 0.5)}
+      <line stroke="#1c1a18" strokeWidth={3} x1={0} x2={length} y1={height + type * 2.9} y2={height + type * 2.9} />
+      <text fill="#1c1a18" fontSize={type} textAnchor="middle" x={length / 2} y={height + type * 2.65}>
         {length}
       </text>
-      <text fill="#1c1a18" fontSize={type} textAnchor="middle" transform={`rotate(-90 ${-70} ${height / 2})`} x={-70} y={height / 2}>
+      <text fill="#1c1a18" fontSize={type} textAnchor="middle" transform={`rotate(-90 ${-type} ${height / 2})`} x={-type} y={height / 2}>
         {height}
       </text>
     </svg>

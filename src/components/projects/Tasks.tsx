@@ -14,7 +14,7 @@ export function StatusSelect({ id, status }: { id: number; status: string }) {
   return (
     <label className="flex items-center gap-3">
       <span className="text-sm text-ink-soft">Etap</span>
-      <select className="field-input min-h-11 w-auto py-2 pr-9" disabled={pending} onChange={(event) => run(() => setStatus(id, event.target.value))} value={status}>
+      <select className="select-arrow field-input min-h-11 w-auto py-2 pr-9" disabled={pending} onChange={(event) => run(() => setStatus(id, event.target.value))} value={status}>
         {PROJECT_STATUSES.map(({ value, label }) => (
           <option key={value} value={value}>
             {label}

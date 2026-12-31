@@ -32,6 +32,8 @@ export type Report = {
   /** Liczba jednakowych kompletów. Formatki, okucia i obrzeża są już przez nią pomnożone; szafki i blaty dotyczą jednego. */
   copies: number
   cabinets: CabinetReport[]
+  /** Szafki z korpusem w jednym komplecie; same fronty, blendy i półki się nie liczą. */
+  boxes: number
   parts: Part[]
   hardware: Hardware
   drawers: number
@@ -41,6 +43,8 @@ export type Report = {
   plinths: Plinth[]
   warnings: Warning[]
 }
+
+export const isBox = ({ kind }: Pick<Cabinet, 'kind'>): boolean => kind !== 'panel' && kind !== 'front'
 
 const round = (value: number): number => Math.round(value * 10) / 10
 
@@ -109,7 +113,7 @@ export function buildReport(design: Design, catalog: Catalog): Report {
       if (id) edges[id] = (edges[id] ?? 0) + (length * part.quantity) / 1000
     }
   }
-  return { copies, cabinets, parts, hardware, drawers: copies * cabinets.reduce((total, { built }) => total + built.drawers, 0), edges, worktops: worktops(design, catalog), plinths: strips, warnings }
+  return { copies, cabinets, boxes: cabinets.filter(({ cabinet }) => isBox(cabinet)).length, parts, hardware, drawers: copies * cabinets.reduce((total, { built }) => total + built.drawers, 0), edges, worktops: worktops(design, catalog), plinths: strips, warnings }
 }
 
 export const hardwareRows = (hardware: Hardware): Array<{ key: HardwareKey; label: string; unit: string; quantity: number }> =>
