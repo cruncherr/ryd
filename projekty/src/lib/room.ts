@@ -54,7 +54,8 @@ export function worktops(design: Design, catalog: Catalog): Worktop[] {
   const level = design.cabinets.filter((cabinet) => cabinet.worktop).map((cabinet) => (cabinet.kind === 'panel' && cabinet.gap < 700 ? { ...cabinet, gap: 0 } : cabinet))
   return runs(level, (a, b) => topOf(a) === topOf(b) && a.gap === b.gap).map((run) => ({
     wall: run.wall,
-    gap: run.gap,
+    // Blat wyspy przykrywa też panel przykręcony z tyłu.
+    gap: run.gap - (run.gap < 700 ? 0 : (design.cabinets.find((item) => item.kind === 'panel' && item.wall === run.wall && item.gap + item.depth === run.gap && topOf(item) === topOf(run.cabinets[0]!) && item.offset < run.to && item.offset + item.width > run.from)?.depth ?? 0)),
     from: run.from,
     length: run.to - run.from,
     depth: material.sheetWidth,

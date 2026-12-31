@@ -34,8 +34,11 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
           <ButtonLink href="/cennik" variant="secondary">
             Cennik i producenci
           </ButtonLink>
-          <ButtonLink href="/nowy" variant="brand">
+          <ButtonLink href="/nowy" variant="secondary">
             Nowy projekt
+          </ButtonLink>
+          <ButtonLink href="/kreator" variant="brand">
+            Kreator kuchni
           </ButtonLink>
         </div>
       </div>

@@ -54,12 +54,14 @@ async function insert(base: Base, { client, status, design, catalog, pricing, ta
   return id
 }
 
-export async function createProject(input: unknown): Promise<CreateResult> {
+export async function createProject(input: unknown, start?: Design): Promise<CreateResult> {
   const parsed = clientSchema.safeParse(input)
   if (!parsed.success) return fail(firstIssue(parsed.error))
+  const ready = start && designSchema.safeParse(start)
+  if (ready && !ready.success) return fail('Tej kuchni nie da się zapisać. Zmień wymiary i spróbuj ponownie.')
   return change(async (base) => {
     const catalog = await loadCatalog()
-    return { id: await insert(base, { client: parsed.data, status: 'measure', design: emptyDesign(catalog), catalog, pricing: emptyPricing(), tasks: DEFAULT_TASKS.map((title) => ({ id: crypto.randomUUID(), title, done: false, due: null })) }) }
+    return { id: await insert(base, { client: parsed.data, status: 'measure', design: ready ? rebind(ready.data, catalog) : emptyDesign(catalog), catalog, pricing: emptyPricing(), tasks: DEFAULT_TASKS.map((title) => ({ id: crypto.randomUUID(), title, done: false, due: null })) }) }
   })
 }
 

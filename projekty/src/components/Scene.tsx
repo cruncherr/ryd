@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Plane, Vector3 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
+import { appliancesOf } from '@/lib/appliances'
 import { buildCabinet } from '@/lib/build'
 import { board } from '@/lib/catalog'
 import { originOf, plinths, WALL_ANGLE, wallLength, worktops } from '@/lib/room'
@@ -19,6 +20,8 @@ const INTO: Record<Wall, [number, number, number]> = { A: [0, 0, 1], B: [-1, 0, 
 
 /** Ściana, za którą stoi kamera, zasłaniałaby pokój: jej szafki są wtedy prawie przezroczyste. */
 const GHOST = 0.1
+/** Wyspa stoi daleko od ściany, więc nie znika razem z nią. */
+const AWAY = 700
 const behind = (room: Design['room'], x: number, z: number): Wall[] => [...(z < 0 ? ['A' as const] : []), ...(x > room.width ? ['B' as const] : []), ...(z > room.depth ? ['C' as const] : []), ...(x < 0 ? ['D' as const] : [])]
 type CabinetProps = {
   cabinet: Cabinet
@@ -81,6 +84,7 @@ function CabinetModel({ cabinet, design, catalog, selected, fronts, look, outlin
         return <PanelModel catalog={catalog} key={panel.id} look={look} opacity={opacity} outline={outline} panel={panel} pickable={opacity === 1} />
       })}
       {look !== 'edges' && fittings.map((item, index) => <Block color="#9a9a98" key={index} opacity={opacity} pickable={false} position={item.position} size={item.size} />)}
+      {look === 'solid' && appliancesOf(cabinet, board(catalog, materials.worktop, 'worktop').thickness, board(catalog, cabinet.carcass ?? materials.carcass).thickness).map((item, index) => <Block color={item.color} key={`sprzet-${index}`} opacity={opacity} pickable={false} position={item.position} size={item.size} />)}
       {selected && <lineSegments geometry={EDGES} position={[cabinet.width / 2, cabinet.height / 2, cabinet.depth / 2 + 10]} scale={[cabinet.width + 8, cabinet.height + 8, cabinet.depth + 48]}><lineBasicMaterial color={ACCENT} /></lineSegments>}
     </group>
   )
@@ -90,7 +94,7 @@ function Room({ design, catalog, hidden }: { design: Design; catalog: Catalog; h
   const { room } = design
   const top = board(catalog, design.materials.worktop, 'worktop')
   const front = board(catalog, design.materials.front)
-  const seen = (wall: Wall) => (hidden.includes(wall) ? GHOST : 1)
+  const seen = (wall: Wall, gap = 0) => (hidden.includes(wall) && gap < AWAY ? GHOST : 1)
   return (
     <>
       <mesh position={[room.width / 2, -1, room.depth / 2]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -114,12 +118,12 @@ function Room({ design, catalog, hidden }: { design: Design; catalog: Catalog; h
       })}
       {worktops(design, catalog).map((item, index) => (
         <group key={`blat-${index}`} position={originOf(room, { wall: item.wall, offset: item.from, gap: item.gap, elevation: item.top })} rotation={[0, WALL_ANGLE[item.wall], 0]}>
-          <Block color={top.color} opacity={seen(item.wall)} position={[0, 0, 0]} size={[item.length, item.thickness, item.depth]} />
+          <Block color={top.color} opacity={seen(item.wall, item.gap)} position={[0, 0, 0]} size={[item.length, item.thickness, item.depth]} />
         </group>
       ))}
       {plinths(design).filter((item) => item.depth > 50).map((item, index) => (
         <group key={`cokol-${index}`} position={originOf(room, { wall: item.wall, offset: item.from, gap: item.gap, elevation: 0 })} rotation={[0, WALL_ANGLE[item.wall], 0]}>
-          <Block color={front.color} opacity={seen(item.wall)} position={[0, 0, item.depth - front.thickness]} size={[item.length, item.height, front.thickness]} />
+          <Block color={front.color} opacity={seen(item.wall, item.gap)} position={[0, 0, item.depth - front.thickness]} size={[item.length, item.height, front.thickness]} />
         </group>
       ))}
     </>
@@ -173,7 +177,7 @@ export default function Scene({ design, catalog, fronts, look, outline, selected
       <group scale={MM}>
         <Room catalog={catalog} design={design} hidden={[...walls] as Wall[]} />
         {design.cabinets.filter((cabinet) => !hidden(cabinet)).map((cabinet) => (
-          <CabinetModel cabinet={cabinet} catalog={catalog} controlsRef={controlsRef} design={design} fronts={fronts} ghost={walls.includes(cabinet.wall)} key={cabinet.id} look={look} onMenu={onMenu} onMove={onMove} onOpen={onOpen} onSelect={onSelect} outline={outline} selected={selected.includes(cabinet.id)} />
+          <CabinetModel cabinet={cabinet} catalog={catalog} controlsRef={controlsRef} design={design} fronts={fronts} ghost={cabinet.gap < AWAY && walls.includes(cabinet.wall)} key={cabinet.id} look={look} onMenu={onMenu} onMove={onMove} onOpen={onOpen} onSelect={onSelect} outline={outline} selected={selected.includes(cabinet.id)} />
         ))}
       </group>
     </Canvas>

@@ -8,7 +8,7 @@ export function sampleProject() {
   const prices: Record<string, number> = { board: 260, back: 70, worktop: 380 }
   catalog.boards.forEach((item) => (item.price = prices[item.use]!))
   catalog.edges.forEach((item) => (item.price = 3))
-  Object.assign(catalog.hardware, { hinge: 9, slide: 75, handle: 14, leg: 3, hanger: 6, shelfPin: 0.3, confirmat: 0.2, dowel: 0.1, rail: 25 })
+  Object.assign(catalog.hardware, { hinge: 9, slide: 75, handle: 14, leg: 3, hanger: 6, shelfPin: 0.3, confirmat: 0.2, dowel: 0.1, rail: 25, lift: 160, pullout: 320 })
   catalog.rates = { cutPerSheet: 60, edgingPerMeter: 5, perCabinet: 120, perDrawer: 45, assemblyPerCabinet: 90, transport: 250 }
   catalog.margin = 30
   let number = 0

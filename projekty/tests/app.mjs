@@ -1,5 +1,5 @@
 // Przechodzi całą aplikację w przeglądarce, na komputerze i telefonie, z podstawioną bazą, zdjęciami i odczytem Claude.
-// Użycie: pnpm test:app [katalog na zrzuty ekranu] [calosc|edytor]. Wymaga Playwrighta z Chromium zainstalowanego w systemie.
+// Użycie: pnpm test:app [katalog na zrzuty ekranu] [calosc|edytor|kreator]. Wymaga Playwrighta z Chromium zainstalowanego w systemie.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import http from 'node:http'
@@ -53,7 +53,15 @@ function fakeClaude() {
     downloads: { save: async ({ filename, data }) => window.keepFile(filename, [...new Uint8Array(await data.arrayBuffer())]) },
     sample: {
       limits: async () => ({ images: { maxCount: 8 } }),
-      json: async (_text, { images }) => {
+      json: async (text, { images }) => {
+        if (!images) {
+          window.asked = [...(window.asked ?? []), text]
+          await new Promise((resolve) => setTimeout(resolve, 200))
+          if (window.refuse) throw Object.assign(new Error('limit'), { code: 'rate_limited' })
+          if (text.includes('Program ułożył')) return text.includes('SŁUPEK') && text.includes('"oven":"pod-plyta"') ? { ok: false, changes: { oven: 'slupek' }, missing: [] } : { ok: true, changes: {}, missing: ['Zmywarka w wyspie: wyspy nie ma w projekcie.'] }
+          if (text.includes('prosi o poprawkę')) return { changes: { uppers: 'klapy', lengthA: 'dużo' }, notes: ['Klapy są nad całym blatem.'] }
+          return { changes: { lower: 'szuflady', handles: false }, notes: [] }
+        }
         window.sentImages = images.length
         const cabinet = (data) => ({ template: 'dolna-1d', name: '', wall: 'A', offset: null, width: null, height: null, depth: null, elevation: null, doors: null, drawers: null, shelves: null, sure: true, ...data })
         return { copies: null, room: { width: 3000, depth: null, height: 2600, sure: true }, openings: [], cabinets: [cabinet({ width: 600 }), cabinet({ template: 'dolna-szuflady', sure: false })], notes: ['Uwaga z rysunku'] }
@@ -166,7 +174,82 @@ async function editor({ page, look, open, button, phone }) {
   await page.getByText('Deska próbna').first().waitFor()
 }
 
-/** `part`: 'edytor' sprawdza edytor, 'calosc' resztę aplikacji. Idą równolegle, każda w swojej przeglądarce. */
+async function planner({ page, look, open, button }) {
+  await page.getByRole('link', { name: 'Kreator kuchni' }).click()
+  await button('L w prawo').click()
+  await page.getByLabel(/^Główna ściana/).fill('3417')
+  await page.getByLabel(/^Główna ściana/).press('Enter')
+  await page.getByLabel(/^Prawa ściana/).fill('2650')
+  await page.getByLabel(/^Prawa ściana/).press('Enter')
+  const result = page.getByRole('region', { name: 'Projekt kuchni' })
+  const cabinets = async () => (await result.locator('dd').allInnerTexts()).join(' / ')
+  await result.getByText('Szafki wypełniają podaną długość').waitFor()
+  assert.match(await cabinets(), /Narożna/)
+  await look('kreator-wymiary')
+
+  // Opis: AI ustawia założenia, sprawdza wynik i samo dokłada pominięty słupek.
+  await page.getByLabel('Czego oczekujesz?').fill('Dużo szuflad, piekarnik SŁUPEK')
+  await button('Zrób projekt z opisu').click()
+  await page.getByText('AI znalazło różnicę między projektem a opisem i ją poprawiło.').waitFor()
+  assert.equal(await page.evaluate(() => window.asked.length), 3)
+  assert.match(await cabinets(), /Słupek z piekarnikiem 600/)
+  await page.getByText('Zmywarka w wyspie').waitFor()
+  await page.waitForTimeout(1200)
+  await look('kreator-opis')
+  for (const [label, title] of [['Z góry', 'kreator-rzut'], ['Ściana A', 'kreator-sciana'], ['Ściana B', 'kreator-bok']]) {
+    await result.getByRole('button', { name: label }).click()
+    await page.waitForTimeout(300)
+    await look(title)
+  }
+  // Poprawka zdaniem; wymiar spoza zakresu nie psuje projektu.
+  await page.getByLabel('Co poprawić?').fill('Górne szafki z klapami')
+  await button('Popraw projekt').click()
+  await page.getByText('Klapy są nad całym blatem.').waitFor()
+  assert.equal(await page.getByLabel(/^Główna ściana/).inputValue(), '3417')
+  await button('Wariant 2').click()
+  await result.getByText('Szafki po kolei').scrollIntoViewIfNeeded()
+  await look('kreator-poprawka')
+  await button('Cofnij zmianę').click()
+  await page.getByText('Klapy są nad całym blatem.').waitFor({ state: 'detached' })
+  // Bez AI opis czytają słowa kluczowe.
+  await page.evaluate(() => (window.refuse = true))
+  await page.getByLabel('Co poprawić?').fill('bez szafek górnych')
+  await button('Popraw projekt').click()
+  await page.getByText(/Limit użycia Claude .* po słowach kluczowych/).waitFor()
+  assert.doesNotMatch(await cabinets(), /górne/)
+  await button('Cofnij zmianę').click()
+  const order = await cabinets()
+  await button('Zapisz jako projekt').click()
+  for (const [label, value] of [['Imię klienta', 'Ewa'], ['Nazwisko klienta', 'Testowa'], ['Ulica, numer', 'Krótka 2'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]) await page.getByLabel(label).fill(value)
+  await look('kreator-klient')
+  await button('Utwórz projekt').click()
+  await page.getByRole('group', { name: 'Wizualizacja 3D projektu' }).waitFor()
+  await page.waitForTimeout(1200)
+  await look('kreator-edytor')
+  assert.equal(await page.getByText(/nachodzi na|wychodzi poza/).count(), 0)
+
+  // W edytorze kreator pamięta założenia, a wstawienie można cofnąć.
+  const list = page.getByRole('list', { name: 'Elementy projektu' })
+  const before = await list.locator('li').count()
+  await page.getByRole('group', { name: 'Zakładki narzędzi' }).getByRole('button', { name: 'Wstaw' }).click()
+  await button('Kreator kuchni').click()
+  assert.equal(await cabinets(), order)
+  await button('Prosta').click()
+  await button('Wstaw do projektu').click()
+  await list.waitFor()
+  assert.notEqual(await list.locator('li').count(), before)
+  await button('Cofnij').click()
+  assert.equal(await list.locator('li').count(), before)
+  await page.waitForTimeout(1000)
+  await page.reload()
+  await page.waitForSelector('canvas')
+  assert.equal(await list.locator('li').count(), before)
+  await open('Rozpiska')
+  await page.getByText('Zawias z prowadnikiem').first().waitFor()
+  await look('kreator-rozpiska')
+}
+
+/** `part`: 'edytor' sprawdza edytor, 'kreator' układanie kuchni, 'calosc' resztę aplikacji. Idą równolegle, każda w swojej przeglądarce. */
 async function walk(device, part, options) {
   const name = `${device}-${part}`
   const browser = await chromium.launch()
@@ -206,8 +289,8 @@ async function walk(device, part, options) {
     await page.goto(address)
     await button('Dodaj projekt pokazowy').waitFor()
     await look('pusta-lista')
-    if (part === 'edytor') {
-      await editor({ page, look, open, button, phone: device === 'telefon' })
+    if (part !== 'calosc') {
+      await (part === 'edytor' ? editor : planner)({ page, look, open, button, phone: device === 'telefon' })
       assert.deepEqual(problems, [])
       console.log(`${name}: dobrze`)
       return files
@@ -347,7 +430,7 @@ async function walk(device, part, options) {
 }
 
 const SCREENS = [['komputer', { viewport: { width: 1440, height: 950 } }], ['telefon', { ...devices['iPhone 14'], deviceScaleFactor: 1 }]]
-const [files] = await Promise.all((process.argv[3] ? [process.argv[3]] : ['calosc', 'edytor']).flatMap((part) => SCREENS.map(([device, options]) => walk(device, part, options))))
+const [files] = await Promise.all((process.argv[3] ? [process.argv[3]] : ['calosc', 'edytor', 'kreator']).flatMap((part) => SCREENS.map(([device, options]) => walk(device, part, options))))
 if (shots) {
   const { writeFileSync } = await import('node:fs')
   for (const [filename, data] of files) writeFileSync(path.join(shots, filename), data)

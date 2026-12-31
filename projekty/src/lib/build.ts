@@ -1,6 +1,6 @@
 import { board } from './catalog'
 import { evaluate, norm } from './formula'
-import type { Addition, Cabinet, CabinetShape, Catalog, Design, HardwareKey, Section, Side } from './types'
+import type { Addition, Cabinet, CabinetShape, Catalog, Design, HardwareKey, Hinge, Section, Side } from './types'
 
 /**
  * Z opisu szafki powstają formatki z położeniem, okleiną i wierceniami oraz okucia.
@@ -344,9 +344,10 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
 
   const joints = deep > 400 ? 3 : 2
   across('Wieniec dolny', 'horizontal', 0, B, deep, joints, 'wieniec_dolny')
-  if (cabinet.top === 'panel') across('Wieniec górny', 'horizontal', H - T, B, deep, joints, 'wieniec_górny')
+  let roof: Panel
+  if (cabinet.top === 'panel') roof = across('Wieniec górny', 'horizontal', H - T, B, deep, joints, 'wieniec_górny')
   else {
-    across('Trawers przedni', 'stretcher', H - T, D - STRETCHER, STRETCHER, 2, 'trawers_przedni')
+    roof = across('Trawers przedni', 'stretcher', H - T, D - STRETCHER, STRETCHER, 2, 'trawers_przedni')
     across('Trawers tylny', 'stretcher', H - T, B, STRETCHER, 2, 'trawers_tylny')
   }
   if (cabinet.back) {
@@ -357,7 +358,7 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
   const { spans, dividers, problem } = layoutSections(cabinet, T)
   if (problem) issues.push(problem)
   scope = 'podzial:'
-  dividers.forEach((y) => across('Półka stała', 'horizontal', y, B, deep, joints))
+  const shelves = dividers.map((y) => across('Półka stała', 'horizontal', y, B, deep, joints))
 
   // ─── Fronty, półki i szuflady ─────────────────────────────────────────────
   const blind = Math.min(cabinet.blind, W - 100)
@@ -383,8 +384,34 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
     return shelf
   }
 
-  type Opening = { from: number; to: number; low: number; high: number; host: [Panel | null, Panel | null]; z: number; sheet: typeof front }
-  const doorsIn = ({ from, to, low, high, host, z, sheet }: Opening, count: number, hinged: 'left' | 'right', lines: (side: Panel) => number[]) => {
+  type Opening = { from: number; to: number; low: number; high: number; host: [Panel | null, Panel | null]; /** Element nad frontem, do którego mocuje się klapę. */ roof: Panel | null; z: number; sheet: typeof front }
+  const doorsIn = ({ from, to, low, high, host, roof, z, sheet }: Opening, count: number, hinged: Hinge, lines: (side: Panel) => number[]) => {
+    if (hinged === 'up') {
+      const flap = addFront('Klapa', 'front', from, low, to - from, high - low, z, sheet)
+      need('lift', 1, flap)
+      addHandle(flap, flap.position[0] + flap.size[0] / 2, flap.position[1] + Math.min(40, flap.size[1] / 2), false)
+      if (to - from > 1200) issues.push(`Klapa ma ${Math.round(to - from)} mm szerokości — zalecane jest najwyżej 1200 mm.`)
+      if (!roof) return void issues.push('Klapa nie ma nad sobą wieńca ani półki stałej, do których można przykręcić zawiasy.')
+      const amount = to - from > 900 ? 3 : 2
+      const margin = Math.min(110, flap.size[0] / 4)
+      const ahead = Math.min(z, roof.position[2] + roof.size[2])
+      for (let index = 0; index < amount; index += 1) {
+        const x = round(flap.position[0] + margin + (index * (flap.size[0] - 2 * margin)) / (amount - 1))
+        need('hinge', 1, flap)
+        flap.drills.push({ at: [x, round(flap.position[1] + flap.size[1] - 22.5), z], dir: [0, 0, 1], diameter: 35, depth: 13, through: false })
+        for (const shift of [-16, 16]) roof.drills.push({ at: [round(x + shift), roof.position[1], ahead - SYSTEM_LINE], dir: Y, diameter: 5, depth: 12, through: false, mate: flap.key })
+      }
+      return
+    }
+    if (hinged === 'none') {
+      const face = addFront('Front wysuwany', 'front', from, low, to - from, high - low, z, sheet)
+      need('pullout', 1, face)
+      const reach = Math.min(rules.handleSpacing / 2 + 50, face.size[1] / 2)
+      const top = face.position[1] + face.size[1]
+      const upright = to - from < 300
+      addHandle(face, face.position[0] + face.size[0] / 2, cabinet.kind === 'tall' && high - low > 1200 ? Math.min(1000, top - reach) : top - (upright ? reach : Math.min(60, face.size[1] / 2)), upright)
+      return
+    }
     const wing = (to - from) / count
     const height = high - low
     if (wing > 600) issues.push(`Drzwi mają ${Math.round(wing)} mm szerokości — zalecane jest najwyżej 600 mm.`)
@@ -460,10 +487,11 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
     fittings.push({ position: [from, y - 13, D / 2 - 13], size: [to - from, 26, 26] })
   }
 
-  for (const { section, from, to, open, front: [low, high] } of spans) {
+  const lids = spans.map((_, index) => (index === spans.length - 1 ? roof : (shelves.find((shelf) => Math.abs(shelf.position[1] - spans[index]!.open[1]) < 0.2) ?? null)))
+  for (const [at, { section, from, to, open, front: [low, high] }] of spans.entries()) {
     scope = `${section.id}:`
     const clear = open[1] - open[0]
-    const opening: Opening = { from: x0, to: x1, low, high, host: [left, right], z: D, sheet: front }
+    const opening: Opening = { from: x0, to: x1, low, high, host: [left, right], roof: lids[at]!, z: D, sheet: front }
     if (section.rail && section.kind !== 'drawers') railIn(T, W - T, open[1] - 60)
     if (section.kind === 'doors' || section.kind === 'open') {
       for (let index = 1; index <= section.shelves; index += 1) band(shelfBetween([left, right], T, W - T, round(open[0] + (clear * index) / (section.shelves + 1) - T / 2), open, 20), edge, Z)
@@ -471,7 +499,7 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
     if (section.kind === 'doors' && section.count > 0) {
       if (blind > 0 && section.count > 1) issues.push('Szafka narożna powinna mieć jedno skrzydło — drugie nie ma do czego się zamocować.')
       // Przy narożniku zawias jest po stronie boku, a nie ślepej części.
-      doorsIn(opening, section.count, blind > 0 ? (cabinet.blindSide === 'left' ? 'right' : 'left') : section.hinge, () => dividers.map((line) => line + T / 2))
+      doorsIn(opening, section.count, blind > 0 && (section.hinge === 'left' || section.hinge === 'right') ? (cabinet.blindSide === 'left' ? 'right' : 'left') : section.hinge, () => dividers.map((line) => line + T / 2))
     }
     if (section.kind === 'drawers' && section.count > 0) {
       if (blind > 0) issues.push('Szuflady w szafce narożnej mogą zahaczać o sąsiednie fronty.')
@@ -654,7 +682,7 @@ export function buildCabinet(cabinet: Pick<Cabinet, 'id'> & CabinetShape, design
         const { covers, inset } = addition
         const sheet = addition.material === 'carcass' ? front : sheetOf(addition)
         const edgeOf = (bound: typeof l, side: keyof typeof covers) => (inset ? bound.plane : bound.edge(covers[side]))
-        const opening: Opening = { from: edgeOf(l, 'left'), to: edgeOf(r, 'right'), low: edgeOf(b, 'bottom'), high: edgeOf(t, 'top'), host: [l.panel, r.panel], z: inset ? D - sheet.thickness : D, sheet }
+        const opening: Opening = { from: edgeOf(l, 'left'), to: edgeOf(r, 'right'), low: edgeOf(b, 'bottom'), high: edgeOf(t, 'top'), host: [l.panel, r.panel], roof: t.panel, z: inset ? D - sheet.thickness : D, sheet }
         const first = panels.length
         if (addition.kind === 'doors') doorsIn(opening, addition.count, addition.hinge, linesAt)
         else {

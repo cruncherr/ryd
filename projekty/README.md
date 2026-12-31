@@ -33,6 +33,16 @@ Działa podobnie do programów stolarskich typu Corpus. Projekt: biblioteka po l
 - Element ukryty w edytorze szafki nie idzie do rozpiski. Szafka ukryta w projekcie znika tylko z widoku.
 - Formatka wiercona z dwóch stron ma drugi program `.mpr`.
 
+## Kreator kuchni
+
+Strona `#kreator` i przycisk „Kreator kuchni” w zakładce Wstaw. Wejście: wymiary całej zabudowy i opis.
+
+- `src/lib/brief.ts`: założenia (układ, długości, sprzęty, materiały). Zapisują się w projekcie w polu `kitchen`.
+- `src/lib/kitchen.ts`: układa szafki bez AI. Porównuje wiele układów, dobiera szerokości tak, żeby wypełnić ciąg co do milimetra, i ocenia je tymi samymi zasadami, które widać w „Kontroli projektu”. Każdy wariant przechodzi przez `buildReport`.
+- `src/lib/kitchenAi.ts`: AI zamienia opis na zmiany założeń, a po ułożeniu porównuje wynik z opisem i poprawia założenia (najwyżej dwa razy). Program odrzuca poprawkę, która psuje układ. Bez AI opis czytają słowa kluczowe.
+
+Biblioteka mebli jest w `src/lib/library.ts`. Każdy szablon i każdy proponowany rozmiar sprawdza test. Odczyt rysunku zna tylko `CORE_KEYS`.
+
 ## Producenci
 
 `src/lib/producers.ts`: płyty laminowane, akryl i lakier, systemy szuflad, okucia i akcesoria.

@@ -18,7 +18,7 @@ export const defaultCatalog = (): Catalog => ({
     { id: 'abs-08', name: 'Obrzeże ABS 0,8', thickness: 0.8, price: null },
     { id: 'abs-2', name: 'Obrzeże ABS 2', thickness: 2, price: null },
   ],
-  hardware: { hinge: null, slide: null, handle: null, leg: null, hanger: null, shelfPin: null, confirmat: null, dowel: null, rail: null },
+  hardware: { hinge: null, slide: null, handle: null, leg: null, hanger: null, shelfPin: null, confirmat: null, dowel: null, rail: null, lift: null, pullout: null },
   models: {},
   drawer: WOODEN_DRAWER,
   accessories: [],

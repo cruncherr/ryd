@@ -6,7 +6,7 @@ import { defaultCatalog, emptyDesign, rebind } from '@/lib/catalog'
 import { buildReport } from '@/lib/cutlist'
 import { dependents, explode, newAddition, renameCode, spacesOf } from '@/lib/elements'
 import { evaluate, typed } from '@/lib/formula'
-import { LIBRARY, template } from '@/lib/library'
+import { CORE_KEYS, LIBRARY, template } from '@/lib/library'
 import { machineDrills, machineZip } from '@/lib/mpr'
 import { pushed, snap } from '@/lib/room'
 import { cabinetSchema, designSchema, type Addition, type Cabinet, type Design } from '@/lib/types'
@@ -243,5 +243,19 @@ describe('przestrzenie', () => {
     const spaces = spacesOf(built, cabinet)
     expect(spaces.length).toBeGreaterThan(1)
     for (const { x, y } of spaces) expect(board.position[0] < x[1] - 1 && board.position[0] + board.size[0] > x[0] + 1 && board.position[1] < y[1] - 1 && board.position[1] + board.size[1] > y[0] + 1).toBe(false)
+  })
+})
+
+describe('biblioteka', () => {
+  it('każdy proponowany wymiar buduje się bez uwag', () => {
+    const bad: string[] = []
+    for (const { key, widths = [null], heights = [null] } of LIBRARY) for (const width of widths) for (const height of heights) {
+      const { issues } = build(place(key, { ...(width && { width }), ...(height && { height }) }))
+      if (issues.length > 0) bad.push(`${key} ${width}×${height}: ${issues.join(' ')}`)
+    }
+    expect(bad).toEqual([])
+  })
+  it('odczyt rysunku zna tylko istniejące szablony', () => {
+    for (const key of CORE_KEYS) expect(template(key), key).toBeDefined()
   })
 })

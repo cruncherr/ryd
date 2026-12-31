@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, PencilRuler, Plus, Save, Trash2 } from 'lucide-reac
 import type { ReactNode } from 'react'
 
 import { canCover } from '@/lib/build'
-import { CABINET_KINDS, SECTION_KINDS, WALL_LABELS, WALLS, type Cabinet, type Catalog, type Section, type SectionKind, type Wall } from '@/lib/types'
+import { CABINET_KINDS, HINGES, SECTION_KINDS, WALL_LABELS, WALLS, type Cabinet, type Catalog, type Section, type SectionKind, type Wall } from '@/lib/types'
 
 import { NumberField } from './NumberField'
 
@@ -63,9 +63,8 @@ function SectionRow({ section, index, count, coverable, onChange, onMove, onRemo
         {(kind === 'doors' || kind === 'open') && <NumberField label="Półki" max={12} onChange={(value) => onChange({ shelves: value ?? 0 })} unit="" value={section.shelves} />}
       </div>
       {kind === 'doors' && section.count === 1 && (
-        <Select className="mt-2 block" label="Zawiasy" onChange={(value) => onChange({ hinge: value as Section['hinge'] })} value={section.hinge}>
-          <option value="left">Po lewej</option>
-          <option value="right">Po prawej</option>
+        <Select className="mt-2 block" label="Otwieranie" onChange={(value) => onChange({ hinge: value as Section['hinge'] })} value={section.hinge}>
+          {HINGES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </Select>
       )}
       {coverable && <Check checked={section.cover} label="Drzwi zasłaniają też sekcję pod spodem" onChange={(cover) => onChange({ cover })} />}

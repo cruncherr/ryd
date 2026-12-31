@@ -5,7 +5,7 @@ import { useTransition } from 'react'
 
 import { Button } from '@/ui/Button'
 import { createProject, deleteProject, updateClient } from '@/lib/actions'
-import type { Client } from '@/lib/types'
+import type { Client, Design } from '@/lib/types'
 
 const FIELDS: Array<{ name: keyof Client; label: string; required?: boolean; type?: string; autoComplete: string; placeholder?: string; wide?: boolean; pattern?: string; title?: string }> = [
   { name: 'title', label: 'Nazwa projektu', required: true, autoComplete: 'off', placeholder: 'np. Kuchnia', wide: true },
@@ -19,7 +19,7 @@ const FIELDS: Array<{ name: keyof Client; label: string; required?: boolean; typ
 ]
 
 /** Dane klienta. Bez imienia, nazwiska i adresu projektu nie da się założyć. */
-export function ClientForm({ id, client }: { id?: number; client?: Client }) {
+export function ClientForm({ id, client, design }: { id?: number; client?: Client; /** Gotowa kuchnia z kreatora. */ design?: Design }) {
   const [pending, start] = useTransition()
   const router = useRouter()
   return (
@@ -36,8 +36,8 @@ export function ClientForm({ id, client }: { id?: number; client?: Client }) {
               else toast.error(result.message)
               return
             }
-            const result = await createProject(data)
-            if (result.ok) router.push(`/projekt/${result.id}/zdjecia`)
+            const result = await createProject(data, design)
+            if (result.ok) router.push(`/projekt/${result.id}${design ? '' : '/zdjecia'}`)
             else toast.error(result.message)
           } catch {
             toast.error('Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.')
@@ -51,7 +51,7 @@ export function ClientForm({ id, client }: { id?: number; client?: Client }) {
             {label}
             {!required && <span className="font-normal text-ink-soft"> (nieobowiązkowe)</span>}
           </span>
-          <input className="field-input" defaultValue={client?.[name] ?? ''} maxLength={160} name={name} required={required} type={type} {...field} />
+          <input className="field-input" defaultValue={client?.[name] ?? (design && name === 'title' ? 'Kuchnia' : '')} maxLength={160} name={name} required={required} type={type} {...field} />
         </label>
       ))}
       <div className="sm:col-span-2">

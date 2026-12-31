@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { briefSchema } from './brief'
+
 /**
  * Projekt mebli na wymiar. Wszystkie wymiary w pełnych milimetrach.
  * Czysta logika — ten sam opis działa w edytorze, na serwerze i w testach.
@@ -22,6 +24,16 @@ export const SECTION_KINDS = [
 ] as const
 export type SectionKind = (typeof SECTION_KINDS)[number]['value']
 
+/** Jak otwiera się front: zawias po lewej lub prawej, klapa do góry albo front przykręcony do kosza cargo. */
+export const HINGES = [
+  { value: 'left', label: 'Zawiasy po lewej' },
+  { value: 'right', label: 'Zawiasy po prawej' },
+  { value: 'up', label: 'Klapa do góry' },
+  { value: 'none', label: 'Wysuwany (cargo, kosz)' },
+] as const
+export type Hinge = (typeof HINGES)[number]['value']
+const hinge = z.enum(['left', 'right', 'up', 'none'])
+
 export const sectionSchema = z.object({
   id,
   kind: z.enum(['doors', 'drawers', 'open', 'niche']),
@@ -30,7 +42,7 @@ export const sectionSchema = z.object({
   /** Liczba skrzydeł drzwi albo szuflad. */
   count: z.number().int().min(0).max(8),
   shelves: z.number().int().min(0).max(12),
-  hinge: z.enum(['left', 'right']),
+  hinge,
   rail: z.boolean(),
   /** Drzwi sięgają też na wnękę lub otwartą sekcję pod spodem, np. jedno skrzydło przed pralką. */
   cover: z.boolean().default(false),
@@ -80,7 +92,7 @@ export const additionSchema = z.object({
   gaps: formula.default(''),
   /** Cofnięcie od przodu korpusu. */
   setback: mm(0, 1000).default(0),
-  hinge: z.enum(['left', 'right']).default('left'),
+  hinge: hinge.default('left'),
   /** Front wpuszczony między boki zamiast nałożonego. */
   inset: z.boolean().default(false),
   covers: z.object({ left: cover, right: cover, bottom: cover, top: cover }).default({ left: 'auto', right: 'auto', bottom: 'auto', top: 'auto' }),
@@ -180,6 +192,8 @@ export const designSchema = z.object({
   copies: z.number().int().min(1).max(100).default(1),
   /** Osprzęt z cennika, np. podnośniki i kosze. Ilość dotyczy jednego kompletu. */
   accessories: z.array(z.object({ id, quantity: z.number().int().min(1).max(999) })).max(100).default([]),
+  /** Założenia, z których automat ułożył kuchnię: dzięki nim można ją później poprawić jednym zdaniem. */
+  kitchen: briefSchema.optional().catch(undefined),
 })
 export type Design = z.infer<typeof designSchema>
 
@@ -217,6 +231,8 @@ export const HARDWARE = [
   { value: 'confirmat', label: 'Konfirmat 7×50', unit: 'szt.' },
   { value: 'dowel', label: 'Kołek 8×35', unit: 'szt.' },
   { value: 'rail', label: 'Drążek na ubrania', unit: 'mb' },
+  { value: 'lift', label: 'Podnośnik klapy', unit: 'kpl.' },
+  { value: 'pullout', label: 'Kosz wysuwany (cargo)', unit: 'kpl.' },
 ] as const
 export type HardwareKey = (typeof HARDWARE)[number]['value']
 
@@ -247,7 +263,8 @@ export const catalogSchema = z.object({
   version: z.literal(1),
   boards: z.array(boardSchema).min(1).max(200),
   edges: z.array(edgeSchema).min(1).max(100),
-  hardware: z.record(hardwareKey, price),
+  // Projekty sprzed dodania nowych okuć nie mają ich w cenniku.
+  hardware: z.preprocess((value) => (value && typeof value === 'object' ? { lift: null, pullout: null, ...value } : value), z.record(hardwareKey, price)),
   /** Producent i model każdego okucia. */
   models: z.partialRecord(hardwareKey, text(120)).default({}),
   drawer: drawerSchema.default({ name: '', kind: 'wood', bottom: null, back: null, length: null, backs: [], confirmed: true }),

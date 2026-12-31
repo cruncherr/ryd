@@ -6,6 +6,7 @@ import { PlainError } from '@/lib/storage'
 import CatalogPage from '@/pages/Catalog'
 import ClientPage from '@/pages/Client'
 import EditorPage from '@/pages/EditorPage'
+import KitchenPage from '@/pages/Kitchen'
 import NewPage from '@/pages/New'
 import OfferPage from '@/pages/Offer'
 import PartsPage from '@/pages/Parts'
@@ -20,7 +21,7 @@ import { Toaster } from '@/ui/Toaster'
 /** Strony są funkcjami: wczytują dane i zwracają gotowy widok. */
 type Page = (props: PageProps) => Promise<ReactNode> | ReactNode
 const PROJECT: Record<string, Page> = { '': EditorPage, zdjecia: PhotosPage, rozpiska: PartsPage, wycena: QuotePage, oferta: OfferPage, zadania: TasksPage, klient: ClientPage }
-const SINGLE: Record<string, Page> = { '': ProjectsPage, nowy: NewPage, cennik: CatalogPage }
+const SINGLE: Record<string, Page> = { '': ProjectsPage, nowy: NewPage, cennik: CatalogPage, kreator: KitchenPage }
 
 async function render(path: string, query: string): Promise<ReactNode> {
   const [first = '', id = '', part = ''] = path.split('/').slice(1)

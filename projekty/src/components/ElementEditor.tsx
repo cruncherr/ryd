@@ -1,4 +1,4 @@
-import { AlignVerticalSpaceAround, ArrowLeft, Box, Check as CheckIcon, Copy, Columns2, DoorClosed, DoorOpen, Drill, Eye, EyeOff, GalleryVertical, LayoutPanelTop, Minus, PanelLeft, PanelRight, PencilRuler, Redo2, Rows2, Rows3, ScanLine, Shirt, Square, Trash2, Undo2, X, ZoomIn, type LucideIcon } from 'lucide-react'
+import { AlignVerticalSpaceAround, ArrowLeft, Box, Check as CheckIcon, Copy, Columns2, DoorClosed, DoorOpen, Drill, Eye, EyeOff, GalleryVertical, LayoutPanelTop, Minus, PanelBottomOpen, PanelLeft, PanelRight, PanelTopOpen, PencilRuler, Redo2, Rows2, Rows3, ScanLine, Shirt, Square, Trash2, Undo2, X, ZoomIn, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -33,6 +33,8 @@ const INSERTS: Insert[] = [
   { key: 'left', label: 'Drzwi lewe', icon: PanelLeft, hint: 'Wskaż przestrzeń, którą zasłonią drzwi.', data: { kind: 'doors', hinge: 'left' } },
   { key: 'right', label: 'Drzwi prawe', icon: PanelRight, hint: 'Wskaż przestrzeń, którą zasłonią drzwi.', data: { kind: 'doors', hinge: 'right' } },
   { key: 'double', label: 'Podwójne', icon: DoorClosed, hint: 'Wskaż przestrzeń, którą zasłonią drzwi.', data: { kind: 'doors', count: 2 } },
+  { key: 'flap', label: 'Klapa', icon: PanelTopOpen, hint: 'Wskaż przestrzeń, którą zasłoni klapa.', data: { kind: 'doors', hinge: 'up' } },
+  { key: 'pullout', label: 'Cargo', icon: PanelBottomOpen, hint: 'Wskaż przestrzeń na kosz wysuwany.', data: { kind: 'doors', hinge: 'none' } },
   { key: 'drawers', label: 'Szuflady', icon: GalleryVertical, hint: 'Wskaż przestrzeń na szuflady.', data: { kind: 'drawers', count: 3 } },
   { key: 'rail', label: 'Drążek', icon: Shirt, hint: 'Wskaż przestrzeń na drążek.', data: { kind: 'rail' } },
 ]
@@ -238,7 +240,7 @@ export function ElementEditor({ cabinet, number, design, catalog, canUndo, canRe
           <>
             {INSERTS.map((item, index) => (
               <span className="flex shrink-0" key={item.key}>
-                {(index === 4 || index === 7) && <Divider />}
+                {(index === 4 || index === 9) && <Divider />}
                 <Tool disabled={!box} icon={item.icon} label={item.label} onClick={() => start(item)} pressed={insert?.key === item.key} title={item.hint} />
               </span>
             ))}

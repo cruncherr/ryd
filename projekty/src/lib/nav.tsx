@@ -8,7 +8,7 @@ const toHash = (path: string): string => path.split('/').filter(Boolean).join('-
 const fromHash = (hash: string): string => {
   const [name, id, part] = hash.replace(/^#/, '').split('-')
   if (name === 'projekt' && id) return `/projekt/${id}${part ? `/${part}` : ''}`
-  return name === 'nowy' || name === 'cennik' ? `/${name}` : '/'
+  return name === 'nowy' || name === 'cennik' || name === 'kreator' ? `/${name}` : '/'
 }
 
 let current = { path: fromHash(location.hash), query: '', version: 0 }

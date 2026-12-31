@@ -1,3 +1,4 @@
+import { appliancesOf } from '@/lib/appliances'
 import { buildCabinet, layoutSections } from '@/lib/build'
 import { board } from '@/lib/catalog'
 import { runs, wallLength, worktops } from '@/lib/room'
@@ -15,6 +16,7 @@ export function Elevation({ design, catalog, wall, selected, onSelect, onOpen, h
   const y = (value: number) => height - value
   /** Pas nad lub pod innymi szafkami nie dostaje wymiaru na wspólnej linii, bo zasłoniłby ich wymiary. */
   const covers = (cabinet: Cabinet, items: typeof cabinets) => cabinet.kind === 'panel' && items.some(({ cabinet: other }) => other.id !== cabinet.id && other.offset < cabinet.offset + cabinet.width - 1 && other.offset + other.width > cabinet.offset + 1 && other.width < cabinet.width)
+  const hung = ({ kind, elevation }: Cabinet) => kind === 'wall' || (kind === 'panel' && elevation >= 1200)
   const row = (items: typeof cabinets, line: number) =>
     runs(items.filter(({ cabinet }) => !covers(cabinet, items)).map(({ cabinet }) => cabinet)).flatMap((run) =>
       run.cabinets.map((cabinet) => (
@@ -89,6 +91,7 @@ export function Elevation({ design, catalog, wall, selected, onSelect, onOpen, h
                 </g>
               )
             })}
+            {appliancesOf(cabinet, 38, thickness).filter(({ kind }) => kind !== 'sink').map(({ position, size }, index) => <rect fill="#3a3d40" height={size[1]} key={`sprzet-${index}`} pointerEvents="none" width={size[0]} x={cabinet.offset + position[0]} y={y(bottom + position[1] + size[1])} />)}
             {numbers && cabinet.width >= type * 1.9 && (
               <g>
                 <circle cx={cabinet.offset + cabinet.width / 2} cy={y(bottom + cabinet.height / 2)} fill="#ffffff" r={type * 0.95} stroke="#1c1a18" strokeWidth={3} />
@@ -100,8 +103,8 @@ export function Elevation({ design, catalog, wall, selected, onSelect, onOpen, h
           </g>
         )
       })}
-      {row(cabinets.filter(({ cabinet }) => cabinet.kind !== 'wall'), height + type * 1.5)}
-      {row(cabinets.filter(({ cabinet }) => cabinet.kind === 'wall'), -type * 0.5)}
+      {row(cabinets.filter(({ cabinet }) => !hung(cabinet)), height + type * 1.5)}
+      {row(cabinets.filter(({ cabinet }) => hung(cabinet)), -type * 0.5)}
       <line stroke="#1c1a18" strokeWidth={3} x1={0} x2={length} y1={height + type * 2.9} y2={height + type * 2.9} />
       <text fill="#1c1a18" fontSize={type} textAnchor="middle" x={length / 2} y={height + type * 2.65}>
         {length}

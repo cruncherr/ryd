@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { cn } from '@/lib/cn'
 import { norm } from '@/lib/formula'
-import { LIBRARY } from '@/lib/library'
+import { LIBRARY, VARIANTS } from '@/lib/library'
 import type { SavedCabinet } from '@/lib/store'
 import { WALL_LABELS, WALLS, type CabinetShape, type Catalog, type Design, type Wall } from '@/lib/types'
 import { confirmTwice } from '@/ui/action'
@@ -29,13 +29,18 @@ type Props = {
 export function Library({ catalog, materials, own, wall, onWall, replacing, onCancelReplace, onInsert, onDelete }: Props) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState('')
-  const [picked, setPicked] = useState<{ key: string; shape: CabinetShape } | null>(null)
-  const items = [...own.map(({ id, shape, name }) => ({ key: `wlasna-${id}`, group: 'Własne', shape: { ...shape, name }, id })), ...LIBRARY.map((item) => ({ ...item, id: null }))]
+  const [picked, setPicked] = useState<{ key: string; shape: CabinetShape; widths?: number[]; heights?: number[] } | null>(null)
+  const items = [...own.map(({ id, shape, name }) => ({ key: `wlasna-${id}`, group: 'Własne', shape: { ...shape, name }, id, widths: undefined, heights: undefined })), ...LIBRARY.map((item) => ({ ...item, widths: item.widths, heights: item.heights, id: null }))]
   const groups = [...new Set(items.map((item) => item.group))]
   const words = norm(query).split(/\s+/).filter(Boolean)
   const shown = items.filter((item) => (words.length > 0 ? words.every((word) => norm(`${item.shape.name} ${item.group}`).includes(word)) : !group || item.group === group))
   const insert = () => picked && onInsert(picked.shape)
   const size = (label: string, key: 'width' | 'height' | 'depth', max: number) => picked && <NumberField label={label} max={max} min={10} onChange={(value) => setPicked({ ...picked, shape: { ...picked.shape, [key]: value ?? picked.shape[key] } })} unit="" value={picked.shape[key]} />
+  const chips = (label: string, key: 'width' | 'height', values: number[] | undefined) => picked && values && values.length > 1 && (
+    <div aria-label={`${label} w mm`} className="scroll-row !my-0 flex gap-1" role="group">
+      {values.map((value) => <button aria-pressed={picked.shape[key] === value} className={cn('tabular min-h-9 shrink-0 rounded-md px-2 text-[0.8125rem] font-medium', picked.shape[key] === value ? 'bg-ink text-paper' : 'bg-ink/7 hover:bg-ink/12')} key={value} onClick={() => setPicked({ ...picked, shape: { ...picked.shape, [key]: value } })} type="button">{value}</button>)}
+    </div>
+  )
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="grid gap-2 border-b border-line p-3">
@@ -61,13 +66,13 @@ export function Library({ catalog, materials, own, wall, onWall, replacing, onCa
         </div>
       </div>
       <ul aria-label="Meble w bibliotece" className="min-h-0 flex-1 overflow-y-auto max-lg:max-h-96">
-        {shown.map(({ key, shape, id }) => (
+        {shown.map(({ key, shape, id, widths, heights }) => (
           <li className="flex items-center border-b border-line" key={key}>
-            <button aria-pressed={picked?.key === key} className={cn('flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 text-left text-sm', picked?.key === key ? 'bg-ink/7' : 'hover:bg-ink/4')} onClick={() => setPicked({ key, shape })} onDoubleClick={() => onInsert(shape)} type="button">
+            <button aria-pressed={picked?.key === key} className={cn('flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 text-left text-sm', picked?.key === key ? 'bg-ink/7' : 'hover:bg-ink/4')} onClick={() => setPicked({ key, shape, ...(widths && { widths }), ...(heights && { heights }) })} onDoubleClick={() => onInsert(shape)} type="button">
               <Thumb catalog={catalog} materials={materials} shape={shape} />
               <span className="min-w-0">
                 <span className="block leading-snug">{shape.name}</span>
-                <span className="tabular block text-xs text-ink-soft">{shape.width} × {shape.height} × {shape.depth}</span>
+                <span className="tabular block text-xs text-ink-soft">{widths && widths.length > 1 ? `${widths[0]}–${widths[widths.length - 1]}` : shape.width} × {shape.height} × {shape.depth}</span>
               </span>
             </button>
             {id !== null && (
@@ -77,10 +82,13 @@ export function Library({ catalog, materials, own, wall, onWall, replacing, onCa
             )}
           </li>
         ))}
+        {shown.length > 0 && !group && words.length === 0 && <li className="p-3 text-xs text-ink-soft">{LIBRARY.length} mebli w {VARIANTS} typowych rozmiarach. Każdy inny wymiar też można wpisać.</li>}
         {shown.length === 0 && <li className="p-4 text-sm text-ink-soft">Nic nie pasuje do „{query}”.</li>}
       </ul>
       {picked && (
         <div className="grid gap-2 border-t border-line-strong p-3">
+          {!replacing && chips('Szerokość', 'width', picked.widths)}
+          {!replacing && chips('Wysokość', 'height', picked.heights)}
           {!replacing && (
             <div className="grid grid-cols-3 gap-2">
               {size('Szer.', 'width', 4000)}

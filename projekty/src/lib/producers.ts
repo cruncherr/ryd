@@ -87,6 +87,8 @@ export const HARDWARE_MODELS: Record<HardwareKey, string[]> = {
   confirmat: ['Häfele', 'GTV', 'Hettich', 'Amix'],
   dowel: ['Häfele', 'GTV'],
   rail: ['GTV', 'Häfele', 'Hettich', 'Peka', 'Rejs', 'Sevroll'],
+  lift: ['Blum AVENTOS HF top', 'Blum AVENTOS HK top', 'Blum AVENTOS HK-XS', 'Häfele Free flap', 'Häfele Free fold', 'GTV podnośnik gazowy', 'Hettich Lift'],
+  pullout: ['Peka cargo', 'Rejs cargo', 'Kesseböhmer cargo', 'Vauth-Sagel cargo', 'GTV cargo', 'Nomet cargo'],
 }
 
 export const EDGE_MODELS = ['EGGER ABS', 'REHAU RAUKANTEX', 'Döllken', 'MKT', 'Ostermann', 'Hranipex', 'Kronospan', 'Swiss Krono']

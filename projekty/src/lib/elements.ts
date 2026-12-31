@@ -78,7 +78,7 @@ export function explode<T extends CabinetShape>(shape: T, design: Pick<Design, '
     if (section.rail && section.kind !== 'drawers') put({ kind: 'rail', ...space })
     if (section.kind === 'doors' && section.count > 0) {
       const start = section.cover && canCover(sections, index) ? edges[index - 1]!.low : low
-      remap(put({ kind: 'doors', ...slant, bottom: start.ref, top: high.ref, count: section.count, hinge: shape.blind > 0 ? (shape.blindSide === 'left' ? 'right' : 'left') : section.hinge, covers: { left: 'auto', right: 'auto', bottom: start.cover, top: high.cover } }), ['drzwi'])
+      remap(put({ kind: 'doors', ...slant, bottom: start.ref, top: high.ref, count: section.count, hinge: shape.blind > 0 && (section.hinge === 'left' || section.hinge === 'right') ? (shape.blindSide === 'left' ? 'right' : 'left') : section.hinge, covers: { left: 'auto', right: 'auto', bottom: start.cover, top: high.cover } }), ['drzwi', 'klapa', 'front_wysuwany'])
     }
     if (section.kind === 'drawers' && section.count > 0) remap(put({ kind: 'drawers', ...space, count: section.count, covers: { left: 'auto', right: 'auto', bottom: low.cover, top: high.cover } }), ['front_szuflady', 'bok_szuflady', 'przod_szuflady', 'tyl_szuflady', 'dno_szuflady'])
   })

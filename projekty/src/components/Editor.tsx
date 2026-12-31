@@ -1,11 +1,12 @@
 import {
   ArrowDown, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUp, ArrowUpToLine, Box, BoxSelect, ClipboardCopy, ClipboardPaste, Copy, DoorOpen, Eye, EyeOff, Grid2x2, Library as LibraryIcon, PencilRuler, Redo2, Replace, RotateCcw, RotateCw,
-  ScanLine, Square, SquareDashed, SquareStack, Trash2, Undo2, X,
+  ScanLine, Sparkles, Square, SquareDashed, SquareStack, Trash2, Undo2, X,
 } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { deleteCabinet, saveCabinet } from '@/lib/actions'
+import { briefSchema, type Brief } from '@/lib/brief'
 import { cn } from '@/lib/cn'
 import { buildReport } from '@/lib/cutlist'
 import { template } from '@/lib/library'
@@ -14,7 +15,7 @@ import { buildQuote, nestAll } from '@/lib/quote'
 import { freeOffset, pushed, snap, wallLength } from '@/lib/room'
 import type { SavedCabinet } from '@/lib/store'
 import { plural } from '@/lib/text'
-import { cabinetShape, WALLS, type Cabinet, type CabinetShape, type Catalog, type Design, type Pricing, type Wall } from '@/lib/types'
+import { cabinetShape, WALLS, type Cabinet, type CabinetShape, type Catalog, type Design, type Hinge, type Pricing, type Wall } from '@/lib/types'
 import { Button, Spinner } from '@/ui/Button'
 import dynamic from '@/ui/later'
 
@@ -22,6 +23,7 @@ import { Boards, CabinetPanel, Select } from './CabinetPanel'
 import { ElementEditor } from './ElementEditor'
 import { Elevation } from './Elevation'
 import { Library } from './Library'
+import { Planner } from './Planner'
 import type { Look } from './look'
 import { NumberField } from './NumberField'
 import { Plan } from './Plan'
@@ -54,6 +56,8 @@ const TABS = [
 type View = '3d' | 'plan' | 'four' | Wall
 
 const LIMIT = 150
+/** Pojedyncze drzwi na zawiasach z boku: tylko w nich można zmienić stronę otwierania. */
+const swings = (part: { kind: string; count: number; hinge: Hinge }) => part.kind === 'doors' && part.count === 1 && (part.hinge === 'left' || part.hinge === 'right')
 
 type Props = { id: number; design: Design; revision: number; catalog: Catalog; pricing: Pricing; library: SavedCabinet[] }
 
@@ -61,6 +65,7 @@ export function Editor({ id, design: initial, revision, catalog, pricing, librar
   const { design, preview, commit, undo, redo, canUndo, canRedo, state, save } = useDesign(id, initial, revision)
   const [selected, setSelected] = useState<string[]>([])
   const [panel, setPanel] = useState<(typeof PANELS)[number]['value']>(initial.cabinets.length > 0 ? 'cabinets' : 'library')
+  const [planning, setPlanning] = useState(false)
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('edit')
   const [view, setView] = useState<View>('3d')
   const [wall, setWall] = useState<Wall>('A')
@@ -210,7 +215,7 @@ export function Editor({ id, design: initial, revision, catalog, pricing, librar
   useEffect(() => {
     keys.current = (event) => {
       const target = event.target as HTMLElement
-      if (editing || target.closest?.('input, textarea, select')) return
+      if (editing || planning || target.closest?.('input, textarea, select')) return
       const key = event.key.toLowerCase()
       const run = (action: () => void) => {
         event.preventDefault()
@@ -246,6 +251,35 @@ export function Editor({ id, design: initial, revision, catalog, pricing, librar
       <Button onClick={() => void save()} size="sm" variant="secondary">Zapisz ponownie</Button>
     </div>
   )
+  if (planning) {
+    const glass = design.openings.find(({ kind, wall: side }) => kind === 'window' && side !== 'C')
+    const known: Partial<Brief> = design.kitchen ?? {
+      lengthA: Math.min(9000, Math.max(1200, design.room.width)),
+      lengthLeft: Math.min(9000, Math.max(1000, design.room.depth)),
+      lengthRight: Math.min(9000, Math.max(1000, design.room.depth)),
+      roomDepth: design.room.depth >= 1800 && design.room.depth <= 12000 ? design.room.depth : null,
+      window: glass ? briefSchema.shape.window.catch(null).parse({ wall: glass.wall === 'A' ? 'A' : glass.wall === 'B' ? 'prawa' : 'lewa', from: glass.wall === 'D' ? design.room.depth - glass.offset - glass.width : glass.offset, width: glass.width, sill: glass.elevation, height: glass.height }) : null,
+    }
+    return (
+      <div data-wide="">
+        {alarm}
+        <h2 className="display-4 mb-5">Kreator kuchni</h2>
+        <Planner
+          acceptLabel="Wstaw do projektu"
+          catalog={catalog}
+          initial={known}
+          onAccept={(next) => {
+            change({ room: next.room, openings: next.openings, cabinets: next.cabinets, materials: next.materials, handles: next.handles, kitchen: next.kitchen })
+            setSelected([])
+            setPlanning(false)
+            toast('Kuchnia jest w projekcie. Każdą szafkę możesz teraz zmienić.')
+          }}
+          onCancel={() => setPlanning(false)}
+          {...(cabinets.length > 0 && { warning: 'Zastąpi obecne szafki, okna i wymiary pomieszczenia. Przycisk Cofnij przywróci poprzedni projekt.' })}
+        />
+      </div>
+    )
+  }
   if (opened && editing) {
     return (
       <div data-wide="">
@@ -335,6 +369,7 @@ export function Editor({ id, design: initial, revision, catalog, pricing, librar
           )}
           {tab === 'insert' && (
             <>
+              <Tool icon={Sparkles} label="Kreator kuchni" onClick={() => setPlanning(true)} title="Układa całą kuchnię z wymiarów i opisu" />
               <Tool icon={LibraryIcon} label="Biblioteka" onClick={() => (wide ? setShelf(!shelf) : setPanel('library'))} pressed={wide ? shelf : current === 'library'} />
               <Divider />
               <Tool icon={SquareDashed} label="Pusta dolna" onClick={() => empty('dolna-1d', 'Szafka dolna')} title="Sam korpus: wnętrze układasz w edytorze szafki" />
@@ -403,7 +438,7 @@ export function Editor({ id, design: initial, revision, catalog, pricing, librar
             {current === 'materials' && <div className="min-h-0 flex-1 overflow-y-auto p-4"><MaterialsPanel catalog={catalog} design={design} onChange={change} /></div>}
             {current === 'cabinets' && (
               <>
-                {cabinets.length === 0 && <p className="p-4 text-[0.9375rem] text-ink-soft">Projekt jest pusty. Wstaw pierwszą szafkę z biblioteki{wide ? ' po lewej' : ''} albo pusty korpus z zakładki Wstaw.</p>}
+                {cabinets.length === 0 && <p className="p-4 text-[0.9375rem] text-ink-soft">Projekt jest pusty. Wstaw pierwszą szafkę z biblioteki{wide ? ' po lewej' : ''} albo pusty korpus z zakładki Wstaw. Całą kuchnię ułoży <button className="underline underline-offset-4" onClick={() => setPlanning(true)} type="button">kreator kuchni</button>.</p>}
                 <ol aria-label="Elementy projektu" className={cn('overflow-y-auto', chosen.length > 0 ? 'max-h-64 shrink-0 border-b border-line-strong lg:max-h-[38%]' : 'min-h-0 flex-1 max-lg:max-h-96')} ref={list}>
                   {cabinets.map((item, index) => {
                     const active = selected.includes(item.id)
@@ -475,10 +510,10 @@ export function Editor({ id, design: initial, revision, catalog, pricing, librar
             {([
               ['Edytuj szafkę', () => open(target.id)],
               ['Zastąp innym meblem', () => replace(target.id)],
-              ...(target.sections.some((item) => item.kind === 'doors' && item.count === 1) || target.additions.some((item) => item.kind === 'doors' && item.count === 1)
+              ...(target.sections.some((item) => swings(item)) || target.additions.some((item) => swings(item))
                 ? [['Zmień stronę otwierania', () => patch([target.id], (item) => ({
-                    sections: item.sections.map((part) => (part.kind === 'doors' && part.count === 1 ? { ...part, hinge: part.hinge === 'left' ? 'right' as const : 'left' as const } : part)),
-                    additions: item.additions.map((part) => (part.kind === 'doors' && part.count === 1 ? { ...part, hinge: part.hinge === 'left' ? 'right' as const : 'left' as const } : part)),
+                    sections: item.sections.map((part) => (swings(part) ? { ...part, hinge: part.hinge === 'left' ? 'right' as const : 'left' as const } : part)),
+                    additions: item.additions.map((part) => (swings(part) ? { ...part, hinge: part.hinge === 'left' ? 'right' as const : 'left' as const } : part)),
                   }))] as const]
                 : []),
               ['Powiel', duplicate],

@@ -32,8 +32,10 @@ const priced = (): Catalog => {
 describe('schematy', () => {
   it('cennik startowy, pusty projekt i cała biblioteka są poprawne', () => {
     expect(catalogSchema.parse(catalog)).toEqual(catalog)
-    const design = designOf(...LIBRARY.map(({ key }) => place(key)))
-    expect(designSchema.parse(design)).toEqual(design)
+    for (const { key } of LIBRARY) {
+      const design = designOf(place(key))
+      expect(designSchema.parse(design), key).toEqual(design)
+    }
     expect(new Set(LIBRARY.map(({ key }) => key)).size).toBe(LIBRARY.length)
   })
   it('projekt bez nazwiska albo adresu klienta nie powstanie', () => {

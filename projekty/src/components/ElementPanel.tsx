@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { edgeAt, itemCode, type Built, type Panel } from '@/lib/build'
 import { board } from '@/lib/catalog'
 import { CORE_CODES } from '@/lib/elements'
-import { COVERS, SIDE_LABELS, SIDES, type Addition, type Cabinet, type CabinetShape, type Catalog, type Design, type Edit, type Side, type Variable } from '@/lib/types'
+import { COVERS, HINGES, SIDE_LABELS, SIDES, type Addition, type Cabinet, type CabinetShape, type Catalog, type Design, type Edit, type Side, type Variable } from '@/lib/types'
 
 import { Boards, Check, Select } from './CabinetPanel'
 import { NumberField } from './NumberField'
@@ -113,8 +113,7 @@ export function ElementPanel({ cabinet, design, catalog, built, addition, panels
           {(kind === 'partition' || kind === 'fixed' || kind === 'shelf') && <NumberField label="Cofnięcie od przodu" max={1000} min={0} onChange={(setback) => onAddition({ setback: setback ?? 0 })} value={addition.setback} />}
           {kind === 'doors' && addition.count === 1 && (
             <Select label="Otwieranie" onChange={(hinge) => onAddition({ hinge: hinge as Addition['hinge'] })} value={addition.hinge}>
-              <option value="left">Lewe</option>
-              <option value="right">Prawe</option>
+              {HINGES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
             </Select>
           )}
         </div>
