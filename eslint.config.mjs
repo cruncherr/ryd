@@ -27,5 +27,6 @@ export default defineConfig([
     'src/app/(payload)/**',
     'playwright-report/**',
     'test-results/**',
+    'projekty/**',
   ]),
 ])

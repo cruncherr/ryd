@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, ClipboardCheck, ClipboardList, Hammer, Ruler, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, ClipboardList, Ruler, Wallet, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -17,7 +17,6 @@ const WORKER: Item[] = [
 ]
 
 const OWNER: Item[] = [
-  { href: '/praca/projekty', label: 'Projekty', icon: Hammer },
   { href: '/praca/zatwierdzanie', label: 'Dni pracy', icon: ClipboardCheck },
   { href: '/praca/kalendarz', label: 'Kalendarz', icon: CalendarDays },
   { href: '/praca/zadania', label: 'Zadania', icon: ClipboardList },

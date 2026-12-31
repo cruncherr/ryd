@@ -1,0 +1,39 @@
+{
+  "name": "projekty-na-wymiar",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "node build.mjs dist",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:app": "node build.mjs dist && node tests/app.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.98.0",
+    "pdfjs-dist": "6.5.438",
+    "pdfmake": "^0.3.16",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/pdfmake": "^0.3.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

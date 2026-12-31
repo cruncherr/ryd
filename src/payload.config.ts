@@ -22,9 +22,6 @@ import { Orders } from './collections/Orders'
 import { Pages } from './collections/Pages'
 import { Payouts } from './collections/Payouts'
 import { Products } from './collections/Products'
-import { ProjectCabinets } from './collections/ProjectCabinets'
-import { ProjectFiles } from './collections/ProjectFiles'
-import { Projects } from './collections/Projects'
 import { Reports } from './collections/Reports'
 import { Reviews } from './collections/Reviews'
 import { ShippingMethods } from './collections/ShippingMethods'
@@ -37,7 +34,6 @@ import { WorkshopFiles } from './collections/WorkshopFiles'
 import { isShopUser } from './access'
 import { Homepage } from './globals/Homepage'
 import { Production } from './globals/Production'
-import { ProjectSettings } from './globals/ProjectSettings'
 import { Settings } from './globals/Settings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -70,8 +66,8 @@ export default buildConfig({
       beforeDashboard: ['@/components/admin/BeforeDashboard'],
     },
   },
-  collections: [Products, Fabrics, Categories, DiscountCodes, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, WorkDays, WorkshopCards, WorkshopFiles, Employees, Payouts, Invoices, InvoiceFiles, Projects, ProjectFiles, ProjectCabinets, Reports, Users, Visits, Counters],
-  globals: [Homepage, Production, ProjectSettings, Settings],
+  collections: [Products, Fabrics, Categories, DiscountCodes, ShippingMethods, Orders, Withdrawals, Reviews, Messages, Pages, Media, WorkDays, WorkshopCards, WorkshopFiles, Employees, Payouts, Invoices, InvoiceFiles, Reports, Users, Visits, Counters],
+  globals: [Homepage, Production, Settings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   db: postgresAdapter({
@@ -129,10 +125,10 @@ export default buildConfig({
       clientUploads: { access: ({ req }) => isShopUser(req) },
       alwaysInsertFields: true,
     }),
-    // Rysunki warsztatowe, pliki faktur i zdjęcia od klientów nie są publiczne: panel sprawdza uprawnienia przy każdym otwarciu,
+    // Rysunki warsztatowe i pliki faktur nie są publiczne: panel sprawdza uprawnienia przy każdym otwarciu,
     // a losowa końcówka nazwy sprawia, że adresu w magazynie nie da się zgadnąć.
     vercelBlobStorage({
-      collections: { 'workshop-files': true, 'invoice-files': true, 'project-files': true },
+      collections: { 'workshop-files': true, 'invoice-files': true },
       token: process.env.BLOB_READ_WRITE_TOKEN,
       addRandomSuffix: true,
       clientUploads: { access: ({ req }) => isShopUser(req) },

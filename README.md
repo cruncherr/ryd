@@ -162,15 +162,6 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - *Zakupy*: dodaj fakturę z terminem płatności, a strona przypomni o niej, zanim minie. Tej samej faktury nie da się wpisać dwa razy.
 - *Zgłoszenia anonimowe*: adres `/zgloszenie` daj zespołowi. Zapisuje się tylko temat, treść i dzień. Autor dostaje kod, którym przeczyta Twoją odpowiedź.
 
-**Projekty na wymiar** (`/praca/projekty`, widzi je tylko właściciel)
-
-- *Nowy projekt* wymaga imienia, nazwiska i adresu klienta. Te dane są na każdej stronie projektu i na wydrukach.
-- *Zdjęcia*: zrób zdjęcie pomieszczenia albo rysunku, lub wczytaj PDF od architekta i zaznacz strony tego projektu. Wymiar nanosisz dwoma dotknięciami i liczbą. Gdy na stronie jest kilka rysunków, wytnij każdy przyciskiem *Fragment*: odczyt będzie dokładniejszy.
-- *Odczytaj i zrób projekt* wysyła obraz do usługi AI i pokazuje odczyt obok rysunku. Żółte pola są niepewne lub puste. Do projektu trafia dopiero to, co zatwierdzisz. Funkcję włącza ustawienie `AI_GATEWAY_MODEL` na hostingu.
-- *Projekt 3D*: szafki z biblioteki przesuwasz myszą lub palcem, a wymiary i podział zmieniasz z boku. Zmiany zapisują się same. Własną szafkę dodasz do biblioteki. Drzwi mogą zasłaniać też wnękę pod spodem, np. pralkę. Przy jednakowych mieszkaniach ustaw *Pomieszczenie → Takich samych kompletów*.
-- *Rozpiska*: szafki, formatki z wymiarem do cięcia, lista zakupów, rozkrój arkuszy, plik do Excela i programy woodWOP. *Wycena* i *Oferta* liczą się z tych samych danych.
-- Zacznij od *Cennika*: program nie zgaduje cen, tylko wypisuje brakujące. To, co kupujesz gotowe na wymiar (np. fronty ze szkła), oznacz jako *Na wymiar*.
-
 **Codzienny dozór** (`node deploy/dozor.mjs`) — otwiera wszystkie strony i zdjęcia, porównuje ceny na stronie z panelem, pilnuje końca promocji i sprawdza, czy dane klientów są zamknięte. Z dopiskiem `--dostawca` porównuje też ceny materacy z cenami producenta. Niczego nie zmienia. Uruchamia go codzienne zadanie, które przysyła właścicielowi raport; liczby o zamówieniach dołącza po zapisaniu klucza z `/praca/kalendarz`.
 
 **Wejścia do sklepu** — pulpit pokazuje wejścia i ich źródła z 7 dni. Licznik nie używa plików cookie i nie rozpoznaje osób. Linki w reklamach zakończ `?utm_source=nazwa` (np. `?utm_source=ulotka`), a zobaczysz, ile osób z nich weszło.
@@ -210,12 +201,10 @@ Wpisz identyfikator **Google Analytics 4** lub **Meta Pixel** w *Ustawienia skle
 - dostępność: automatyczna kontrola reguł WCAG 2.1 A i AA na najważniejszych stronach — bez zastrzeżeń (nie zastępuje to próby z czytnikiem ekranu);
 - szybkość na symulowanym wolnym telefonie: główna treść stron z ofertą pojawia się w 1–1,6 s, układ nie „skacze” w trakcie ładowania;
 - plik faktury do KSeF: zgodny z urzędowym wzorem FA(3) — dla firmy, osoby prywatnej i sprzedawcy zwolnionego z VAT;
-- ponad 240 testów jednostkowych i 100 testów przeglądarkowych (`pnpm test`, `pnpm test:e2e`).
+- ponad 180 testów jednostkowych i 100 testów przeglądarkowych (`pnpm test`, `pnpm test:e2e`).
 
 **Niesprawdzone — zrób to przed startem:**
 
-- **Programy na maszynę Homag** (woodWOP, `.mpr`). Powstały według ogólnie znanego opisu formatu i nie były uruchomione ani w woodWOP, ani na maszynie. Otwórz je, włącz symulację i zrób próbę na odpadzie. Nie zawierają otworów pod prowadnice ani rowków.
-- **Odczyt rysunków przez AI** na prawdziwym modelu. Sprawdzono całą drogę wokół niego: wysyłkę, odrzucanie błędnych liczb i zatwierdzanie.
 - **Płatności online.** Obsługa powiadomień od Stripe była testowana podpisanymi zgłoszeniami próbnymi; prawdziwe połączenie ze Stripe — nie (wymaga Twojego konta). Przetestuj na kluczach testowych.
 - **Faktura w prawdziwym KSeF.** Pierwszy plik wczytaj razem z księgową i sprawdź, czy system nadał numer.
 - **Dostarczalność e-maili** u Twojego dostawcy poczty (ustaw rekordy SPF i DKIM domeny, inaczej wiadomości mogą trafiać do spamu).
@@ -269,8 +258,6 @@ Bez danych SMTP e-maile nie są wysyłane — sklep zapisuje ostrzeżenie w dzie
 - **Nigdy nie uruchamiaj `pnpm dev` na bazie produkcyjnej.** Tryb deweloperski zostawia w bazie znacznik, po którym `payload migrate` zatrzymuje się na pytaniu o potwierdzenie — a tym samym kolejne wdrożenie.
 - Numery zamówień pochodzą z tabeli `counters` (jedno polecenie `INSERT … ON CONFLICT … RETURNING`), więc nie powtarzają się nawet przy równoczesnych zamówieniach.
 - Wdrożenia podglądowe (Preview) na Vercelu używają tych samych zmiennych co produkcja, o ile ich nie rozdzielisz — dla gałęzi z nowymi migracjami ustaw osobną bazę.
-- Dlatego `vercel.json` wyłącza budowę gałęzi `claude/magical-feynman-yb3evn` (dział Projekty, nowe tabele). Usuń ten wpis `git.deploymentEnabled`, gdy właściciel zdecyduje o wdrożeniu.
-- `node deploy/proba/build.mjs <katalog>` buduje wersję próbną działu Projekty: ten sam kod, dane w pamięci przeglądarki, bez serwera i bazy.
 
 ### Struktura
 
@@ -294,7 +281,6 @@ Kilka zasad, na których opiera się sklep:
 - **Zamówienia i wiadomości** są dostępne wyłącznie dla zalogowanych administratorów; witryna zapisuje je przez serwer. Strona zamówienia klienta jest chroniona losowym kluczem w adresie.
 - **Uruchomienie sklepu** blokuje walidacja pola „Stan sklepu” (`src/lib/launch.ts`).
 - **Pracownicy** mają osobną kolekcję kont (`employees`). Uprawnienia do sklepu daje wyłącznie konto z kolekcji `users` (`src/access`), a ciasteczko pracownika jest zaszyfrowane i działa tylko pod `/praca`.
-- **Projekty na wymiar** (`src/lib/projects`): jeden opis paneli (`build.ts`) zasila widok 3D, rozpiskę, rozkrój i pliki maszynowe. Projekt trzyma kopię cennika, więc zmiana cen nie rusza wydanych ofert. Zapis edytora pilnuje numeru wersji, żeby drugie okno nie nadpisało zmian. Odczyt AI (`reading.ts`) dostaje sam obraz i zaznaczone wymiary, a wynik przechodzi przez `proposal.ts`.
 - **Biuro** (`src/lib/office`): wypłaty i zgłoszenia zapisuje tylko serwer, wystawione faktury są niezmienne, a zgłoszenie anonimowe nie ma daty z godziną, adresu IP ani konta.
 - **Ruch i dotyk**: animacje tylko `transform`/`opacity`, krótkie, z wariantem dla „ograniczonego ruchu”; efekty najechania tylko na urządzeniach ze wskaźnikiem.
 
