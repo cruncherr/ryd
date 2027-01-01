@@ -545,7 +545,17 @@ export const Products: CollectionConfig = {
                   defaultValue: false,
                   admin: {
                     description:
-                      'Dotyczy siedziska, boków, nóżek i szezlonga. Szerokość, głębokość, wysokość i spanie zawsze pokazujemy dokładnie.',
+                      'Dotyczy siedziska, boków, nóżek i szezlonga.',
+                  },
+                },
+                {
+                  name: 'estimated',
+                  type: 'checkbox',
+                  label: 'Całego mebla nikt jeszcze nie zmierzył (wszystkie wymiary z „ok.”)',
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      'Klient widzi „ok.” i informację, że dokładne wymiary potwierdzisz przed realizacją. Zmierz mebel i zapisz wymiary na stronie /praca/wymiary, a oznaczenie zniknie samo.',
                   },
                 },
               ],

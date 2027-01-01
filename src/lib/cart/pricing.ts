@@ -16,6 +16,7 @@ import {
 } from '@/lib/configurator'
 import type { DeliverySize } from '@/lib/constants'
 import { effectivePrice, isOnSale, lineTotal, sum } from '@/lib/money'
+import { estimatedRows } from '@/lib/productInfo'
 import { getProductsByIds } from '@/lib/queries'
 
 import type { CartInput } from './input'
@@ -47,6 +48,8 @@ export type PricedLine = {
   imageId: number | null
   /** Szyty na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
   customMade: boolean
+  /** Wymiary orientacyjne, do potwierdzenia przed realizacją. */
+  estimatedSize?: string
   /** Cena promocyjna — takiego produktu nie obniża rabat na kolejne produkty. */
   onSale: boolean
   /** Gabaryt decydujący o cenie transportu. */
@@ -113,7 +116,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       variantId: line.variantId,
       quantity: line.quantity,
       config,
-      configuration: configSummary(resolved, configurable ? versionName(resolved, variants, variant.name) || undefined : undefined),
+      configuration: [...configSummary(resolved, configurable ? versionName(resolved, variants, variant.name) || undefined : undefined), ...estimatedRows(product)],
       title: product.title,
       variantName: configLine(resolved, versionName(resolved, variants, variant.name)),
       sku: variant.sku ?? null,
@@ -123,6 +126,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
       imageUrl: asMedia(image)?.sizes?.thumbnail?.url ?? image?.url ?? null,
       imageId: image?.id ?? null,
       customMade: isCustomMade(resolved, photos),
+      estimatedSize: estimatedRows(product)[0]?.value,
       onSale: isOnSale(product),
       deliverySize: deliverySizeOf(product),
       unavailable,
@@ -153,6 +157,7 @@ export function toCartLines(priced: PricedCart): CartLine[] {
     unitPrice: line.unitPrice,
     imageUrl: line.imageUrl,
     customMade: line.customMade || undefined,
+    estimatedSize: line.estimatedSize,
     onSale: line.onSale || undefined,
     deliverySize: line.deliverySize,
     unavailable: line.unavailable || undefined,

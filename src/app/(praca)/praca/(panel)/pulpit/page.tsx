@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { getCurrentCampaign } from '@/lib/campaigns/current'
+import { blockingProblems, getLaunchChecklist } from '@/lib/launch'
 import { formatPLN } from '@/lib/money'
 import { costState, loadInvoiceBoard } from '@/lib/office/invoices'
-import { loadUnmeasured } from '@/lib/office/measures'
+import { loadEstimated, loadUnmeasured } from '@/lib/office/measures'
 import { getPayloadClient } from '@/lib/payload'
 import { addDays, dayLabel, today } from '@/lib/production/days'
 import { dayTasks } from '@/lib/production/plan'
@@ -25,8 +26,9 @@ export default async function DashboardPage() {
   const payload = await getPayloadClient()
   const now = today()
   const monthStart = `${now.slice(0, 7)}-01`
-  const [measures, schedule, orders, fresh, messages, withdrawals, reviews, submitted, reports, proposals, visits, board, campaign, next, article, user] = await Promise.all([
+  const [measures, estimated, schedule, orders, fresh, messages, withdrawals, reviews, submitted, reports, proposals, visits, board, campaign, next, article, user, settings, checklist] = await Promise.all([
     loadUnmeasured(payload),
+    loadEstimated(payload),
     loadSchedule(payload, now),
     payload.find({
       collection: 'orders',
@@ -48,7 +50,11 @@ export default async function DashboardPage() {
     payload.find({ collection: 'campaigns', where: { and: [{ active: { equals: true } }, { startsAt: { greater_than: new Date().toISOString() } }] }, sort: 'startsAt', limit: 1, depth: 0, select: { name: true, startsAt: true, percent: true } }),
     payload.find({ collection: 'articles', where: { and: [{ active: { equals: true } }, { publishAt: { greater_than: new Date().toISOString() } }] }, sort: 'publishAt', limit: 1, depth: 0, select: { title: true, publishAt: true } }),
     payload.findByID({ collection: 'users', id: owner.id, depth: 0, select: { twoFactor: true } }),
+    payload.findGlobal({ slug: 'settings', depth: 0, select: { storeStatus: true } }),
+    getLaunchChecklist(payload),
   ])
+  const live = settings.storeStatus === 'live'
+  const launch = live ? [] : blockingProblems(checklist).filter((item) => item.id !== 'products')
   const sales = salesSince(orders.docs, monthStart, now)
   const tasks = dayTasks(schedule.plan, now).flatMap((group) => group.tasks)
   const absent = absentOn(schedule, now)
@@ -67,6 +73,8 @@ export default async function DashboardPage() {
     { count: reviews.totalDocs, text: 'Opinie do sprawdzenia', href: '/admin/collections/reviews' },
     { count: reports.totalDocs, text: 'Anonimowe zgłoszenia', href: '/praca/zgloszenia' },
     { count: measures.length, text: 'Meble bez wymiarów: klient nie może ich jeszcze kupić', href: '/praca/wymiary' },
+    { count: estimated.length, text: 'Meble z wymiarami „ok.”: zmierz je przy okazji', href: '/praca/wymiary' },
+    { count: launch.length, text: `Przed uruchomieniem sklepu: ${launch.map((item) => item.label.toLocaleLowerCase('pl')).join(', ')}`, href: '/praca/uruchomienie' },
     { count: proposals.totalDocs, text: 'Inwestycje do decyzji', href: '/praca/inwestycje' },
   ].filter((item) => item.count > 0)
 
@@ -107,7 +115,7 @@ export default async function DashboardPage() {
         { href: '/praca/zatwierdzanie', label: 'Dni pracy', hint: submitted.totalDocs > 0 ? `Czekają: ${submitted.totalDocs}` : 'Zatwierdzanie wykonanej pracy' },
         { href: '/praca/zadania', label: 'Elementy do zrobienia', hint: 'Z każdego zamówienia' },
         { href: '/praca/meble', label: 'Rysunki warsztatowe', hint: 'Wymiary i stawki' },
-        { href: '/praca/wymiary', label: 'Modele 3D i wymiary', hint: measures.length > 0 ? `Do wpisania: ${measures.length}` : 'Komplet' },
+        { href: '/praca/wymiary', label: 'Modele 3D i wymiary', hint: measures.length + estimated.length > 0 ? `Do zmierzenia: ${measures.length + estimated.length}` : 'Komplet' },
       ],
     },
     {
@@ -117,6 +125,7 @@ export default async function DashboardPage() {
         { href: '/praca/wyplaty', label: 'Wypłaty', hint: 'Kwoty i lista przelewów' },
         { href: '/praca/faktury', label: 'Faktury', hint: 'Sprzedaż, zakupy, KSeF' },
         { href: '/praca/zgloszenia', label: 'Zgłoszenia', hint: 'Anonimowe, od pracowników' },
+        { href: '/praca/uruchomienie', label: live ? 'Dane firmy, poczta i domena' : 'Uruchomienie sklepu', hint: live ? 'Sprzedaż jest włączona' : 'Dane firmy, poczta, dokumenty, domena' },
         { href: '/praca/bezpieczenstwo', label: 'Bezpieczeństwo', hint: user.twoFactor ? 'Dziennik zmian i kopia danych' : 'Włącz logowanie dwustopniowe' },
       ],
     },

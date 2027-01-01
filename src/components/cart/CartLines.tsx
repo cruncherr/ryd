@@ -60,6 +60,7 @@ function Line({ line, onNavigate }: { line: CartLine; onNavigate?: () => void })
                 </Link>
                 {line.variantName && <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{line.variantName}</p>}
                 {line.customMade && !line.unavailable && <p className="mt-0.5 text-sm text-ink-soft">{CUSTOM_MADE_NOTE}</p>}
+                {line.estimatedSize && !line.unavailable && <p className="mt-0.5 text-sm text-ink-soft">Wymiary {line.estimatedSize}</p>}
               </div>
               <p className="tabular shrink-0 font-medium">
                 {line.unavailable ? '—' : formatPLN(line.unitPrice * line.quantity)}

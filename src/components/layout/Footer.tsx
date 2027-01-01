@@ -6,6 +6,7 @@ import { paymentSummary } from '@/lib/payments/labels'
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/constants'
 import { roomPath, roomsWithCategories } from '@/lib/rooms'
 import { noOrphans } from '@/lib/typography'
+import { formatPhone } from '@/lib/validation'
 import type { Category, Setting, ShippingMethod } from '@/payload-types'
 
 import { CookieSettingsButton } from './CookieSettingsButton'
@@ -113,7 +114,7 @@ export function Footer({ settings, categories, shippingMethods }: Props) {
             {contact?.phone && (
               <li>
                 <a className={linkClass} href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>
-                  {contact.phone}
+                  {formatPhone(contact.phone) || contact.phone}
                 </a>
               </li>
             )}

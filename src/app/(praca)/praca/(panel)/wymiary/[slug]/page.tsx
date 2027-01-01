@@ -9,6 +9,7 @@ import { fabricOption } from '@/lib/configurator'
 import { model3dOf, modelSize } from '@/lib/models3d'
 import { SLEEPING } from '@/lib/office/measures'
 import { getPayloadClient } from '@/lib/payload'
+import { isEstimated } from '@/lib/productInfo'
 import { requireOwner } from '@/lib/production/session'
 
 export const metadata: Metadata = { title: 'Model 3D' }
@@ -39,7 +40,7 @@ export default async function ModelPage({ params }: PageProps<'/praca/wymiary/[s
         colors={(product.variants ?? []).map((variant, index) => ({ id: variant.id ?? String(index), name: variant.name, color: variant.swatchColor }))}
         fabrics={fabrics.docs.map(fabricOption).map(({ id, name, colors }) => ({ id, name, colors: colors.map((color) => ({ id: color.id, name: color.name, color: color.swatchColor, imageUrl: color.imageUrl })) }))}
         id={product.id}
-        measured={!awaitsDimensions(product)}
+        measured={!awaitsDimensions(product) && !isEstimated(product)}
         model={model}
         size={modelSize(model, dimensions)}
         sleep={{ width: dimensions?.sleepWidth ?? null, length: dimensions?.sleepLength ?? null }}

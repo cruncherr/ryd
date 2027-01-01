@@ -124,7 +124,8 @@ export function productJsonLd(
 
   const cheapestShipping = deliveryFrom(shippingMethods)[deliverySizeOf(product)]
 
-  const { width, depth, height } = product.dimensions ?? {}
+  // Wymiarów, których nikt nie zmierzył, nie podajemy wyszukiwarkom jako pewnych.
+  const { width, depth, height } = product.dimensions?.estimated ? {} : (product.dimensions ?? {})
   const dimension = (value: number | null | undefined) =>
     typeof value === 'number' && value > 0 ? { '@type': 'QuantitativeValue', value, unitCode: 'CMT' } : undefined
 

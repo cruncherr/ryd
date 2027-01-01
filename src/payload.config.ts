@@ -40,6 +40,7 @@ import { WorkshopFiles } from './collections/WorkshopFiles'
 import { isShopUser } from './access'
 import { withAudit, withGlobalAudit } from './hooks/audit'
 import { Homepage } from './globals/Homepage'
+import { Mailbox } from './globals/Mailbox'
 import { Production } from './globals/Production'
 import { Settings } from './globals/Settings'
 
@@ -79,7 +80,7 @@ export default buildConfig({
     Pages, Articles, Media, WorkDays, WorkshopCards, WorkshopFiles, Employees, Absences, PlanSteps, Payouts, Invoices, InvoiceFiles, Reports,
     Users, Proposals, AuditLog, Visits, Counters,
   ]),
-  globals: withGlobalAudit([Homepage, Production, Settings]),
+  globals: [...withGlobalAudit([Homepage, Production, Settings]), Mailbox],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   db: postgresAdapter({
@@ -96,7 +97,7 @@ export default buildConfig({
     fallbackLanguage: 'pl',
     supportedLanguages: { pl, en },
   },
-  // Bez skonfigurowanej skrzynki (zmienne SMTP_*) treść e-maili trafia do logów serwera.
+  // Skrzynka z ustawień hostingu (zmienne SMTP_*). Bez niej sklep używa tej, którą szef wpisał w panelu (src/lib/email/mailbox.ts).
   email: smtpConfigured
     ? nodemailerAdapter({
         defaultFromAddress: process.env.SMTP_FROM || '',

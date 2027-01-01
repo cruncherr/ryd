@@ -7,6 +7,23 @@ import type { Product } from '@/payload-types'
 
 export type InfoRow = { label: string; value: string }
 
+/** „Ok.” przy wymiarach, których nikt jeszcze nie zmierzył: klient wie o tym przed zakupem, a sklep potwierdza je przed realizacją. */
+export const ESTIMATED_NOTE = 'Wymiary z „ok.” są orientacyjne. Dokładne potwierdzimy z Tobą przed realizacją. Jeśli nie będą pasować, anulujesz zamówienie bez kosztów.'
+
+export const isEstimated = (product: Partial<Pick<Product, 'dimensions'>>): boolean => Boolean(product.dimensions?.estimated && product.dimensions.width)
+
+/** Do zamówienia i na listę w warsztacie: „ok. 260 × 190 × 90 cm, do potwierdzenia przed realizacją”. */
+export function estimatedRows(product: Shape): InfoRow[] {
+  const [row] = keyDimensions(product)
+  return isEstimated(product) && row ? [{ label: 'Wymiary', value: `${row.value}, do potwierdzenia przed realizacją` }] : []
+}
+
+/** To samo na zamówieniu: klient ma orientacyjne wymiary także w potwierdzeniu i e-mailu. */
+export function orderedSize(item: { configuration?: Array<{ label: string; value: string }> | null }): string {
+  const row = item.configuration?.find(({ label, value }) => label === 'Wymiary' && value.startsWith('ok. '))
+  return row ? `wymiary ${row.value}` : ''
+}
+
 const number = (value: number) => String(value).replace('.', ',')
 const cm = (value: number) => `${number(value)} cm`
 
@@ -38,6 +55,12 @@ export function isBed(product: Shape): boolean {
   return fits(size.width, size.sleepWidth) && fits(size.depth, size.sleepLength)
 }
 
+/** „160 × 200” — materac, pod który zrobione jest łóżko. Na liście to pierwsze pytanie klienta. */
+export function bedMattress(product: Shape): string | null {
+  const size = product.dimensions
+  return isBed(product) ? `${number(size?.sleepWidth ?? 0)}\u00a0×\u00a0${number(size?.sleepLength ?? 0)}` : null
+}
+
 const heightRows = (product: Heights): InfoRow[] => {
   const heights = mattressHeights(product)
   return heights.length > 0 ? [{ label: 'Wysokość', value: `${either(heights.map(number))} cm` }] : []
@@ -54,10 +77,12 @@ export function keyDimensions(product: Shape): InfoRow[] {
   if (!size?.width || !size.depth) return []
   const join = (...values: number[]) => `${values.map(number).join(' × ')} cm`
   const lying = isBed(product) || isMattress(product)
-  const rows = [{ label: lying ? 'Szer. × dł. × wys.' : 'Szer. × gł. × wys.', value: join(size.width, size.depth, ...(size.height ? [size.height] : [])) }]
+  const about = size.estimated ? 'ok. ' : ''
+  const rows = [{ label: lying ? 'Szer. × dł. × wys.' : 'Szer. × gł. × wys.', value: about + join(size.width, size.depth, ...(size.height ? [size.height] : [])) }]
   if (!size.height) rows[0]!.label = lying ? 'Szer. × dł.' : 'Szer. × gł.'
   if (size.sleepWidth && size.sleepLength && !isMattress(product)) {
-    rows.push({ label: isBed(product) ? 'Materac' : 'Miejsce do spania', value: join(size.sleepWidth, size.sleepLength) })
+    // Łóżko robimy pod konkretny materac, więc jego rozmiar jest pewny także wtedy, gdy ramy nikt jeszcze nie zmierzył.
+    rows.push(isBed(product) ? { label: 'Materac', value: join(size.sleepWidth, size.sleepLength) } : { label: 'Miejsce do spania', value: about + join(size.sleepWidth, size.sleepLength) })
   }
   return rows
 }
@@ -82,16 +107,17 @@ export function dimensionRows(dimensions: Product['dimensions'], kind: Furniture
   const add = (label: string, value: number | null | undefined, prefix = '') => {
     if (typeof value === 'number' && value > 0) rows.push({ label, value: `${prefix}${cm(value)}` })
   }
-  add('Szerokość', dimensions.width)
-  add(kind === 'other' ? 'Głębokość' : 'Długość', dimensions.depth)
-  add(bed ? 'Wysokość zagłówka' : 'Wysokość', dimensions.height)
+  const overall = dimensions.estimated ? 'ok. ' : ''
+  add('Szerokość', dimensions.width, overall)
+  add(kind === 'other' ? 'Głębokość' : 'Długość', dimensions.depth, overall)
+  add(bed ? 'Wysokość zagłówka' : 'Wysokość', dimensions.height, overall)
   if (dimensions.sleepWidth && dimensions.sleepLength && kind !== 'mattress') {
     rows.push({
       label: bed ? 'Rozmiar materaca' : 'Powierzchnia spania',
-      value: `${number(dimensions.sleepWidth)} × ${cm(dimensions.sleepLength)}`,
+      value: `${bed ? '' : overall}${number(dimensions.sleepWidth)} × ${cm(dimensions.sleepLength)}`,
     })
   }
-  const about = dimensions.approximate ? 'ok. ' : ''
+  const about = dimensions.approximate || dimensions.estimated ? 'ok. ' : ''
   add('Wysokość siedziska', dimensions.seatHeight, about)
   add('Głębokość siedziska', dimensions.seatDepth, about)
   add('Głębokość bez szezlonga', dimensions.bodyDepth, about)
@@ -114,6 +140,8 @@ export type DrawingSize = {
   legHeight?: number | null
   /** Wymiary elementów są orientacyjne. */
   approximate?: boolean | null
+  /** Orientacyjne są także wymiary całego mebla. */
+  estimated?: boolean | null
 }
 
 /** Szkic rysujemy dla sof, narożników i łóżek — krzesło czy stolik wyglądałyby na nim jak sofa. */
@@ -123,8 +151,8 @@ export function drawingSize(product: Shape & Pick<Product, 'category'>): Drawing
   const slug = asCategory(product.category)?.slug ?? ''
   const drawable = Boolean(dimensions.sleepWidth || dimensions.bodyDepth || product.sideChoice) || ['sofy', 'narozniki', 'lozka'].includes(slug)
   if (!drawable) return null
-  const { width, depth, height, bodyDepth, chaiseWidth, seatHeight, armWidth, armHeight, legHeight, approximate } = dimensions
-  return { width, depth, height, bodyDepth, chaiseWidth, seatHeight, armWidth, armHeight, legHeight, approximate }
+  const { width, depth, height, bodyDepth, chaiseWidth, seatHeight, armWidth, armHeight, legHeight, approximate, estimated } = dimensions
+  return { width, depth, height, bodyDepth, chaiseWidth, seatHeight, armWidth, armHeight, legHeight, approximate, estimated }
 }
 
 /** Widok z przodu ma sens dopiero wtedy, gdy znamy wysokość mebla, siedziska i boków. */

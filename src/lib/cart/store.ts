@@ -27,6 +27,8 @@ export type CartLine = {
   imageUrl: string | null
   /** Szyty na zamówienie w tkaninie z próbnika — bez prawa do zwrotu. */
   customMade?: boolean
+  /** „ok. 230 × 95 × 90 cm…” przy meblu, którego nikt jeszcze nie zmierzył. Klient widzi to przed zamówieniem. */
+  estimatedSize?: string
   /** Cena promocyjna — nie obniża jej już rabat na kolejne produkty. */
   onSale?: boolean
   /** Gabaryt decydujący o cenie transportu (brak — koszyk zapisany dawniej; liczymy jak duży mebel). */

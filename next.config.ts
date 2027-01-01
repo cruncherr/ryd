@@ -25,6 +25,12 @@ const contentSecurityPolicy = [
   "form-action 'self' https://checkout.stripe.com",
 ].join('; ')
 
+// Adres startowy sklepu na Vercelu. Gdy działa już własna domena, kieruje na nią, żeby sklep miał w wyszukiwarkach
+// jeden adres. Skrypt deploy/adres-sklepu.mjs wpisuje NEXT_PUBLIC_SERVER_URL, dopóki domena nie prowadzi do sklepu.
+const STARTER_HOST = 'sklep-veluro.vercel.app'
+const ownHost = process.env.NEXT_PUBLIC_SERVER_URL ? URL.parse(process.env.NEXT_PUBLIC_SERVER_URL)?.host : process.env.VERCEL_PROJECT_PRODUCTION_URL
+const ownDomain = process.env.VERCEL && ownHost && !ownHost.endsWith('.vercel.app') ? ownHost : null
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   ...(allowedFormOrigins.length > 0 ? { experimental: { serverActions: { allowedOrigins: allowedFormOrigins } } } : {}),
@@ -46,6 +52,12 @@ const nextConfig: NextConfig = {
         hostname: '*.public.blob.vercel-storage.com',
       },
     ],
+  },
+  async redirects() {
+    if (!ownDomain) return []
+    // Bez /api: dozór sklepu i powiadomienia płatności łączą się ze starym adresem. Przekierowanie jest tymczasowe,
+    // bo domenę da się jeszcze zmienić, a przeglądarki zapamiętują stałe na zawsze.
+    return [{ source: '/:path((?!api/).*)', has: [{ type: 'host' as const, value: STARTER_HOST }], destination: `https://${ownDomain}/:path`, permanent: false }]
   },
   async headers() {
     return [

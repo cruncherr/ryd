@@ -9,7 +9,7 @@ import { DefinitionRows, FillingTable, Paragraphs, ProductDrawings, resolveManuf
 import { RichText, hasRichText } from '@/components/ui/RichText'
 import { availableVariants, primaryImage, productPath } from '@/lib/catalog'
 import { configOptions } from '@/lib/configurator'
-import { dimensionRows, drawingSize, fillingRows, furnitureKind, paragraphs } from '@/lib/productInfo'
+import { ESTIMATED_NOTE, dimensionRows, drawingSize, fillingRows, furnitureKind, isEstimated, paragraphs } from '@/lib/productInfo'
 import { getProductBySlug, getProducts, getSettings } from '@/lib/queries'
 import { absoluteUrl } from '@/lib/site'
 import { noOrphans } from '@/lib/typography'
@@ -94,6 +94,7 @@ export default async function ProductSheetPage({ params }: PageProps<'/produkt/[
         {dimensions.length > 0 && (
           <Section title="Wymiary">
             <DefinitionRows rows={dimensions} />
+            {isEstimated(product) && !drawing && <p className="mt-3 text-sm text-ink-soft">{noOrphans(ESTIMATED_NOTE)}</p>}
           </Section>
         )}
         {drawing && (

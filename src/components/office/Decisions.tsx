@@ -14,7 +14,7 @@ export function ProposalDecision({ id, title, status }: { id: number; title: str
     return (
       <div className="flex flex-wrap gap-2">
         {status === 'accepted' && (
-          <Button aria-label={`Opłacone i wdrożone: ${title}`} loading={pending} onClick={() => decide('done')} variant="brand">
+          <Button aria-label={`Opłacone i działa: ${title}`} loading={pending} onClick={() => decide('done')} variant="brand">
             Opłacone i działa
           </Button>
         )}

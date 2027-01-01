@@ -144,11 +144,13 @@ export interface Config {
     homepage: Homepage;
     production: Production;
     settings: Setting;
+    mailbox: Mailbox;
   };
   globalsSelect: {
     homepage: HomepageSelect<false> | HomepageSelect<true>;
     production: ProductionSelect<false> | ProductionSelect<true>;
     settings: SettingsSelect<false> | SettingsSelect<true>;
+    mailbox: MailboxSelect<false> | MailboxSelect<true>;
   };
   locale: null;
   widgets: {
@@ -344,9 +346,13 @@ export interface Product {
     armHeight?: number | null;
     legHeight?: number | null;
     /**
-     * Dotyczy siedziska, boków, nóżek i szezlonga. Szerokość, głębokość, wysokość i spanie zawsze pokazujemy dokładnie.
+     * Dotyczy siedziska, boków, nóżek i szezlonga.
      */
     approximate?: boolean | null;
+    /**
+     * Klient widzi „ok.” i informację, że dokładne wymiary potwierdzisz przed realizacją. Zmierz mebel i zapisz wymiary na stronie /praca/wymiary, a oznaczenie zniknie samo.
+     */
+    estimated?: boolean | null;
   };
   /**
    * Dowolne pary „nazwa — wartość”, np. Wypełnienie siedziska — pianka wysokoelastyczna; Stelaż — drewno i płyta; Funkcja spania — tak.
@@ -1764,6 +1770,7 @@ export interface ProductsSelect<T extends boolean = true> {
         armHeight?: T;
         legHeight?: T;
         approximate?: T;
+        estimated?: T;
       };
   specs?:
     | T
@@ -3003,6 +3010,20 @@ export interface Setting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mailbox".
+ */
+export interface Mailbox {
+  id: number;
+  address?: string | null;
+  user?: string | null;
+  host?: string | null;
+  port?: number | null;
+  secret?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage_select".
  */
 export interface HomepageSelect<T extends boolean = true> {
@@ -3410,6 +3431,20 @@ export interface SettingsSelect<T extends boolean = true> {
       };
   seededAt?: T;
   seedVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mailbox_select".
+ */
+export interface MailboxSelect<T extends boolean = true> {
+  address?: T;
+  user?: T;
+  host?: T;
+  port?: T;
+  secret?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

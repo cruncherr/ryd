@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { LEGAL_SLUGS } from '@/lib/constants'
+import { isEmailConfigured } from '@/lib/email/mailbox'
 import type { Setting } from '@/payload-types'
 
 /**
@@ -31,10 +32,6 @@ export function hasPlaceholder(content: unknown): boolean {
   return content != null && JSON.stringify(content).includes(PLACEHOLDER_MARK)
 }
 
-export function isEmailConfigured(): boolean {
-  return filled(process.env.SMTP_HOST) && filled(process.env.SMTP_FROM)
-}
-
 export function isOnlinePaymentConfigured(): boolean {
   return filled(process.env.STRIPE_SECRET_KEY) && filled(process.env.STRIPE_WEBHOOK_SECRET)
 }
@@ -51,7 +48,7 @@ export async function getLaunchChecklist(
   const payments = settings?.payments
   const manufacturer = settings?.manufacturer
 
-  const [publishedProducts, sampleProducts, shippingMethods, sampleShipping, pages, homepage, sampleFabrics, resold] = await Promise.all([
+  const [publishedProducts, sampleProducts, shippingMethods, sampleShipping, pages, homepage, sampleFabrics, resold, emailReady] = await Promise.all([
     payload.count({ collection: 'products', where: { _status: { equals: 'published' } } }),
     payload.count({
       collection: 'products',
@@ -81,8 +78,10 @@ export async function getLaunchChecklist(
       where: { and: [{ _status: { equals: 'published' } }, { resale: { equals: true } }] },
       select: { manufacturer: true },
     }),
+    isEmailConfigured(payload),
   ])
-  const withoutMaker = resold.docs.filter((doc) => !filled(doc.manufacturer?.name) || !filled(doc.manufacturer?.address)).length
+  // Rzecz sprzedawana pod marką sklepu ma w przepisach jednego producenta: sprzedawcę (GPSR, art. 3 pkt 8).
+  const withoutMaker = settings?.manufacturer?.sameAsSeller ? 0 : resold.docs.filter((doc) => !filled(doc.manufacturer?.name) || !filled(doc.manufacturer?.address)).length
 
   const legalSlugs = [LEGAL_SLUGS.terms, LEGAL_SLUGS.privacy, LEGAL_SLUGS.returns] as string[]
   const missingLegal = legalSlugs.filter(
@@ -117,7 +116,7 @@ export async function getLaunchChecklist(
         filled(company?.city) &&
         filled(company?.nip),
       blocking: true,
-      href: '/admin/globals/settings',
+      href: '/praca/uruchomienie#firma',
     },
     {
       id: 'contact',
@@ -125,22 +124,22 @@ export async function getLaunchChecklist(
       hint: 'Adres e-mail i telefon widoczne w sklepie.',
       done: filled(contact?.email) && filled(contact?.phone),
       blocking: true,
-      href: '/admin/globals/settings',
+      href: '/praca/uruchomienie#firma',
     },
     {
       id: 'products',
       label: 'Produkty sprawdzone i opublikowane',
       hint:
         sampleProducts.totalDocs > 0
-          ? `Produktów z danymi przykładowymi: ${sampleProducts.totalDocs}. Sprawdź nazwę, cenę, wymiary i opis, a potem odznacz „Dane przykładowe”.`
+          ? `Mebli przykładowych, spoza Twojej oferty: ${sampleProducts.totalDocs}. Zaznacz te, które robisz. Reszta zniknie przy uruchomieniu.`
           : 'Co najmniej jeden opublikowany produkt z prawdziwą ceną i wymiarami.',
       done: publishedProducts.totalDocs > 0 && sampleProducts.totalDocs === 0,
       blocking: true,
-      href: '/admin/collections/products',
+      href: '/praca/uruchomienie#meble',
     },
     {
       id: 'supplier',
-      label: 'Producent materacy i innych rzeczy kupowanych gotowych',
+      label: 'Producent rzeczy kupowanych gotowych',
       hint:
         withoutMaker > 0
           ? `Bez nazwy i adresu producenta: ${withoutMaker}. Przepisy (GPSR) wymagają ich w każdej ofercie.`
@@ -179,7 +178,7 @@ export async function getLaunchChecklist(
         : 'Przelew tradycyjny jest włączony, ale brakuje numeru rachunku bankowego.',
       done: anyPayment && transferReady,
       blocking: true,
-      href: '/admin/globals/settings',
+      href: '/praca/uruchomienie#firma',
     },
     {
       id: 'legal',
@@ -190,13 +189,13 @@ export async function getLaunchChecklist(
           : pagesToReview.length > 0
             ? `Do sprawdzenia: ${pagesToReview
                 .map((doc) => doc.title)
-                .join(', ')}. Przeczytaj szkice, uzupełnij miejsca oznaczone [UZUPEŁNIJ] (regulamin najlepiej z prawnikiem) i odznacz „Treść przykładowa”.`
+                .join(', ')}. Przeczytaj je (regulamin najlepiej z prawnikiem) i zaakceptuj.`
             : pagesWithPlaceholders.length > 0
               ? `W treści zostały niewypełnione miejsca [UZUPEŁNIJ]: ${pagesWithPlaceholders.map((doc) => doc.title).join(', ')}. Uzupełnij je albo usuń.`
               : 'Regulamin, polityka prywatności oraz zwroty i reklamacje są opublikowane i sprawdzone.',
       done: pagesReady,
       blocking: true,
-      href: '/admin/collections/pages',
+      href: '/praca/uruchomienie#dokumenty',
     },
     {
       id: 'manufacturer',
@@ -209,10 +208,10 @@ export async function getLaunchChecklist(
     {
       id: 'email',
       label: 'Wysyłka e-maili',
-      hint: 'Skrzynka pocztowa sklepu podłączona w ustawieniach hostingu (zmienne SMTP). Bez niej klient nie dostanie potwierdzenia zamówienia.',
-      done: isEmailConfigured(),
+      hint: 'Podłącz skrzynkę, z której sklep wysyła wiadomości. Bez niej klient nie dostanie potwierdzenia zamówienia.',
+      done: emailReady,
       blocking: true,
-      href: '/admin/globals/settings',
+      href: '/praca/uruchomienie#poczta',
     },
     {
       id: 'homepage',
@@ -228,7 +227,7 @@ export async function getLaunchChecklist(
       hint: 'Adres, na który sklep wysyła informację o każdym nowym zamówieniu.',
       done: filled(settings?.orders?.notificationEmail),
       blocking: false,
-      href: '/admin/globals/settings',
+      href: '/praca/uruchomienie#firma',
     },
     {
       id: 'online',

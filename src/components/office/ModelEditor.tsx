@@ -108,7 +108,7 @@ export function ModelEditor({ id, slug, title, model, size, measured, sleeping, 
             </div>
           )}
           <Button className="mt-4 w-full" disabled={!number('width') || !number('depth') || !number('height')} loading={pending} type="submit" variant="brand">
-            {measured ? 'Zapisz wymiary' : 'Zapisz i włącz sprzedaż'}
+            Zapisz wymiary
           </Button>
         </form>
 

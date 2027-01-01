@@ -3,7 +3,6 @@ import path from 'path'
 import type { Payload } from 'payload'
 
 import { LEGAL_SLUGS } from '@/lib/constants'
-import { isEmailConfigured } from '@/lib/launch'
 import { formatOrderDate } from '@/lib/orders/view'
 import { richTextToPlainText } from '@/lib/richtext/plaintext'
 import { getSiteUrl } from '@/lib/site'
@@ -23,6 +22,7 @@ import {
   type EmailContent,
   type EmailContext,
 } from './templates'
+import { senderAddress, sendFromShop } from './mailbox'
 
 /**
  * Wysyłka wiadomości sklepu. Każda funkcja sama pobiera aktualne dane zamówienia,
@@ -69,7 +69,8 @@ async function savePreview(envelope: Envelope): Promise<void> {
 async function deliver(payload: Payload, settings: Setting, envelope: Envelope): Promise<EmailOutcome> {
   await savePreview(envelope)
 
-  if (!isEmailConfigured()) {
+  const sender = await senderAddress(payload)
+  if (!sender) {
     payload.logger.warn(
       `E-mail NIE został wysłany (brak konfiguracji poczty SMTP). Do: ${envelope.to} · Temat: ${envelope.subject}`,
     )
@@ -77,8 +78,8 @@ async function deliver(payload: Payload, settings: Setting, envelope: Envelope):
   }
 
   try {
-    await payload.sendEmail({
-      from: { name: settings.storeName?.trim() || process.env.SMTP_FROM_NAME || 'VELURO', address: process.env.SMTP_FROM || '' },
+    await sendFromShop(payload, {
+      from: { name: settings.storeName?.trim() || process.env.SMTP_FROM_NAME || 'VELURO', address: sender },
       to: envelope.to,
       replyTo: envelope.replyTo || undefined,
       subject: envelope.subject,

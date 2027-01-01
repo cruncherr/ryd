@@ -30,8 +30,7 @@ import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
 import { isMattress, pickMatches, relatedProducts, sleepSizes } from '@/lib/matching'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
-import { modelSize, publicModel3dOf } from '@/lib/models3d'
-import { isBed, keyDimensions } from '@/lib/productInfo'
+import { estimatedRows, isBed, keyDimensions } from '@/lib/productInfo'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
 import { getProductReviews, getRatingSummaries } from '@/lib/reviewData'
 import { EMPTY_SUMMARY } from '@/lib/reviews'
@@ -113,7 +112,6 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     }
   })
 
-  const model = publicModel3dOf(product.slug)
   const hero: ProductHeroData = {
     id: product.id,
     slug: product.slug,
@@ -144,10 +142,10 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
       }
     }),
     dimensions: keyDimensions(product),
+    estimatedSize: estimatedRows(product)[0]?.value,
     options,
     configurable: hasConfigurator(options),
     sleep: bedSleep(product),
-    model3d: model ? { model, size: modelSize(model, product.dimensions), measured: !awaitsDimensions(product) } : null,
     samplesEnabled: settings.samples?.enabled !== false,
     rating,
   }

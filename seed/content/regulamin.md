@@ -31,6 +31,7 @@
 3. Przed zatwierdzeniem zamówienia Klient widzi jego podsumowanie: zamówione Towary, cenę łączną, koszt dostawy i inne koszty, jeśli występują.
 4. Po złożeniu zamówienia Klient otrzymuje wiadomość e-mail z potwierdzeniem jego otrzymania i treścią zamówienia. Z chwilą otrzymania tej wiadomości zostaje zawarta Umowa.
 5. Sprzedawca może skontaktować się z Klientem telefonicznie lub e-mailowo w celu potwierdzenia szczegółów zamówienia, w szczególności terminu dostawy.
+6. Wymiary oznaczone w sklepie skrótem „ok.” są orientacyjne. Przed rozpoczęciem realizacji zamówienia Sprzedawca podaje Klientowi dokładne wymiary e-mailem lub telefonicznie i czeka na ich akceptację. Jeżeli dokładne wymiary Klientowi nie odpowiadają, może on odstąpić od Umowy bez żadnych kosztów, także wtedy, gdy Towar miał być szyty w tkaninie wybranej z próbnika, a Sprzedawca niezwłocznie zwraca całą wpłaconą kwotę.
 
 ## §4. Ceny i płatności
 

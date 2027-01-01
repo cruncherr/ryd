@@ -670,7 +670,7 @@ export const HOMEPAGE_V4 = {
 /* ---------- Standardowe wymiary i łóżka (dane przykładowe — do sprawdzenia w panelu) ---------- */
 
 /** Numer najnowszej jednorazowej aktualizacji danych startowych (patrz `upgradeSeed`). */
-export const SEED_VERSION = 14
+export const SEED_VERSION = 15
 
 /** Wspólne dane techniczne łóżek; zdjęcia to wizualizacje, więc mówimy o tym wprost. */
 const BED_SPECS = [
@@ -839,6 +839,7 @@ export const SHIPPED_PAGES: Record<string, string[]> = {
     'f7099cf273a3b0549220e23159cd039886e9533e742b45f0fd04dc38c84e95ef',
     '9eeed7eb9cfc93bd7fd0273e15ee21ddc3b7208e9e5ebc9cea221f67aaed0740',
     '3fd3e6a72b8620001d4bd26430c219634e98f4572655a5312386e0425d2ee91f',
+    '6ef7791e6f047def7dcadd0fe4a4d9b0c36ac0fcab2f3a5cfb25c3674f6b2a55',
   ],
   'zwroty-i-reklamacje': [
     '327a1d725d1272411fc871328d6bc804bac46d4773a90a0fb397dca3d7c3a5fb',

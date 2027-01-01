@@ -22,6 +22,13 @@ export type CategoryTile = {
   imageAlt: string
 }
 
+/** Ile kolumn zajmuje próbnik — pełne nazwy klas, bo Tailwind szuka ich w kodzie. */
+const SPAN = {
+  phone: ['', 'col-span-1', 'col-span-2'],
+  tablet: ['', 'md:col-span-1', 'md:col-span-2', 'md:col-span-3', 'md:col-span-4'],
+  desktop: ['', 'xl:col-span-1', 'xl:col-span-2', 'xl:col-span-3', 'xl:col-span-4', 'xl:col-span-5', 'xl:col-span-6'],
+} as const
+
 type Props = {
   content: Homepage['categories']
   tiles: CategoryTile[]
@@ -31,6 +38,11 @@ type Props = {
 
 /** Wiele kategorii: małe kafelki, w których jednym spojrzeniem widać całą ofertę. */
 function CategoryGrid({ content, tiles, fabricTile }: Props) {
+  // Próbnik dopełnia ostatni rząd, żeby żaden kafelek nie został w nim sam.
+  const phone = 2 - (tiles.length % 2)
+  const tablet = 4 - (tiles.length % 4)
+  const desktop = 6 - (tiles.length % 6)
+  const wide = phone + tablet + desktop > 3
   return (
     <section className="shell pt-16 md:pt-24">
       <SectionHeading eyebrow={content?.eyebrow} text={content?.text} title={content?.title || 'Czego szukasz?'} />
@@ -51,13 +63,19 @@ function CategoryGrid({ content, tiles, fabricTile }: Props) {
           </li>
         ))}
         {fabricTile && (
-          <li>
-            <Reveal index={tiles.length % 6}>
-              <Link className="group block" href="/tkaniny">
-                <span aria-hidden="true" className="grid aspect-square grid-cols-3 gap-1.5 overflow-hidden rounded-[var(--radius-panel)] bg-brand p-4 md:p-5">
-                  {fabricTile.swatches.slice(0, 9).map((swatch, index) => (
+          <li className={cn(SPAN.phone[phone], SPAN.tablet[tablet], SPAN.desktop[desktop])}>
+            <Reveal className="h-full" index={tiles.length % 6}>
+              <Link className="group flex h-full flex-col" href="/tkaniny">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'grid gap-1.5 overflow-hidden rounded-[var(--radius-panel)] bg-brand p-4 md:p-5',
+                    wide ? 'min-h-36 flex-1 auto-cols-fr grid-flow-col md:min-h-44' : 'aspect-square grid-cols-3',
+                  )}
+                >
+                  {fabricTile.swatches.filter((_, index) => !wide || index % 5 === 0).slice(0, wide ? 16 : 9).map((swatch, index) => (
                     <FabricSwatch
-                      className="aspect-square rounded-md transition-transform duration-300 ease-out group-hover:-translate-y-0.5"
+                      className={cn('rounded-md transition-transform duration-300 ease-out group-hover:-translate-y-0.5', !wide && 'aspect-square', wide && index > 7 && 'max-md:hidden')}
                       color={swatch.color}
                       key={swatch.key}
                       style={{ transitionDelay: `${(index % 3) * 30}ms` }}
@@ -79,7 +97,10 @@ function CategoryGrid({ content, tiles, fabricTile }: Props) {
 export type RoomTile = {
   title: string
   href: string
-  image: Media | null
+  /** Jedno szerokie zdjęcie wybrane w panelu albo dwa meble z oferty. */
+  images: Media[]
+  /** Dwa meble tego samego rodzaju stoją obok siebie w tej samej wielkości. */
+  twins: boolean
   links: Array<{ title: string; href: string }>
 }
 
@@ -93,7 +114,7 @@ export function RoomTiles({ content, tiles }: { content: Homepage['rooms']; tile
       <ul className="mt-10 grid gap-4 md:mt-14 md:grid-cols-2 md:gap-5">
         {tiles.map((tile, index) => (
           <li key={tile.href}>
-            <Reveal index={index % 2}>
+            <Reveal className="h-full" index={index % 2}>
               <div className="group stage relative flex h-full flex-col">
                 <div className="relative z-10 flex items-start justify-between gap-4 p-5 pb-0 md:p-8 md:pb-0">
                   <h3 className="display-3">
@@ -109,7 +130,15 @@ export function RoomTiles({ content, tiles }: { content: Homepage['rooms']; tile
                   </span>
                 </div>
                 <div className="relative mx-3 aspect-[2/1] transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.02]">
-                  <ProductImage alt="" media={tile.image} sizes="(min-width: 768px) 46vw, 92vw" />
+                  {tile.images.length > 1 ? (
+                    tile.images.map((image, photo) => (
+                      <span className={cn('absolute bottom-0', tile.twins ? (photo === 0 ? 'left-0 h-full w-1/2' : 'right-0 h-full w-1/2') : photo === 0 ? 'left-0 h-full w-[62%]' : 'right-0 h-[78%] w-[40%]')} key={image.id}>
+                        <ProductImage alt="" media={image} sizes="(min-width: 768px) 28vw, 58vw" />
+                      </span>
+                    ))
+                  ) : (
+                    <ProductImage alt="" media={tile.images[0] ?? null} sizes="(min-width: 768px) 46vw, 92vw" />
+                  )}
                 </div>
                 <ul className="relative z-10 mt-auto flex flex-wrap gap-2 p-5 pt-3 md:p-8 md:pt-4">
                   {tile.links.map((link) => (

@@ -32,6 +32,7 @@ import { getOrderReviews, type OrderReviewState } from '@/lib/reviewData'
 import { canReview, defaultAuthorName } from '@/lib/reviews'
 import { formatPhone } from '@/lib/validation'
 import { isReturnable } from '@/lib/withdrawal/items'
+import { orderedSize } from '@/lib/productInfo'
 import type { Order, Review, Setting } from '@/payload-types'
 
 // Strona pokazuje dane jednego klienta i aktualny stan płatności — nigdy nie jest zapisywana na zapas.
@@ -228,6 +229,7 @@ function ItemList({ order }: { order: Order }) {
               </p>
               <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{[item.variantName, `${item.quantity} szt.`].filter(Boolean).join(' · ')}</p>
               {item.customMade && <p className="mt-0.5 text-sm text-ink-soft">{CUSTOM_MADE_NOTE}</p>}
+              {orderedSize(item) && <p className="mt-0.5 text-sm text-ink-soft first-letter:uppercase">{orderedSize(item)}</p>}
             </div>
             <p className="tabular shrink-0 font-medium">{formatPLN(item.lineTotal)}</p>
           </li>

@@ -172,7 +172,12 @@ test.describe('konto szefa', () => {
     await expect(page.getByText('Zadanie przydzielone.')).toBeVisible()
     for (const view of ['tydzien', 'zamowienia']) {
       await page.goto(`/praca/plan?widok=${view}`)
-      await expect(page.getByRole('main')).toContainText(orderNumber)
+      // Gdy warsztat ma dużo zamówień, pierwszy etap może wypaść dopiero w kolejnym tygodniu.
+      await expect(async () => {
+        const next = page.getByRole('link', { name: 'Następny tydzień' })
+        if (view === 'tydzien' && !(await page.getByRole('main').innerText()).includes(orderNumber)) await page.goto((await next.getAttribute('href')) ?? '')
+        await expect(page.getByRole('main')).toContainText(orderNumber, { timeout: 1000 })
+      }).toPass({ timeout: 20_000 })
       await quiet(page, `plan: ${view}`)
     }
 
@@ -221,7 +226,7 @@ test.describe('konto szefa', () => {
     const title = ((await accept.getAttribute('aria-label')) ?? '').replace('Akceptuję: ', '')
     await (await ready(accept)).click()
     const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: title }) })
-    await expect(card.getByRole('button', { name: `Opłacone i wdrożone: ${title}` })).toBeVisible()
+    await expect(card.getByRole('button', { name: `Opłacone i działa: ${title}` })).toBeVisible()
     await expect(page.getByText(/^Zaakceptowano:/)).toBeVisible()
     await card.getByRole('button', { name: `Zmień decyzję: ${title}` }).click()
     await expect(card.getByRole('button', { name: `Akceptuję: ${title}` })).toBeVisible()
@@ -266,7 +271,7 @@ test.describe('konto szefa', () => {
   })
 })
 
-test('wymiary: mebel „Wkrótce” po zatwierdzeniu propozycji trafia do sprzedaży', async ({ browser, page, request }, info) => {
+test('wymiary: mebel „Wkrótce” po wpisaniu wymiarów trafia do sprzedaży, a „ok.” znika', async ({ browser, page, request }, info) => {
   const { slug, title } = info.project.name === 'telefon' ? { slug: 'fotel-contessa', title: 'Fotel uszak Contessa' } : { slug: 'krzeslo-conca', title: 'Krzesło tapicerowane Conca' }
   // Powtórzony test zaczyna od mebla bez wymiarów.
   const headers = await adminHeaders(request)
@@ -293,12 +298,55 @@ test('wymiary: mebel „Wkrótce” po zatwierdzeniu propozycji trafia do sprzed
   await form.getByLabel('Wysokość').fill('')
   await expect(form.getByRole('button')).toBeDisabled()
   await form.getByLabel('Wysokość').fill('101')
-  await form.getByRole('button', { name: `Zatwierdź wymiary: ${title}` }).click()
+  await form.getByRole('button', { name: `Zapisz wymiary: ${title}` }).click()
   await expect(panel.getByText('Ten mebel można już kupić.')).toBeVisible()
   await expect(form).toHaveCount(0)
   await owner.close()
 
   await page.reload()
   await expect(page.getByText('78 × 82 × 101 cm').first()).toBeVisible()
+  await expect(page.getByText('ok. 78')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /koszyka/ }).first()).toBeVisible()
+})
+
+test('mebel z wymiarami „ok.”: klient wie o tym na stronie i w koszyku, a szef ma go na liście do zmierzenia', async ({ page }) => {
+  await page.goto('/produkt/sofa-bianca')
+  await expect(page.getByText(/^ok\. \d+ × \d+ × \d+ cm$/).first()).toBeVisible()
+  await expect(page.getByText('Dokładne potwierdzimy z Tobą przed realizacją', { exact: false }).first()).toBeVisible()
+  await (await ready(page.getByRole('button', { name: /koszyka/ }).first())).click()
+  await expect(page.getByRole('dialog').getByText('do potwierdzenia przed realizacją', { exact: false })).toBeVisible()
+
+  await signInAdmin(page.context().request)
+  await page.goto('/praca/wymiary')
+  await expect(page.getByRole('region', { name: 'Do zmierzenia' }).getByRole('form', { name: 'Sofa rozkładana Bianca' })).toBeVisible()
+})
+
+test('uruchomienie: jedna strona ze wszystkim, błędy po ludzku, start zablokowany do końca', async ({ page }) => {
+  await signInAdmin(page.context().request)
+  await page.goto('/praca/uruchomienie')
+  await quiet(page, 'uruchomienie')
+  const company = page.getByRole('form', { name: 'Dane firmy' })
+  const nip = await ready(company.getByLabel('NIP'))
+  await nip.fill('5252344079')
+  await company.getByRole('button', { name: 'Pobierz dane' }).click()
+  await expect(page.getByText('W tym NIP-ie jest literówka', { exact: false })).toBeVisible()
+  await company.getByLabel('Rachunek do wpłat').fill('61 1090 1014 0000 0712 1981 2875')
+  await nip.fill('525 234 40 78')
+  await company.getByRole('button', { name: 'Zapisz dane firmy' }).click()
+  await expect(page.getByText('W numerze rachunku jest literówka', { exact: false })).toBeVisible()
+
+  const mailbox = page.getByRole('form', { name: 'Poczta sklepu' })
+  await mailbox.getByLabel('Adres skrzynki').fill('sklep@o2.pl')
+  await mailbox.getByLabel('Hasło do skrzynki').fill('nieprawdziwe')
+  // Serwer popularnej skrzynki wpisuje się sam.
+  await expect(mailbox.getByLabel('Serwer poczty wychodzącej (SMTP)')).toHaveValue('poczta.o2.pl')
+  await mailbox.getByLabel('Serwer poczty wychodzącej (SMTP)').fill('poczta.example.invalid')
+  await mailbox.getByRole('button', { name: 'Sprawdź i zapisz' }).click()
+  await expect(page.getByText('Nie ma takiego serwera poczty', { exact: false })).toBeVisible({ timeout: 20_000 })
+
+  await expect(page.getByRole('button', { name: 'Akceptuję: Regulamin sklepu' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Uruchom sklep' })).toBeDisabled()
+  // Skrzynki nie da się odczytać przez API, nawet bez podania hasła.
+  expect((await page.context().request.get('/api/globals/mailbox')).status()).toBe(200)
+  expect(await (await page.context().request.get('/api/globals/mailbox')).json()).not.toHaveProperty('secret')
 })

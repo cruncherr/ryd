@@ -26,9 +26,6 @@ const MODELS = list as unknown as Record<string, Model3D>
 
 export const model3dOf = (slug: string): Model3D | null => MODELS[slug] ?? null
 
-/** Meble z podglądem 3D na stronie produktu. Nowe modele klient ogląda na zdjęciach; w panelu (/praca/wymiary) szef ma wszystkie. */
-const PUBLIC_MODELS = ['naroznik-auris-max', 'naroznik-velaro-grand', 'naroznik-torino-max', 'naroznik-modena-lux']
-export const publicModel3dOf = (slug: string): Model3D | null => (PUBLIC_MODELS.includes(slug) ? model3dOf(slug) : null)
 export const modelSlugs = (): string[] => Object.keys(MODELS)
 
 type Measured = { width?: number | null; depth?: number | null; height?: number | null }

@@ -13,13 +13,27 @@ import { fabricOption } from '@/lib/configurator'
 import { getCategories, getFabrics, getHomepage, getProducts, getSettings } from '@/lib/queries'
 import { getLatestReviews, getRatingSummaries } from '@/lib/reviewData'
 import { mergeSummaries } from '@/lib/reviews'
-import { roomPath, roomsWithCategories } from '@/lib/rooms'
+import { roomPath, roomPhotos, roomsWithCategories } from '@/lib/rooms'
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo'
 import type { Product } from '@/payload-types'
 
 // Tytuł i opis strony głównej pochodzą z ustawień sklepu (patrz layout); tu dochodzi tylko adres kanoniczny.
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
+}
+
+/** Wybrane meble dopełnione do ośmiu (pełne rzędy): najpierw z działów, których jeszcze nie widać. */
+function fullRows(featured: Product[], all: Product[]): Product[] {
+  const picked = [...featured]
+  const categoryId = (product: Product) => asCategory(product.category)?.id
+  for (const repeat of [false, true]) {
+    for (const product of all) {
+      if (picked.length >= 8) return picked
+      if (picked.includes(product) || (!repeat && picked.some((item) => categoryId(item) === categoryId(product)))) continue
+      picked.push(product)
+    }
+  }
+  return picked
 }
 
 export default async function HomePage() {
@@ -35,7 +49,7 @@ export default async function HomePage() {
     getCurrentCampaign(),
   ])
   // Gdy żaden produkt nie jest oznaczony „Pokaż na stronie głównej”, pokazujemy całą ofertę.
-  const products = featured.length > 0 ? featured : allProducts
+  const products = featured.length > 0 ? fullRows(featured, allProducts) : allProducts
 
   const fabrics = fabricDocs.map(fabricOption).filter((fabric) => fabric.colors.some((color) => color.available))
   const swatches: HeroSwatch[] = fabrics.flatMap((fabric) =>
@@ -68,10 +82,12 @@ export default async function HomePage() {
   })
 
   const roomImages = new Map((homepage.rooms?.items ?? []).map((item) => [item.room, asMedia(item.image)]))
+  const shown = new Set(tiles.map((tile) => tile.image?.id))
   const roomTiles: RoomTile[] = roomsWithCategories(categories).map((room) => ({
     title: room.label,
     href: roomPath(room.value),
-    image: roomImages.get(room.value) ?? (room.categories[0] ? categoryImage(room.categories[0], allProducts) : null),
+    images: [roomImages.get(room.value) ?? roomPhotos(room, allProducts, shown)].flat(),
+    twins: room.categories.length === 1,
     links: room.categories.map((category) => ({ title: category.title, href: categoryPath(category) })),
   }))
 

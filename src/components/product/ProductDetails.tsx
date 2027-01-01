@@ -6,7 +6,7 @@ import { shippingCostFor } from '@/lib/cart/totals'
 import { deliverySizeOf } from '@/lib/catalog'
 import { LEGAL_SLUGS } from '@/lib/constants'
 import { formatPLN } from '@/lib/money'
-import { dimensionRows, drawingSize, fillingRows, furnitureKind, hasFrontView, paragraphs, type FillingRow, type InfoRow } from '@/lib/productInfo'
+import { ESTIMATED_NOTE, dimensionRows, drawingSize, fillingRows, furnitureKind, hasFrontView, paragraphs, type FillingRow, type InfoRow } from '@/lib/productInfo'
 import { noOrphans } from '@/lib/typography'
 import type { Product, Setting, ShippingMethod } from '@/payload-types'
 
@@ -71,8 +71,8 @@ export function ProductDrawings({ product, className }: { product: Product; clas
     <div className={className}>
       <DimensionDrawing bed={bed} corner={corner} side={side} size={size} />
       {!bed && hasFrontView(size) && <FrontDrawing corner={corner} side={side} size={size} />}
-      {size.approximate && (
-        <p className="mt-1 px-2 text-center text-[0.8125rem] text-ink-soft">{noOrphans('Wymiary z „ok.” są orientacyjne i mogą różnić się o kilka centymetrów.')}</p>
+      {(size.approximate || size.estimated) && (
+        <p className="mt-1 px-2 text-center text-[0.8125rem] text-ink-soft">{noOrphans(size.estimated ? ESTIMATED_NOTE : 'Wymiary z „ok.” są orientacyjne i mogą różnić się o kilka centymetrów.')}</p>
       )}
     </div>
   )

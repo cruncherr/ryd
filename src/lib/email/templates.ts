@@ -12,6 +12,7 @@ import {
 } from '@/lib/orders/view'
 import { formatPhone } from '@/lib/validation'
 import { isReturnable } from '@/lib/withdrawal/items'
+import { orderedSize } from '@/lib/productInfo'
 import type { Message, Order, Setting } from '@/payload-types'
 
 import {
@@ -72,7 +73,7 @@ function withdrawalLink(order: Pick<Order, 'accessToken' | 'items'>, siteUrl: st
 function emailItems(order: Order, siteUrl: string): EmailItem[] {
   return order.items.map((item) => ({
     title: item.title,
-    details: [item.variantName, item.customMade ? CUSTOM_MADE_NOTE.toLowerCase() : '', `${item.quantity} × ${formatPLN(item.unitPrice)}`].filter(Boolean).join(' · '),
+    details: [item.variantName, item.customMade ? CUSTOM_MADE_NOTE.toLowerCase() : '', orderedSize(item), `${item.quantity} × ${formatPLN(item.unitPrice)}`].filter(Boolean).join(' · '),
     amount: formatPLN(item.lineTotal),
     imageUrl: absolute(siteUrl, orderItemImage(item)),
   }))
@@ -91,7 +92,7 @@ function totalsRows(order: Order): Array<[string, string]> {
 function itemsText(order: Order): string {
   return order.items
     .map((item) => {
-      const name = [item.title, item.variantName, item.customMade ? CUSTOM_MADE_NOTE.toLowerCase() : ''].filter(Boolean).join(', ')
+      const name = [item.title, item.variantName, item.customMade ? CUSTOM_MADE_NOTE.toLowerCase() : '', orderedSize(item)].filter(Boolean).join(', ')
       return `- ${name} — ${item.quantity} × ${formatPLN(item.unitPrice)} = ${formatPLN(item.lineTotal)}`
     })
     .join('\n')

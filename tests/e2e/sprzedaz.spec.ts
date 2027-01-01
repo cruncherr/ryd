@@ -74,10 +74,14 @@ test.describe('sprzedaż', () => {
     expect(errors).toEqual([])
   })
 
-  test('strona produktu w promocji: oszczędność, najniższa cena z 30 dni i termin', async ({ page }) => {
-    await page.goto('/')
-    const dated = page.locator('#promocje article').filter({ hasText: /Promocja do|Kończy się za/ })
-    await dated.first().locator('a[href^="/produkt/"]').first().click()
+  test('strona produktu w promocji: oszczędność, najniższa cena z 30 dni i termin', async ({ page }, info) => {
+    // Z działu objętego własną kampanią: na stronie głównej są też promocje drugiego urządzenia, które mogą się właśnie kończyć.
+    const onSale = page.locator('main article').filter({ has: page.locator('s') })
+    await expect(async () => {
+      await page.goto(`/sklep/${(SCOPE[info.project.name] ?? SCOPE.komputer!).category}`)
+      await expect(onSale.first()).toBeVisible({ timeout: 1500 })
+    }).toPass({ timeout: 20_000 })
+    await onSale.first().locator('a[href^="/produkt/"]').first().click()
     await page.waitForURL('**/produkt/**')
     await expect(page.getByText(/^Oszczędzasz /).first()).toBeVisible()
     await expect(page.getByText(/Najniższa cena z 30 dni przed obniżką/).first()).toBeVisible()

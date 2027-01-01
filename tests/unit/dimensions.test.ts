@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dimensionRows, drawingSize, fillingRows, hasFrontView, isBed, keyDimensions, missingForSale } from '@/lib/productInfo'
+import { dimensionRows, drawingSize, estimatedRows, fillingRows, hasFrontView, isBed, keyDimensions, missingForSale } from '@/lib/productInfo'
 
 const bed = { width: 174, depth: 220, height: 115, sleepWidth: 160, sleepLength: 200 }
 const sofa = { width: 214, depth: 96, height: 88, sleepWidth: 155, sleepLength: 195 }
@@ -46,6 +46,17 @@ describe('wymiary elementów i wypełnienie', () => {
     expect(rows['Wysokość nóżek']).toBe('ok. 12 cm')
     expect(rows['Szerokość szezlonga']).toBe('ok. 105 cm')
     expect(dimensionRows({ ...auris, approximate: false }).at(-1)?.value).toBe('12 cm')
+  })
+
+  it('niezmierzony mebel ma „ok.” przy każdym wymiarze, a materac w łóżku pozostaje pewny', () => {
+    const sofaBed = { dimensions: { ...sofa, estimated: true } }
+    expect(keyDimensions(sofaBed).map((row) => row.value)).toEqual(['ok. 214 × 96 × 88 cm', 'ok. 155 × 195 cm'])
+    expect(keyDimensions({ dimensions: { ...bed, estimated: true } }).map((row) => row.value)).toEqual(['ok. 174 × 220 × 115 cm', '160 × 200 cm'])
+    expect(dimensionRows(sofaBed.dimensions).every((row) => row.value.startsWith('ok. '))).toBe(true)
+    expect(dimensionRows({ ...bed, estimated: true }, 'bed').find((row) => row.label === 'Rozmiar materaca')?.value).not.toContain('ok.')
+    // Klient potwierdza zakup z tą informacją, więc musi ona trafić także do zamówienia.
+    expect(estimatedRows(sofaBed)).toEqual([{ label: 'Wymiary', value: 'ok. 214 × 96 × 88 cm, do potwierdzenia przed realizacją' }])
+    expect(estimatedRows({ dimensions: sofa })).toEqual([])
   })
 
   it('widok z przodu rysuje tylko wtedy, gdy zna wysokości elementów', () => {

@@ -118,7 +118,8 @@ function cushionLines(start: number, end: number, scale: number): number[] {
 export function DimensionDrawing({ size, bed = false, side = 'right', corner = false, marks, className }: Props) {
   const scale = Math.min((VIEW_W - PAD_X * 2) / size.width, (bed ? MAX_BED_H : MAX_DRAWING_H) / size.depth)
   const isCorner = !bed && (corner || Boolean(size.bodyDepth || size.chaiseWidth))
-  const about = size.approximate ? 'ok. ' : ''
+  const overall = size.estimated ? 'ok. ' : ''
+  const about = size.approximate || size.estimated ? 'ok. ' : ''
   // Podpisy elementów: tylko te, które sprzedawca wpisał w panelu.
   const chaiseLabel = isCorner && size.chaiseWidth ? `${about}${cm(size.chaiseWidth)}` : null
   const bodyLabel = isCorner && size.bodyDepth ? `${about}${cm(size.bodyDepth)}` : null
@@ -170,7 +171,7 @@ export function DimensionDrawing({ size, bed = false, side = 'right', corner = f
     <figure className={cn('m-0', className)}>
       <svg
         aria-label={[
-          `Rzut z góry: szerokość ${cm(size.width)}, ${bed ? 'długość' : 'głębokość'} ${cm(size.depth)}`,
+          `Rzut z góry: szerokość ${overall}${cm(size.width)}, ${bed ? 'długość' : 'głębokość'} ${overall}${cm(size.depth)}`,
           chaiseLabel && `szezlong ${chaiseLabel} szerokości`,
           bodyLabel && `głębokość bez szezlonga ${bodyLabel}`,
         ]
@@ -219,9 +220,9 @@ export function DimensionDrawing({ size, bed = false, side = 'right', corner = f
             return label ? places.map(([x, y]) => <Mark key={`${kind}-${x}`} label={label} x={x} y={y} />) : []
           })}
 
-        <Measure label={cm(size.width)} length={w} x={x0} y={y0 - 16} />
+        <Measure label={`${overall}${cm(size.width)}`} length={w} x={x0} y={y0 - 16} />
         {/* Pełna głębokość zawsze po stronie szezlonga, a głębokość samego siedziska — po przeciwnej. */}
-        <Measure label={cm(size.depth)} length={d} outside={isCorner && !right ? -1 : 1} vertical x={isCorner && !right ? x0 - 14 : x0 + w + 14} y={y0} />
+        <Measure label={`${overall}${cm(size.depth)}`} length={d} outside={isCorner && !right ? -1 : 1} vertical x={isCorner && !right ? x0 - 14 : x0 + w + 14} y={y0} />
         {bodyLabel && <Measure label={bodyLabel} length={bodyDepth} outside={right ? -1 : 1} small vertical x={right ? x0 - 14 : x0 + w + 14} y={y0} />}
         {chaiseLabel && <Measure label={chaiseLabel} length={chaise} small x={right ? x0 + w - chaise : x0} y={y0 + d + 12} />}
       </svg>
@@ -242,7 +243,8 @@ export function FrontDrawing({ size, side = 'right', corner = false, className }
   const VIEW_H = Math.ceil(floor + PAD_LABELS)
   const up = (value: number) => floor - value * scale
   const right = side !== 'left'
-  const about = size.approximate ? 'ok. ' : ''
+  const overall = size.estimated ? 'ok. ' : ''
+  const about = size.approximate || size.estimated ? 'ok. ' : ''
 
   const legHeight = size.legHeight ?? 0
   const legs = Math.max(legHeight * scale, 0)
@@ -261,7 +263,7 @@ export function FrontDrawing({ size, side = 'right', corner = false, className }
     <figure className={cn('m-0', className)}>
       <svg
         aria-label={[
-          `Widok z przodu: wysokość ${cm(height)}`,
+          `Widok z przodu: wysokość ${overall}${cm(height)}`,
           `siedzisko ${about}${cm(seatHeight)}`,
           `bok ${about}${cm(armHeight)} wysokości i ${about}${cm(armWidth)} szerokości`,
           legHeight > 0 && `nóżki ${about}${cm(legHeight)}`,
@@ -290,7 +292,7 @@ export function FrontDrawing({ size, side = 'right', corner = false, className }
           {!corner && <rect {...box(w - arm, arm, legHeight, armHeight)} rx={4} />}
         </g>
 
-        <Measure label={cm(height)} length={height * scale} outside={right ? 1 : -1} vertical x={flip(w + 14)} y={top} />
+        <Measure label={`${overall}${cm(height)}`} length={height * scale} outside={right ? 1 : -1} vertical x={flip(w + 14)} y={top} />
         <Measure label={`${about}${cm(armHeight)}`} length={armHeight * scale} outside={right ? -1 : 1} small vertical x={flip(-14)} y={up(armHeight)} />
         <Measure label={`${about}${cm(seatHeight)}`} length={seatHeight * scale} small vertical x={flip(middle)} y={up(seatHeight)} />
         <Measure label={`${about}${cm(armWidth)}`} length={arm} small x={flip(0, arm)} y={floor + 10} />

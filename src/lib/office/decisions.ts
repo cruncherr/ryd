@@ -1,31 +1,12 @@
 'use server'
 
-import { refresh } from 'next/cache'
-import type { Payload } from 'payload'
 import { z } from 'zod'
 
 import { syncNow } from '@/lib/campaigns/sync'
 import { missingForSale } from '@/lib/productInfo'
-import { getPayloadClient } from '@/lib/payload'
 import type { ActionResult } from '@/lib/production/actions'
-import { getOwner } from '@/lib/production/session'
-import { logEvent } from '@/lib/security/log'
 
-/** Decyzje szefa: inwestycje, kampanie i wpisy. Każda zostaje w dzienniku. */
-async function decide(run: (payload: Payload) => Promise<{ message: string; log: string }>): Promise<ActionResult> {
-  const owner = await getOwner()
-  if (!owner) return { ok: false, message: 'Sesja wygasła. Zaloguj się ponownie.' }
-  const payload = await getPayloadClient()
-  try {
-    const { message, log } = await run(payload)
-    await logEvent(payload, { who: owner.name, what: log, kind: 'change' })
-    refresh()
-    return { ok: true, message }
-  } catch (error) {
-    payload.logger.error({ err: error }, 'Błąd zapisu decyzji właściciela')
-    return { ok: false, message: 'Nie udało się zapisać. Spróbuj ponownie.' }
-  }
-}
+import { decide } from './decide'
 
 const idSchema = z.number().int().positive()
 
@@ -75,7 +56,7 @@ const measuresSchema = z.object({
   sleepLength: centimetres.nullable(),
 })
 
-/** Wymiary wpisane przez szefa. Mebel z kompletem danych od razu trafia do sprzedaży. */
+/** Wymiary zmierzone przez szefa: „ok.” znika, a mebel z kompletem danych od razu trafia do sprzedaży. */
 export async function saveMeasures(input: unknown): Promise<ActionResult> {
   const parsed = measuresSchema.safeParse(input)
   if (!parsed.success) return { ok: false, message: 'Wpisz szerokość, głębokość i wysokość w pełnych centymetrach, od 1 do 600.' }
@@ -83,9 +64,10 @@ export async function saveMeasures(input: unknown): Promise<ActionResult> {
   if (Boolean(values.sleepWidth) !== Boolean(values.sleepLength)) return { ok: false, message: 'Spanie wymaga obu wymiarów: szerokości i długości.' }
   return decide(async (payload) => {
     const current = await payload.findByID({ collection: 'products', id, depth: 0, draft: true })
-    const dimensions = { ...current.dimensions, ...values }
+    const waited = !current.dimensions?.width || !current.dimensions.depth
+    const dimensions = { ...current.dimensions, ...values, estimated: false }
     const publish = current._status === 'published' || missingForSale({ ...current, dimensions }).length === 0
     const doc = await payload.update({ collection: 'products', id, draft: !publish, data: { dimensions, ...(publish ? { _status: 'published' as const } : {}) }, depth: 0 })
-    return { message: publish ? 'Zapisane. Ten mebel można już kupić.' : 'Wymiary zapisane.', log: `Wymiary „${doc.title}”: ${values.width} × ${values.depth} × ${values.height} cm` }
+    return { message: publish && waited ? 'Zapisane. Ten mebel można już kupić.' : 'Wymiary zapisane. „Ok.” zniknęło ze sklepu.', log: `Wymiary „${doc.title}”: ${values.width} × ${values.depth} × ${values.height} cm` }
   })
 }

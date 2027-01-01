@@ -5,6 +5,7 @@ import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { Photo } from '@/components/ui/Photo'
+import { formatPhone } from '@/lib/validation'
 import { isShopItem, type MenuCategory, type MenuRoom } from './MainNav'
 import { NavLink } from './NavLink'
 
@@ -91,7 +92,7 @@ export function MobileMenu({ items, categories, rooms, phone, email }: Props) {
                   <p className="eyebrow">Kontakt</p>
                   {phone && (
                     <a className="font-medium" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
-                      {phone}
+                      {formatPhone(phone) || phone}
                     </a>
                   )}
                   {email && (

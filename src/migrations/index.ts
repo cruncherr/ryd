@@ -15,6 +15,7 @@ import * as migration_20261230_010122_materace from './20261230_010122_materace'
 import * as migration_20261230_013422_materace_wysokosc from './20261230_013422_materace_wysokosc';
 import * as migration_20261231_171635_sklep_firma from './20261231_171635_sklep_firma';
 import * as migration_20270101_030131_symbol_producenta from './20270101_030131_symbol_producenta';
+import * as migration_20270101_071808_wymiary_orientacyjne_poczta from './20270101_071808_wymiary_orientacyjne_poczta';
 
 export const migrations = [
   {
@@ -100,6 +101,11 @@ export const migrations = [
   {
     up: migration_20270101_030131_symbol_producenta.up,
     down: migration_20270101_030131_symbol_producenta.down,
-    name: '20270101_030131_symbol_producenta'
+    name: '20270101_030131_symbol_producenta',
+  },
+  {
+    up: migration_20270101_071808_wymiary_orientacyjne_poczta.up,
+    down: migration_20270101_071808_wymiary_orientacyjne_poczta.down,
+    name: '20270101_071808_wymiary_orientacyjne_poczta'
   },
 ];

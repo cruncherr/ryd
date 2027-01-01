@@ -18,7 +18,7 @@ import {
 import { FabricSwatch } from '@/components/fabric/FabricSwatch'
 import { cn } from '@/lib/cn'
 import { areaId, configOptions, configuredPrice, findSize, lowestConfiguredPrice, priceVaries, resolveConfig, sizeQuery } from '@/lib/configurator'
-import { heightText } from '@/lib/productInfo'
+import { bedMattress, heightText } from '@/lib/productInfo'
 import { discountPercent } from '@/lib/money'
 import type { RatingSummary } from '@/lib/reviews'
 import { plural } from '@/lib/typography'
@@ -62,6 +62,7 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
     fabric.colors.filter((color) => color.available).map((color) => ({ ...color, type: fabric.type, key: `${fabric.id}-${color.id}` })),
   )
   const sizeCount = new Set(options.sizes?.filter((size) => size.available).map(areaId)).size
+  const bed = bedMattress(product)
   const awaiting = awaitsDimensions(product)
   const unavailable = !isPurchasable(product)
   const badge = unavailable
@@ -129,7 +130,8 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
                 ))}
               </span>
               <span className="truncate">
-                {fabricColors.length} {plural(fabricColors.length, 'kolor', 'kolory', 'kolorów')}
+                {bed && `${bed}\u00a0cm · `}
+                {`${fabricColors.length}\u00a0${plural(fabricColors.length, 'kolor', 'kolory', 'kolorów')}`}
               </span>
             </div>
           ) : (

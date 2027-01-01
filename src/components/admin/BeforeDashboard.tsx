@@ -57,7 +57,7 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
                 ? `Sklep działa w trybie testowym. Do uruchomienia zostało: ${problems.length} z ${
                     checklist.filter((item) => item.blocking).length
                   } obowiązkowych punktów.`
-                : 'Wszystko gotowe. Możesz uruchomić sklep w Ustawieniach sklepu → Stan sklepu.'}
+                : 'Wszystko gotowe. Uruchom sklep na stronie Uruchomienie.'}
           </p>
         </div>
         <span className={`ryd-dash__status ${isLive ? 'is-live' : 'is-preparing'}`}>
@@ -100,6 +100,11 @@ export default async function BeforeDashboard({ payload }: { payload: Payload })
               {doneCount} / {checklist.length}
             </span>
           </h3>
+          <p className="ryd-dash__hint">
+            <Link href="/praca/uruchomienie" prefetch={false}>
+              Wszystko zrobisz na jednej stronie: Uruchomienie sklepu
+            </Link>
+          </p>
           <ul className="ryd-dash__list">
             {checklist.map((item) => (
               <li className={`ryd-dash__item ${item.done ? 'is-done' : ''}`} key={item.id}>

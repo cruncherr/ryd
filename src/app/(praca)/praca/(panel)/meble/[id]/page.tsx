@@ -14,7 +14,7 @@ import { loadWorkCards } from '@/lib/production/board'
 import { dayLabel, isDay, isEditableDay, today } from '@/lib/production/days'
 import { SEGMENTS, type PartKind, type Segment } from '@/lib/production/parts'
 import { requireViewer } from '@/lib/production/session'
-import { dimensionRows, drawingSize, fillingRows, furnitureKind, hasFrontView } from '@/lib/productInfo'
+import { dimensionRows, drawingSize, fillingRows, furnitureKind, hasFrontView, isEstimated } from '@/lib/productInfo'
 
 export const metadata: Metadata = { title: 'Rysunek warsztatowy' }
 
@@ -138,6 +138,11 @@ export default async function CardPage({ params, searchParams }: PageProps<'/pra
           <h2 className="display-4 mb-3" id="wymiary">
             Wymiary całości
           </h2>
+          {product && isEstimated(product) && (
+            <p className="mb-3 rounded-[var(--radius-field)] bg-notice px-4 py-3">
+              <strong className="font-medium">Nie tnij według tych wymiarów.</strong> Są orientacyjne. Zapytaj szefa o dokładne.
+            </p>
+          )}
           {dimensions.length > 0 ? <DefinitionRows rows={dimensions} /> : <p className="text-ink-soft">Do uzupełnienia.</p>}
         </section>
       </div>

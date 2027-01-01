@@ -62,8 +62,8 @@ describe('prawdziwe meble', () => {
     expect(NEW_MODELS.filter(isComplete).map((item) => item.slug)).toEqual(['naroznik-malaga', 'naroznik-marco-xl-320', 'naroznik-malaga-mini'])
   })
 
-  it('każdy własny mebel bez wymiarów ma propozycję dla szefa, a zmierzony jej nie potrzebuje', () => {
-    const own = [...OWN_MODELS, ...NEW_MODELS]
+  it('każdy mebel bez wymiarów ma orientacyjne, a zmierzony ich nie potrzebuje', () => {
+    const own = [...OWN_MODELS, ...NEW_MODELS, ...PARTNER_CHAIRS]
     expect(own.filter((item) => !isComplete(item) && !proposedMeasures(item.slug)).map((item) => item.slug)).toEqual([])
     const earlier = ['naroznik-monza-xl', 'naroznik-bergamo-xl', 'naroznik-lunaro']
     expect(proposedSlugs().filter((slug) => !earlier.includes(slug) && !own.some((item) => item.slug === slug && !isComplete(item)))).toEqual([])

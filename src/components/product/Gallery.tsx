@@ -2,7 +2,7 @@
 
 import { Dialog } from '@base-ui/react/dialog'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Photo } from '@/components/ui/Photo'
 import { cn } from '@/lib/cn'
@@ -119,10 +119,9 @@ type Props = {
   images: GalleryImage[]
   title: string
   /** Przycisk w rogu dużego zdjęcia, np. „Obejrzyj w 3D”. */
-  action?: ReactNode
 }
 
-export function Gallery({ images, title, action }: Props) {
+export function Gallery({ images, title }: Props) {
   const track = useRef<HTMLDivElement>(null)
   const zoomTrack = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -154,7 +153,6 @@ export function Gallery({ images, title, action }: Props) {
           trackRef={track}
         />
 
-        {action && <div className="absolute bottom-3 left-3">{action}</div>}
 
         {count > 1 && (
           <>

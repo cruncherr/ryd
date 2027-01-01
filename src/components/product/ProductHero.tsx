@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Images, Minus, Plus, Rotate3d } from 'lucide-react'
+import { Check, Minus, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
@@ -30,17 +30,16 @@ import {
   type SleepSize,
 } from '@/lib/configurator'
 import { CART_LIMITS, type DeliverySize } from '@/lib/constants'
-import type { Model3D, Size3D } from '@/lib/models3d'
 import { discountPercent, formatPLN } from '@/lib/money'
 import { isStudioPhoto } from '@/lib/photos'
 import type { RatingSummary } from '@/lib/reviews'
+import { ESTIMATED_NOTE } from '@/lib/productInfo'
 import { noOrphans } from '@/lib/typography'
 
 import { Configurator } from './Configurator'
 import { DeliveryEstimate } from './DeliveryEstimate'
 import { Gallery, type GalleryImage } from './Gallery'
 import { MatchSection, type MatchProduct } from './MatchSection'
-import { Model3DView } from './Model3DView'
 
 export type HeroVariant = {
   id: string
@@ -69,6 +68,8 @@ export type ProductHeroData = {
   variants: HeroVariant[]
   /** Najważniejsze wymiary w jednym wierszu, np. „214 × 96 × 88 cm”. */
   dimensions: Array<{ label: string; value: string }>
+  /** Wymiary orientacyjne, do potwierdzenia przed realizacją: „ok. 230 × 95 × 90 cm…”. */
+  estimatedSize?: string
   /** Opcje konfiguratora (tkaniny, nóżki, strona). */
   options: ConfigOptions
   configurable: boolean
@@ -77,7 +78,6 @@ export type ProductHeroData = {
   deliverySize: DeliverySize
   samplesEnabled: boolean
   /** Model do obracania na stronie: kształt i wymiary w centymetrach. */
-  model3d?: { model: Model3D; size: Size3D; measured: boolean } | null
   /** Średnia ocen klientów — gwiazdki pod nazwą z odnośnikiem do opinii. */
   rating?: RatingSummary
 }
@@ -106,7 +106,6 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   const [quantity, setQuantity] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
   const [ctaVisible, setCtaVisible] = useState(true)
-  const [in3d, setIn3d] = useState(false)
   const cta = useRef<HTMLDivElement>(null)
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -131,18 +130,6 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   const studioCount = (photoVariant?.images ?? []).filter((image) => isStudioPhoto(image.url)).length
   const studioNote = studioCount === 0 ? null : studioCount < (photoVariant?.images.length ?? 0) ? 'Pierwsze zdjęcia to wizualizacje odtworzone według mebla. Dalej w galerii są jego prawdziwe zdjęcia.' : 'Zdjęcia w tym kolorze to wizualizacje odtworzone według mebla.'
   const showsOtherColor = Boolean(resolved?.fabric) && matchedIndex < 0
-  const { model3d } = product
-  const bedSize = resolved?.size
-  const size3d = useMemo<Size3D | null>(() => {
-    if (!model3d) return null
-    // Rama łóżka ma stałą grubość, więc wybrany materac zmienia tylko środek.
-    if (model3d.model.group === 'lozko' && bedSize) return { width: model3d.size.width - (product.sleep?.width ?? 160) + bedSize.width, depth: model3d.size.depth - (product.sleep?.length ?? 200) + bedSize.length, height: bedSize.height ?? model3d.size.height }
-    return model3d.size
-  }, [model3d, bedSize, product.sleep])
-  const swatch3d = resolved?.fabric ? resolved.color : null
-  const color3d = swatch3d?.swatchColor ?? photoVariant?.swatchColor
-  const image3d = swatch3d?.imageUrl
-  const upholstery3d = useMemo(() => (color3d ? { color: color3d, imageUrl: image3d } : null), [color3d, image3d])
   const customMade = isCustomMade(resolved, product.variants)
   const linkedStandard = photoConfig(options, firstAvailable)
   const standard: LineConfig | null = linkedStandard.fabric
@@ -199,6 +186,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
           unitPrice: price.current,
           imageUrl: photoVariant.thumbUrl,
           customMade: customMade || undefined,
+          estimatedSize: product.estimatedSize,
           onSale: onSale || undefined,
           deliverySize: product.deliverySize,
         }
@@ -226,34 +214,9 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
       <div className="shell grid gap-x-12 gap-y-8 pt-3 lg:grid-cols-12 lg:pt-4">
         <div className={cn('min-w-0 lg:col-span-7', configurable && 'lg:sticky lg:top-24 lg:self-start')}>
           {/* Zmiana koloru to inny zestaw zdjęć — galeria zaczyna wtedy od nowa, od pierwszego zdjęcia. */}
-          {in3d && model3d && size3d ? (
-            <>
-              <Model3DView model={model3d.model} size={size3d} title={product.title} upholstery={upholstery3d} />
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                <p className="text-sm text-ink-soft">{model3d.measured ? `Model w skali 1:1. ${model3d.model.group === 'lozko' ? 'Kolor i rozmiar zmieniają' : 'Kolor zmienia'} się razem z Twoim wyborem.` : 'Model odtworzony ze zdjęć mebla. Kolor zmienia się razem z Twoim wyborem.'}</p>
-                <button className={buttonClass({ size: 'sm', variant: 'secondary' })} onClick={() => setIn3d(false)} type="button">
-                  <Images aria-hidden="true" size={17} strokeWidth={1.75} />
-                  Wróć do zdjęć
-                </button>
-              </div>
-            </>
-          ) : (
-            <Gallery
-              action={
-                model3d && (
-                  <button className="pressable inline-flex h-10 items-center gap-2 rounded-full bg-paper/90 px-3.5 text-sm font-medium shadow-sm" onClick={() => setIn3d(true)} type="button">
-                    <Rotate3d aria-hidden="true" size={18} strokeWidth={1.75} />
-                    Obejrzyj w 3D
-                  </button>
-                )
-              }
-              images={photoVariant?.images ?? []}
-              key={photoVariant?.id ?? 'brak'}
-              title={product.title}
-            />
-          )}
-          {!in3d && studioNote && <p className="mt-3 text-sm text-ink-soft">{noOrphans(studioNote)}</p>}
-          {!in3d && usesFabrics && resolved?.fabric && resolved.color && photoVariant && (
+          <Gallery images={photoVariant?.images ?? []} key={photoVariant?.id ?? 'brak'} title={product.title} />
+          {studioNote && <p className="mt-3 text-sm text-ink-soft">{noOrphans(studioNote)}</p>}
+          {usesFabrics && resolved?.fabric && resolved.color && photoVariant && (
             <p className="mt-3 flex items-center gap-3 text-sm text-ink-soft">
               <FabricSwatch
                 className="size-6 shrink-0 rounded-full"
@@ -333,6 +296,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
                     <dd className="mt-0.5 font-medium whitespace-nowrap">{row.value}</dd>
                   </div>
                 ))}
+                {product.estimatedSize && <p className="w-full text-ink-soft">{noOrphans(ESTIMATED_NOTE)}</p>}
               </dl>
             )}
 

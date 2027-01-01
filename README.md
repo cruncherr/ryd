@@ -47,7 +47,7 @@ Nazwy przycisków w serwisie Vercel mogą się z czasem nieznacznie zmieniać �
    | `PAYLOAD_SECRET` | losowy ciąg, min. 32 znaki (np. z generatora haseł). Nie zmieniaj go później. |
    | `ADMIN_EMAIL` | Twój adres e-mail — login do panelu |
    | `ADMIN_PASSWORD` | hasło startowe do panelu (zmienisz je po pierwszym logowaniu) |
-   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | dane skrzynki, z której sklep wysyła e-maile |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | niekonieczne: skrzynkę sklepu wpiszesz też później na `/praca/uruchomienie` |
 
    Pełna lista z opisami jest w pliku [`.env.example`](.env.example).
 3. **Dodaj bazę danych i magazyn zdjęć.** W projekcie otwórz *Storage* i dodaj bazę **Postgres (Neon)** oraz magazyn **Blob**, podłączając oba do tego projektu. Vercel sam ustawi potrzebne adresy i klucze.
@@ -61,21 +61,21 @@ Nazwy przycisków w serwisie Vercel mogą się z czasem nieznacznie zmieniać �
 
 **Własna domena.** Przy każdym wdrożeniu sklep sprawdza, czy podłączona domena naprawdę do niego prowadzi. Dopóki DNS nie działa, odnośniki w e-mailach używają adresu zapasowego z `deploy/adres-sklepu.mjs`. Po poprawieniu DNS uruchom wdrożenie ponownie.
 
-### Zanim włączysz sprzedaż — lista kontrolna
+### Zanim włączysz sprzedaż
 
-Pulpit panelu pokazuje, co zostało do zrobienia. Sklepu **nie da się uruchomić**, dopóki obowiązkowe punkty nie są gotowe — to celowe zabezpieczenie przed startem z przykładowymi cenami.
+Wszystko jest na jednej stronie: **`/praca/uruchomienie`** (konto szefa). Każda część pokazuje „Gotowe” albo „Do zrobienia”, a przycisk **Uruchom sklep** włącza się, gdy niczego nie brakuje.
 
-1. **Dane sprzedawcy** — *Ustawienia sklepu → Firma*: pełna nazwa, adres, NIP. Trafiają do regulaminu, stopki i e-maili.
-2. **Kontakt dla klientów** — *Ustawienia sklepu → Sklep*: e-mail i telefon.
-3. **Produkty** — *Sklep → Produkty*: sprawdź **nazwę, cenę, wymiary, opis, czas realizacji i zdjęcia** każdego produktu, potem odznacz „Dane przykładowe”. **Prawdziwe modele** to meble wybrane w ankiecie oraz narożniki Auris Max, Velaro Grand, Torino Max i Modena Lux. Te bez wymiarów są widoczne z dopiskiem „Wkrótce” i nie da się ich kupić: wpisz trzy liczby na `/praca/wymiary`, a mebel od razu trafi do sprzedaży. Wymiary elementów z dopiskiem „ok.” są odczytane ze zdjęć — sprawdź je i odznacz „Wymiary elementów są orientacyjne”. **Szkice** (Altezza, Grant) czekają na zdjęcia. W zakładce „Opis i wymiary” jest też tabela **Wypełnienie** (rodzaj i gęstość pianek) — pusta nie pokazuje się w sklepie. Z tych pól sama powstaje **Karta produktu** do druku (`/produkt/…/karta`). **Pozostałe produkty** to propozycje oferty: nazwy, ceny i opisy są wymyślone na potrzeby prezentacji, a zdjęcia (poza sofami Bergen, Lund i Visby) są wizualizacjami. Zanim je sprzedasz, ustal, że możesz je wykonać w podanych wymiarach i cenie, i podmień zdjęcia — albo usuń te produkty. Przykładowe narożniki Oslo, Stavanger i Kalmar są ukryte (szkice).
-4. **Metody dostawy** — *Sklep → Metody dostawy*: prawdziwe ceny i opis, osobno dla dużego mebla, średniego gabarytu i paczki (na start: pod adres 249 / 99 / 19 zł, z wniesieniem 399 / 179 zł). Puste pole znaczy, że tej dostawy nie ma dla takich rzeczy. Potem odznacz „Dane przykładowe”.
-5. **Płatności** — *Ustawienia sklepu → Zamówienia i płatności*: numer rachunku do przelewów, ewentualna dopłata za pobranie.
-6. **Regulamin i strony informacyjne** — *Treści → Strony*: szkice mają miejsca oznaczone `[UZUPEŁNIJ: …]` (na stronie podświetlone na żółto). Uzupełnij je, a następnie odznacz „Treść przykładowa”. **Regulamin, politykę prywatności i zasady zwrotów pokaż prawnikowi** — szkice są punktem wyjścia, nie poradą prawną.
-7. **Producent (GPSR)** — *Ustawienia sklepu → Firma*: zaznacz, że producentem jesteś Ty, albo podaj dane producenta.
-8. **Poczta** — dane SMTP w ustawieniach hostingu (krok 2 powyżej). Złóż zamówienie testowe i sprawdź, czy e-mail doszedł.
-9. Zalecane: teksty strony głównej (*Treści → Strona główna*) i adres do powiadomień o zamówieniach.
+1. **Dane firmy** — wpisz NIP i kliknij *Pobierz dane*: nazwę, adres, REGON i rachunek wypełni wykaz podatników VAT Ministerstwa Finansów. Dopisz e-mail, telefon i numer rachunku. Sklep sprawdza sumy kontrolne, więc wychwyci literówkę.
+2. **Poczta sklepu** — adres skrzynki, hasło i serwer. Sklep najpierw wysyła próbną wiadomość, a skrzynkę zapisuje dopiero, gdy dojdzie. Hasło jest zaszyfrowane i nie ma go w kopii danych. Zmienne `SMTP_*` na hostingu, jeśli są ustawione, mają pierwszeństwo.
+3. **Dokumenty** — regulamin, polityka prywatności oraz zwroty i reklamacje. Przeczytaj je, pokaż prawnikowi i kliknij *Akceptuję*.
+4. **Meble przykładowe** — 32 wymyślone modele z pokazu. Przy starcie znikną ze sklepu (zostaną jako szkice). Jeśli któryś robisz, kliknij *Robimy ten mebel*. Puste działy same znikają z menu.
+5. **Domena** — kroki do zrobienia w Vercel i u rejestratora. Strona sama pokazuje, czy domena już działa i czy potrzebne jest ponowne wdrożenie.
 
-Gdy wszystko gotowe: *Ustawienia sklepu → Sklep → Stan sklepu → „Uruchomiony — sprzedaż włączona”*. Od tej chwili wyszukiwarki mogą indeksować sklep, a zamówienia są prawdziwe.
+Od uruchomienia wyszukiwarki mogą indeksować sklep, a zamówienia są prawdziwe. *Wstrzymaj sprzedaż* wraca do trybu testowego.
+
+**Wymiary z „ok.”** są orientacyjne: oszacowane według zdjęć i mebli tego samego rodzaju. Klient widzi to przy meblu, w koszyku, na zamówieniu i w regulaminie, a jeśli dokładny wymiar mu nie odpowiada, rezygnuje bez kosztów. Karta warsztatowa ostrzega, żeby nie ciąć według takich liczb. Zmierz mebel i zapisz wymiary na `/praca/wymiary`, a „ok.” zniknie.
+
+Dostawa, teksty stron i strony głównej są już uzupełnione. Zmienisz je w panelu: *Sklep → Metody dostawy*, *Treści → Strony* i *Treści → Strona główna*.
 
 Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku — pierwsze prawdziwe zamówienie dostanie kolejny numer (to bezpieczne: numery nigdy się nie powtarzają).
 
@@ -107,9 +107,9 @@ Zamówienia testowe możesz usunąć w panelu. Numeracja nie wraca do początku 
 - **Zwroty liczą się same**: kolor, który ma zdjęcia w *Zdjęcia i kolory*, jest wersją standardową z 14-dniowym zwrotem. Każda inna tkanina to szycie na zamówienie, bez zwrotu. Tę zasadę potwierdź z prawnikiem: przepisy wyłączają zwrot rzeczy wykonanych na zamówienie, ale przy tkaninie wybieranej z gotowej listy bywa to sporne. Reklamacja przysługuje zawsze.
 - **Materac albo inny towar kupowany gotowy**: w *Konfiguracji* dodaj rozmiary, każdy z dopłatą do ceny podstawowej, a w *Producent i bezpieczeństwo* zaznacz *Kupuję ten produkt gotowy od producenta*. Taki produkt nie dostaje karty warsztatowej, a po potwierdzeniu zamówienia trafia w *Zadaniach* na listę „Zamów u dostawcy”. Do łóżka sklep podpowiada materac w tym samym rozmiarze. Jeśli model ma kilka wysokości, przy każdym rozmiarze wpisz też *Wysokość*: klient wybierze ją osobno. Wersje nazwane „Pokrowiec …” (np. „Pokrowiec Aloevera”) sklep pokazuje jako wybór pokrowca, a pozostałe jako kolor.
 - **Materace**: 52 modele z `src/seed/mattresses.json`, każdy rozmiar od 1200 zł. Po wgraniu zmieniasz je już tylko w panelu. W *Producent i bezpieczeństwo* wpisz nazwę i adres dostawcy, bo wymaga tego prawo, a bez nich sklepu nie da się uruchomić.
-- **Krzesła od producenta**: 16 modeli z `src/seed/partnerChairs.ts`, na zdjęciach producenta za jego zgodą. Producent i jego adres są na stronie produktu. W *Producent i bezpieczeństwo* jest też *Symbol u producenta* (np. KR-76): widzisz go tylko w panelu i na liście *Zamów u dostawcy*. Zamawiać można po wpisaniu wymiarów w */praca/wymiary*.
+- **Krzesła od producenta**: 16 modeli z `src/seed/partnerChairs.ts`, na zdjęciach producenta za jego zgodą. Producent i jego adres są na stronie produktu. W *Producent i bezpieczeństwo* jest też *Symbol u producenta* (np. KR-76): widzisz go tylko w panelu i na liście *Zamów u dostawcy*. Wymiary mają „ok.”, dopóki nie wpiszesz dokładnych na */praca/wymiary*.
 - **Długie listy** otwierają się po 24 produkty, a przycisk *Pokaż więcej* dokłada następne.
-- **Zdjęcia i modele 3D.** Prawdziwe meble są w sklepie na obrobionych zdjęciach właściciela. Wizualizacje odtworzone według tych zdjęć są wyłączone (`STUDIO_LIVE` w `src/seed/studio.ts`), a podgląd 3D na stronie produktu mają tylko modele z listy `PUBLIC_MODELS` w `src/lib/models3d/index.ts`. Kształt każdego modelu jest opisany w `tools/meble3d/modele.py`. Z tego samego opisu powstają zdjęcia (`render.py`) i pliki do oglądania w 3D (`eksport.py` → `public/modele`). Na `/praca/wymiary/<mebel>` ustawisz wymiary i tkaninę modelu i pobierzesz plik GLB. Lista ujęć jest w `src/seed/studio.ts`.
+- **Zdjęcia i modele 3D.** Prawdziwe meble są w sklepie na obrobionych zdjęciach właściciela. Wizualizacje odtworzone według tych zdjęć są wyłączone (`STUDIO_LIVE` w `src/seed/studio.ts`). Klient widzi tylko zdjęcia, a podgląd 3D jest w panelu szefa. Kształt każdego modelu jest opisany w `tools/meble3d/modele.py`. Z tego samego opisu powstają zdjęcia (`render.py`) i pliki do oglądania w 3D (`eksport.py` → `public/modele`). Na `/praca/wymiary/<mebel>` ustawisz wymiary i tkaninę modelu i pobierzesz plik GLB. Lista ujęć jest w `src/seed/studio.ts`.
 - Masz zdjęcia mebla w innym kolorze? Dodaj je w *Zdjęcia i kolory* jako nowy kolor, wskaż tkaninę z próbnika i nazwij kolor tak samo jak w Tkaninach — sklep pokaże je po wybraniu tego koloru.
 - Cenę liczy serwer: cena mebla + procent za tkaninę (zaokrąglony do pełnych 10 zł) + ewentualna dopłata za nóżki.
 
@@ -289,7 +289,7 @@ Kilka zasad, na których opiera się sklep:
 
 - **Kwoty powstają tylko na serwerze** (`src/lib/cart/pricing.ts`). Przeglądarka przysyła identyfikatory i ilości; jeśli suma różni się od tej, którą widział klient, zamówienie nie powstaje i klient potwierdza nowe podsumowanie.
 - **Zamówienia i wiadomości** są dostępne wyłącznie dla zalogowanych administratorów; witryna zapisuje je przez serwer. Strona zamówienia klienta jest chroniona losowym kluczem w adresie.
-- **Uruchomienie sklepu** blokuje walidacja pola „Stan sklepu” (`src/lib/launch.ts`).
+- **Uruchomienie sklepu** blokuje walidacja pola „Stan sklepu” (`src/lib/launch.ts`), także gdy ktoś zmieni je wprost w panelu.
 - **Pracownicy** mają osobną kolekcję kont (`employees`). Uprawnienia do sklepu daje wyłącznie konto z kolekcji `users` (`src/access`), a ciasteczko pracownika jest zaszyfrowane i działa tylko pod `/praca`.
 - **Biuro** (`src/lib/office`): wypłaty i zgłoszenia zapisuje tylko serwer, wystawione faktury są niezmienne, a zgłoszenie anonimowe nie ma daty z godziną, adresu IP ani konta.
 - **Ruch i dotyk**: animacje tylko `transform`/`opacity`, krótkie, z wariantem dla „ograniczonego ruchu”; efekty najechania tylko na urządzeniach ze wskaźnikiem.

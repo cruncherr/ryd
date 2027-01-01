@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn'
 import type { LatestReview } from '@/lib/reviewData'
 import { formatAverage, reviewsLabel, type RatingSummary } from '@/lib/reviews'
 import { noOrphans } from '@/lib/typography'
+import { formatPhone } from '@/lib/validation'
 import type { Homepage, Product, Setting } from '@/payload-types'
 
 /** Ikona dobierana do treści atutu — właściciel wpisuje tylko tekst. */
@@ -221,7 +222,7 @@ export function ContactBand({ content, settings }: { content: Homepage['contact'
             <div className="grid gap-1 md:text-right">
               {phone && (
                 <a className="display-3 link-line w-fit md:ml-auto" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
-                  {phone}
+                  {formatPhone(phone) || phone}
                 </a>
               )}
               {email && (

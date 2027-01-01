@@ -1,14 +1,14 @@
 /**
- * Propozycje wymiarów dla mebli, które na nie czekają. Widać je tylko na stronie szefa /praca/wymiary:
- * formularz jest już wypełniony, a mebel trafia do sprzedaży dopiero po sprawdzeniu i zatwierdzeniu.
- * Klient nigdy nie widzi propozycji.
+ * Wymiary mebli, których nikt jeszcze nie zmierzył: z dokumentów szefa, z podobnych mebli albo ze zdjęć.
+ * W sklepie mają „ok.”, a klient czyta, że dokładne potwierdzimy przed realizacją. Gdy szef zmierzy mebel
+ * i zapisze wymiary na /praca/wymiary, „ok.” znika. `basis` mówi szefowi, skąd jest liczba.
  */
-export type ProposedMeasures = { width: number; depth: number; height: number; sleepWidth?: number; sleepLength?: number; basis: string }
+export type ProposedMeasures = { width: number; depth: number; height: number; seatHeight?: number; sleepWidth?: number; sleepLength?: number; basis: string }
 
 /** Szerokość, głębokość (w łóżku: długość), wysokość, a potem spanie: szerokość i długość. */
 type Size = [width: number, depth: number, height: number, sleepWidth?: number, sleepLength?: number]
 
-const GROUPS: Array<{ basis: string; sizes: Record<string, Size> }> = [
+const GROUPS: Array<{ basis: string; seatHeight?: number; sizes: Record<string, Size> }> = [
   {
     basis: 'Szerokość, wysokość i spanie są z Twojego dokumentu. Głębokość 95 cm to propozycja, taka jak w Twoich innych sofach.',
     sizes: {
@@ -27,7 +27,7 @@ const GROUPS: Array<{ basis: string; sizes: Record<string, Size> }> = [
   },
   { basis: 'Szerokość i wysokość są z Twojego dokumentu. Głębokość to propozycja.', sizes: { 'sofa-nordica': [240, 95, 90] } },
   {
-    basis: 'Twój dokument podaje dla Altezzy II dwa rozmiary: 260 × 190 i 280 × 220 cm. Wybierz ten, który produkujesz.',
+    basis: 'Twój dokument podaje dla Altezzy II dwa rozmiary: 260 × 190 i 280 × 220 cm. Zostaw ten, który produkujesz.',
     sizes: { 'naroznik-altezza-2': [280, 220, 80], 'naroznik-riviera': [280, 220, 80], 'naroznik-plasa': [260, 190, 80, 190, 130], 'naroznik-riviera-mini': [260, 190, 80, 190, 130] },
   },
   { basis: 'Propozycja na podstawie Malagi Mini z Twojego dokumentu.', sizes: { 'naroznik-malaga-lounge': [260, 200, 80, 190, 125] } },
@@ -117,10 +117,32 @@ const GROUPS: Array<{ basis: string; sizes: Record<string, Size> }> = [
       'pufa-modena': [80, 60, 45],
     },
   },
+  {
+    basis: 'Szacunek ze zdjęć. Producent nie podaje wymiarów na swojej stronie: zapytaj o nie w Moskała Meble.',
+    seatHeight: 48,
+    sizes: {
+      'krzeslo-ovale': [52, 54, 78],
+      'krzeslo-arco': [49, 56, 82],
+      'krzeslo-rondo': [56, 56, 76],
+      'krzeslo-stella': [50, 55, 80],
+      'krzeslo-siena': [50, 56, 78],
+      'krzeslo-parma': [58, 56, 78],
+      'krzeslo-torre': [60, 56, 74],
+      'krzeslo-ansa': [58, 58, 79],
+      'krzeslo-terni': [58, 58, 78],
+      'krzeslo-giro': [57, 56, 80],
+      'krzeslo-volta': [49, 58, 84],
+      'krzeslo-lago': [58, 60, 84],
+      'krzeslo-luce': [49, 58, 84],
+      'krzeslo-ondina': [49, 57, 84],
+      'krzeslo-piega': [62, 60, 82],
+      'krzeslo-nuvola': [58, 60, 84],
+    },
+  },
 ]
 
 const PROPOSED = new Map(
-  GROUPS.flatMap(({ basis, sizes }) => Object.entries(sizes).map(([slug, [width, depth, height, sleepWidth, sleepLength]]): [string, ProposedMeasures] => [slug, { width, depth, height, sleepWidth, sleepLength, basis }])),
+  GROUPS.flatMap(({ basis, seatHeight, sizes }) => Object.entries(sizes).map(([slug, [width, depth, height, sleepWidth, sleepLength]]): [string, ProposedMeasures] => [slug, { width, depth, height, seatHeight, sleepWidth, sleepLength, basis }])),
 )
 
 export const proposedMeasures = (slug: string): ProposedMeasures | undefined => PROPOSED.get(slug)

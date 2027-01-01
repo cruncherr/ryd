@@ -136,6 +136,7 @@ function SummaryLines({ lines }: { lines: CartLine[] }) {
               {[line.variantName, `${line.quantity} szt.`].filter(Boolean).join(' · ')}
             </p>
             {line.customMade && !line.unavailable && <p className="mt-0.5 text-sm text-ink-soft">{CUSTOM_MADE_NOTE}</p>}
+            {line.estimatedSize && !line.unavailable && <p className="mt-0.5 text-sm text-ink-soft">Wymiary {line.estimatedSize}</p>}
             {line.unavailable && <p className="mt-1 text-sm text-danger">Produkt niedostępny</p>}
           </div>
           <p className="tabular shrink-0 font-medium">{line.unavailable ? '—' : formatPLN(line.unitPrice * line.quantity)}</p>

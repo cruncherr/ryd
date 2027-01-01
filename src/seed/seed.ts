@@ -77,11 +77,13 @@ import { ANNOUNCEMENT_V12, DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10
 import { NEW_MODELS } from './newModels'
 import { BOARDS_REDONE, boardFile, isCloseUp, LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
 import { PARTNER_CHAIRS } from './partnerChairs'
+import { SAFETY_BED, SAFETY_SEAT, SAFETY_SLEEPER } from './furnitureTexts'
 import { STUDIO_EARLIER, STUDIO_HERO, STUDIO_LIVE, studioPhotos, studioViews } from './studio'
 import { syncPlans } from './plans'
 import { WORKSHOP_RULES } from './production'
 
 import type { Product } from '@/payload-types'
+import { proposedMeasures } from '@/lib/office/proposedMeasures'
 import { ensureWorkshopCard } from '@/lib/production/cards'
 import { richTextToPlainText } from '@/lib/richtext/plaintext'
 
@@ -89,6 +91,8 @@ const SEED_DIR = path.resolve(process.cwd(), 'seed')
 // Każde wywołanie dostaje własną kopię: Payload i wtyczka magazynu zdjęć zapisują w kontekście znaczniki
 // (np. skipCloudStorage po wgraniu pliku), więc wspólny obiekt sprawiłby, że kolejne zdjęcia nie trafią do magazynu.
 const context = { skipRevalidate: true }
+
+const relationId = (value: unknown) => (typeof value === 'object' && value !== null ? (value as { id: number }).id : (value as number))
 
 /** Zdjęcie z katalogu seed/media wgrane do biblioteki (jeśli już jest — używamy istniejącego). */
 async function ensureMedia(payload: Payload, file: string, alt: string): Promise<number> {
@@ -644,6 +648,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await restylePhotos(payload)))
   done.push(...(await upgradeToWholeViews(payload)))
   done.push(...(await upgradeToSecondSurvey(payload)))
+  done.push(...(await upgradeToCompleteData(payload)))
   done.push(...(await syncPlans(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
@@ -1448,7 +1453,6 @@ async function upgradeToOwnModels(payload: Payload): Promise<string[]> {
   if (fresh.length > 0) done.push(`nowe modele: ${fresh.length}`)
 
   // --- Zdjęcia studyjne w meblach, które już były w sklepie. Galerii zmienionej w panelu nie ruszamy. ---
-  const relationId = (value: unknown) => (typeof value === 'object' && value !== null ? (value as { id: number }).id : (value as number))
   const studio = new Map<string, { variants: NonNullable<Product['variants']>; functionViews: NonNullable<Product['functionViews']> }>()
   const originals = await payload.find({ collection: 'media', depth: 0, pagination: false, where: { filename: { in: earlier.flatMap(({ item }) => item.photos.map(({ file }) => `${file}.jpg`)) } }, select: { filename: true } })
   const originalIds = new Map(originals.docs.map((doc) => [doc.filename, doc.id]))
@@ -1614,7 +1618,6 @@ async function upgradeToWholeViews(payload: Payload): Promise<string[]> {
     ...fresh.flatMap((item) => (item.colors ?? []).flatMap((color) => color.photos)),
   ])
 
-  const relationId = (value: unknown) => (typeof value === 'object' && value !== null ? (value as { id: number }).id : (value as number))
   const photos = new Map(library.docs.map((doc) => [doc.id, { file: (doc.filename ?? '').replace(/\.jpg$/, ''), alt: doc.alt ?? '' }]))
   const retake = (id: number) => images.get(RETAKEN[photos.get(id)?.file ?? ''] ?? '') ?? id
   let changed = 0
@@ -1673,7 +1676,7 @@ const SAMPLES_LAST = ['naroznik-rozkladany-oslo', 'naroznik-stavanger', 'narozni
  */
 async function upgradeToSecondSurvey(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 14) return []
   const done: string[] = []
 
   const [categories, fabrics, existing, editorConfig] = await Promise.all([
@@ -1733,7 +1736,84 @@ async function upgradeToSecondSurvey(payload: Payload): Promise<string[]> {
   }
   if (fresh.length > 0) done.push(`modele z drugiej ankiety: ${fresh.length}`)
 
-  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: 14 }, context: { ...context } })
+  return done
+}
+
+/** Przykładowe meble z pierwszych wersji sklepu. Nie są z oferty właściciela i znikają przy uruchomieniu (patrz /praca/uruchomienie). */
+const EXAMPLES = new Set([...SAMPLES_LAST, ...CATALOG.map(({ slug }) => slug)])
+
+/** Bezpieczeństwo przykładowych mebli, gdyby właściciel jednak je robił. */
+const EXAMPLE_SAFETY: Record<string, string> = {
+  sofy: SAFETY_SLEEPER,
+  lozka: SAFETY_BED,
+  'panele-scienne': 'Przykręć panele do nośnej ściany kołkami dobranymi do jej rodzaju.\nNie zbliżaj do paneli otwartego ognia ani żarzących się papierosów.',
+  poduszki: 'Nie zbliżaj do poduszek otwartego ognia ani żarzących się papierosów.',
+  'stoliki-i-stoly': 'Nie stawaj ani nie siadaj na blacie.\nGorące naczynia stawiaj na podkładce.',
+}
+
+/**
+ * Jednorazowa aktualizacja nr 15: szef kazał uzupełnić wszystkie dane. Meble bez wymiarów dostają orientacyjne („ok.”)
+ * i wchodzą do sprzedaży, a znak „dane przykładowe” zostaje tylko przy meblach spoza oferty właściciela.
+ */
+async function upgradeToCompleteData(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+  const [products, categories, fabrics, shipping, pages, homepage, roomPhotos] = await Promise.all([
+    // Bez `select`: przy szkicach Payload gubi wtedy zdjęcia zapisane w wariantach.
+    payload.find({ collection: 'products', depth: 0, pagination: false, draft: true }),
+    payload.find({ collection: 'categories', depth: 0, pagination: false, select: { slug: true } }),
+    payload.find({ collection: 'fabrics', depth: 0, pagination: false, where: { sampleData: { equals: true } }, select: { name: true } }),
+    payload.find({ collection: 'shipping-methods', depth: 0, pagination: false, where: { sampleData: { equals: true } }, select: { name: true } }),
+    payload.find({ collection: 'pages', depth: 0, pagination: false, where: { and: [{ slug: { in: ['o-nas', 'dostawa-i-platnosci'] } }, { needsReview: { equals: true } }] }, select: { slug: true } }),
+    payload.findGlobal({ slug: 'homepage', depth: 0 }),
+    payload.find({ collection: 'media', depth: 0, pagination: false, where: { filename: { like: 'pokoj-' } }, select: { filename: true } }),
+  ])
+  const categoryOf = new Map(categories.docs.map((category) => [category.id, category.slug]))
+
+  let measured = 0
+  // Po kolei: meble wskazują na siebie nawzajem („Dobierz do kompletu”), więc równoległe zapisy zablokowałyby się w bazie.
+  for (const doc of products.docs) {
+    const example = EXAMPLES.has(doc.slug)
+    const proposed = doc.dimensions?.width || doc.dimensions?.depth || doc.sizes?.length ? undefined : proposedMeasures(doc.slug)
+    const safetyInfo = example && !doc.safetyInfo?.trim() ? (EXAMPLE_SAFETY[categoryOf.get(relationId(doc.category)) ?? ''] ?? SAFETY_SEAT) : undefined
+    const checked = doc.sampleData && !example
+    if (!proposed && !safetyInfo && !checked) continue
+    const { width, depth, height, seatHeight, sleepWidth, sleepLength } = proposed ?? {}
+    if (proposed) measured += 1
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      data: {
+        ...(proposed ? { dimensions: { ...doc.dimensions, width, depth, height, ...(seatHeight ? { seatHeight } : {}), ...(sleepWidth && sleepLength ? { sleepWidth, sleepLength } : {}), estimated: true } } : {}),
+        ...(safetyInfo ? { safetyInfo } : {}),
+        ...(checked ? { sampleData: false } : {}),
+      },
+      draft: doc._status !== 'published',
+      context: { ...context },
+    })
+  }
+  if (measured > 0) done.push(`wymiary orientacyjne: ${measured}`)
+
+  for (const { id } of fabrics.docs) await payload.update({ collection: 'fabrics', id, data: { sampleData: false }, context: { ...context } })
+  for (const { id } of shipping.docs) await payload.update({ collection: 'shipping-methods', id, data: { sampleData: false }, context: { ...context } })
+  // Regulamin, politykę prywatności i zasady zwrotów właściciel czyta i akceptuje sam, na stronie „Uruchomienie”.
+  for (const { id } of pages.docs) await payload.update({ collection: 'pages', id, data: { needsReview: false }, context: { ...context } })
+  // Na startowych zdjęciach pomieszczeń stoją meble przykładowe. Bez nich kafelki same pokazują meble z bieżącej oferty.
+  const starter = new Set(roomPhotos.docs.map(({ id }) => id))
+  const items = (homepage.rooms?.items ?? []).filter((item) => !starter.has(relationId(item.image) ?? 0))
+  await payload.updateGlobal({ slug: 'homepage', data: { needsReview: false, rooms: { ...homepage.rooms, items } }, context: { ...context } })
+
+  await payload.updateGlobal({
+    slug: 'settings',
+    data: {
+      // Meble robi właściciel, a materace sprzedaje pod marką sklepu, więc to on jest w ofercie producentem (GPSR, art. 3 pkt 8).
+      ...(settings.manufacturer?.name ? {} : { manufacturer: { ...settings.manufacturer, sameAsSeller: true } }),
+      seedVersion: SEED_VERSION,
+    },
+    context: { ...context },
+  })
   return done
 }
 

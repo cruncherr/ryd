@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useAction } from '@/components/production/Work'
 import { Button } from '@/components/ui/Button'
 import { saveMeasures } from '@/lib/office/decisions'
-import type { ProposedMeasures } from '@/lib/office/proposedMeasures'
+type Measures = { width?: number | null; depth?: number | null; height?: number | null; sleepWidth?: number | null; sleepLength?: number | null }
 
 const SIZE = [
   { name: 'width', label: 'Szerokość' },
@@ -19,15 +19,14 @@ const SLEEP = [
 
 type Name = (typeof SIZE)[number]['name'] | (typeof SLEEP)[number]['name']
 
-const initial = (proposed: ProposedMeasures | undefined): Partial<Record<Name, string>> =>
-  Object.fromEntries([...SIZE, ...SLEEP].flatMap(({ name }) => (proposed?.[name] ? [[name, String(proposed[name])]] : [])))
+const initial = (known: Measures | null | undefined): Partial<Record<Name, string>> =>
+  Object.fromEntries([...SIZE, ...SLEEP].flatMap(({ name }) => (known?.[name] ? [[name, String(known[name])]] : [])))
 
-/** Trzy liczby i zapis. Spanie jest osobno, bo nie każdy mebel się rozkłada. Propozycja od razu wypełnia pola. */
-export function MeasuresForm({ id, title, sleeping, bed, proposed }: { id: number; title: string; sleeping: boolean; bed: boolean; proposed?: ProposedMeasures }) {
+/** Trzy liczby i zapis. Spanie jest osobno, bo nie każdy mebel się rozkłada. Znane już liczby od razu wypełniają pola. */
+export function MeasuresForm({ id, title, sleeping, bed, known, basis }: { id: number; title: string; sleeping: boolean; bed: boolean; known?: Measures | null; basis?: string }) {
   const { pending, run } = useAction()
-  const [values, setValues] = useState(() => initial(proposed))
+  const [values, setValues] = useState(() => initial(known))
   const prefix = useId()
-  const action = proposed ? 'Zatwierdź' : 'Zapisz'
   const number = (name: Name) => {
     const value = Number(values[name])
     return Number.isFinite(value) && value > 0 ? Math.round(value) : null
@@ -54,12 +53,12 @@ export function MeasuresForm({ id, title, sleeping, bed, proposed }: { id: numbe
   )
   return (
     <form aria-label={title} className="mt-4" onSubmit={submit}>
-      {proposed && <p className="mb-3 text-sm text-ink-soft">{proposed.basis}</p>}
+      {basis && <p className="mb-3 text-sm text-ink-soft">{basis}</p>}
       <div className="grid grid-cols-3 gap-2.5">{SIZE.map(field)}</div>
       <div className="mt-2.5 grid grid-cols-3 items-end gap-2.5">
         {sleeping && SLEEP.map(field)}
-        <Button aria-label={`${action} wymiary: ${title}`} className={sleeping ? '' : 'col-start-3'} disabled={!number('width') || !number('depth') || !number('height')} loading={pending} type="submit" variant="brand">
-          {action}
+        <Button aria-label={`Zapisz wymiary: ${title}`} className={sleeping ? '' : 'col-start-3'} disabled={!number('width') || !number('depth') || !number('height')} loading={pending} type="submit" variant="brand">
+          Zapisz
         </Button>
       </div>
     </form>
