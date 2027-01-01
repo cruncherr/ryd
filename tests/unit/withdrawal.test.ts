@@ -83,8 +83,8 @@ describe('adres sklepu w odnośnikach', () => {
     ).toBe(`https://${FALLBACK_HOST}`)
   })
 
-  it('idzie za przekierowaniem Vercela na adres bez „www”, a poza Vercelem niczego nie zmienia', async () => {
-    expect(await resolveStoreUrl(env, answer({ server: 'Vercel', location: 'https://veluro.studio/' }))).toBe('https://veluro.studio')
+  it('idzie za przekierowaniem Vercela (np. na adres z „www”), a poza Vercelem niczego nie zmienia', async () => {
+    expect(await resolveStoreUrl(env, answer({ server: 'Vercel', location: `https://www.${STORE_HOST}/` }))).toBe(`https://www.${STORE_HOST}`)
     expect(await resolveStoreUrl({}, answer({ server: 'Vercel' }))).toBeNull()
   })
 

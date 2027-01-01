@@ -157,7 +157,6 @@ export default async function LaunchPage() {
         {domain.state === 'waiting' && (
           <>
             <ol className="mt-4 grid max-w-[62ch] list-decimal gap-3 pl-5 marker:text-ink-soft">
-              <li>Potwierdź adres e-mail właściciela domeny: kliknij odnośnik w wiadomości, która przyszła po zakupie. Bez tego domena jest zablokowana.</li>
               <li>W panelu {STORE_DNS.registrar} otwórz rekordy DNS domeny i wpisz dwa poniższe. Jeśli taki rekord już jest, zmień jego wartość, a jeśli „www” ma rekord A, najpierw go usuń.</li>
               <li>Nie zmieniaj rekordów MX. Od nich zależy Twoja poczta.</li>
               <li>Poczekaj, aż domena zacznie działać. Zwykle trwa to do godziny, czasem do dwóch dni. Ta strona pokaże, co dalej.</li>

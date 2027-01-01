@@ -54,8 +54,8 @@ export const PROPOSALS: SeedProposal[] = [
   {
     key: 'poczta-firmowa',
     priority: 30,
-    title: 'Skrzynka e-mail sklep@veluro.studio',
-    summary: 'Sklep musi wysyłać potwierdzenia zamówień z własnego adresu, na przykład sklep@veluro.studio. Bez skrzynki klient po zakupie nie dostanie żadnej wiadomości.',
+    title: 'Skrzynka e-mail sklep@veluro.com.pl',
+    summary: 'Sklep musi wysyłać potwierdzenia zamówień z własnego adresu, na przykład sklep@veluro.com.pl. Bez skrzynki klient po zakupie nie dostanie żadnej wiadomości.',
     monthly: 38,
     costNote: 'Google Workspace, jedna skrzynka, płatność miesięczna 37,80 zł. Jeśli w home.pl masz już pocztę w pakiecie, koszt to 0 zł.',
     benefits: lines('Klient dostaje potwierdzenie, status zamówienia i dokumenty', 'Wiadomości z własnej domeny rzadziej wpadają do spamu', 'Ty dostajesz e-mail o każdym nowym zamówieniu'),
@@ -151,4 +151,5 @@ export const PROPOSALS: SeedProposal[] = [
 export const PROPOSAL_UPDATES = [
   { key: 'hosting-pro', was: 'Darmowy plan, na którym sklep działa teraz, jest tylko do użytku prywatnego. Do prawdziwej sprzedaży potrzebny jest plan Pro.' },
   { key: 'poczta-firmowa', was: 'Sklep musi wysyłać potwierdzenia zamówień z własnego adresu. Bez skrzynki klient po zakupie nie dostanie żadnej wiadomości.' },
+  { key: 'poczta-firmowa', was: 'Sklep musi wysyłać potwierdzenia zamówień z własnego adresu, na przykład sklep@veluro.studio. Bez skrzynki klient po zakupie nie dostanie żadnej wiadomości.' },
 ]

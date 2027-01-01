@@ -1,7 +1,7 @@
 // Adresy sklepu w jednym miejscu: korzystają z nich skrypt budowy, next.config.ts i strona „Uruchomienie”.
 
 /** Własna domena sklepu. Zmieniasz domenę? Dodaj nową w Vercel i wpisz ją tutaj. */
-export const STORE_HOST = 'www.veluro.studio'
+export const STORE_HOST = 'veluro.com.pl'
 
 /** Rekordy, które Vercel podał dla tej domeny (projekt sklepu, Settings → Domains). Wpisuje się je u rejestratora. */
 export const STORE_DNS = { registrar: 'home.pl', a: '216.198.79.1', cname: 'e0505a11ccb39f01.vercel-dns-017.com' }
