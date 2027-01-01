@@ -54,12 +54,12 @@ export const PROPOSALS: SeedProposal[] = [
   {
     key: 'poczta-firmowa',
     priority: 30,
-    title: 'Skrzynka e-mail w domenie irbdesign.pl',
-    summary: 'Sklep musi wysyłać potwierdzenia zamówień z własnego adresu. Bez skrzynki klient po zakupie nie dostanie żadnej wiadomości.',
+    title: 'Skrzynka e-mail sklep@veluro.studio',
+    summary: 'Sklep musi wysyłać potwierdzenia zamówień z własnego adresu, na przykład sklep@veluro.studio. Bez skrzynki klient po zakupie nie dostanie żadnej wiadomości.',
     monthly: 38,
-    costNote: 'Google Workspace, jedna skrzynka, płatność miesięczna 37,80 zł. Jeśli w Hostido masz już pocztę w pakiecie, koszt to 0 zł.',
+    costNote: 'Google Workspace, jedna skrzynka, płatność miesięczna 37,80 zł. Jeśli w home.pl masz już pocztę w pakiecie, koszt to 0 zł.',
     benefits: lines('Klient dostaje potwierdzenie, status zamówienia i dokumenty', 'Wiadomości z własnej domeny rzadziej wpadają do spamu', 'Ty dostajesz e-mail o każdym nowym zamówieniu'),
-    steps: lines('Sprawdzasz w Hostido, czy pakiet ma pocztę. Jeśli tak, zakładasz tam skrzynkę', 'Hasło wpisujesz sam w ustawieniach hostingu, nie w rozmowie ze mną', 'Ja wysyłam zamówienie próbne i sprawdzam, czy wiadomości dochodzą'),
+    steps: lines('Sprawdzasz w home.pl, czy masz pocztę w pakiecie. Jeśli tak, zakładasz tam skrzynkę', 'Hasło wpisujesz na stronie „Uruchomienie” w panelu, nie w rozmowie ze mną', 'Ja wysyłam zamówienie próbne i sprawdzam, czy wiadomości dochodzą'),
     sources: [{ label: 'Cennik Google Workspace', url: 'https://workspace.google.com/intl/pl/pricing' }],
   },
   {
@@ -150,4 +150,5 @@ export const PROPOSALS: SeedProposal[] = [
 /** Poprawki propozycji, które są już w sklepie. Zmieniamy tylko te, na które właściciel jeszcze nie odpowiedział i których sam nie zmienił. */
 export const PROPOSAL_UPDATES = [
   { key: 'hosting-pro', was: 'Darmowy plan, na którym sklep działa teraz, jest tylko do użytku prywatnego. Do prawdziwej sprzedaży potrzebny jest plan Pro.' },
+  { key: 'poczta-firmowa', was: 'Sklep musi wysyłać potwierdzenia zamówień z własnego adresu. Bez skrzynki klient po zakupie nie dostanie żadnej wiadomości.' },
 ]

@@ -54,7 +54,7 @@ export async function syncPlans(payload: Payload): Promise<string[]> {
     const item = PROPOSALS.find((proposal) => proposal.key === key)
     const found = await payload.find({ collection: 'proposals', where: { and: [{ key: { equals: key } }, { status: { equals: 'open' } }, { summary: { equals: was } }] }, depth: 0, limit: 1 })
     if (!item || !found.docs[0]) continue
-    await payload.update({ collection: 'proposals', id: found.docs[0].id, data: { summary: item.summary, benefits: item.benefits }, depth: 0, context: { ...context } })
+    await payload.update({ collection: 'proposals', id: found.docs[0].id, data: { title: item.title, summary: item.summary, costNote: item.costNote, benefits: item.benefits, steps: item.steps }, depth: 0, context: { ...context } })
     done.push(`zmieniona propozycja: ${key}`)
   }
 

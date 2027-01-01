@@ -57,9 +57,9 @@ Nazwy przycisków w serwisie Vercel mogą się z czasem nieznacznie zmieniać �
 5. **Zaloguj się** pod adresem `https://twoj-adres/admin`, zmień hasło (ikona konta w prawym górnym rogu), a potem usuń `ADMIN_PASSWORD` z ustawień Vercela.
 
    > Jeśli nie podasz `ADMIN_EMAIL` i `ADMIN_PASSWORD`, pierwsze konto zakłada się na stronie `/admin` — i może to zrobić **każdy**, kto wejdzie tam przed Tobą. Dlatego zalecamy podanie ich przed wdrożeniem.
-6. **Podepnij domenę** (*Settings → Domains*). Adres w e-mailach i odnośnikach zaktualizuje się sam przy następnym wdrożeniu.
+6. **Podepnij domenę** (*Settings → Domains*). Wpisz ją też w `deploy/adresy.mjs`. Adres w e-mailach i odnośnikach zaktualizuje się sam przy następnym wdrożeniu.
 
-**Własna domena.** Przy każdym wdrożeniu sklep sprawdza, czy podłączona domena naprawdę do niego prowadzi. Dopóki DNS nie działa, odnośniki w e-mailach używają adresu zapasowego z `deploy/adres-sklepu.mjs`. Po poprawieniu DNS uruchom wdrożenie ponownie.
+**Własna domena.** Przy każdym wdrożeniu sklep sprawdza, czy podłączona domena naprawdę do niego prowadzi. Dopóki DNS nie działa, odnośniki w e-mailach używają adresu zapasowego z `deploy/adresy.mjs`. Po poprawieniu DNS uruchom wdrożenie ponownie.
 
 ### Zanim włączysz sprzedaż
 

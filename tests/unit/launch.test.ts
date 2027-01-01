@@ -4,6 +4,8 @@ import { mailboxProblem } from '@/lib/email/mailbox'
 import { lookupCompany, parseCompany, readable } from '@/lib/office/companyLookup'
 import { domainState } from '@/lib/office/domain'
 
+import { FALLBACK_HOST, STORE_HOST } from '../../deploy/adresy.mjs'
+
 const answer = (subject: unknown) => ({ result: { subject, requestId: 'x' } })
 
 describe('dane firmy z wykazu podatników VAT', () => {
@@ -37,18 +39,16 @@ describe('dane firmy z wykazu podatników VAT', () => {
 
 describe('domena i poczta', () => {
   it('mówi szefowi, na jakim etapie jest domena', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sklep-veluro.vercel.app')
-    vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'sklep-veluro.vercel.app')
-    const vercel = (async () => new Response('', { headers: { 'x-vercel-id': 'fra1' } })) as never
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', `https://${FALLBACK_HOST}`)
+    const vercel = vi.fn(async () => new Response('', { headers: { 'x-vercel-id': 'fra1' } }))
     const parking = (async () => new Response('')) as never
     const broken = (async () => Promise.reject(new Error('DNS'))) as never
-    expect((await domainState(vercel)).state).toBe('none')
-    vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'sklep.example')
-    expect((await domainState(vercel)).state).toBe('redeploy')
+    expect(await domainState(vercel as never)).toEqual({ state: 'redeploy', current: FALLBACK_HOST, custom: STORE_HOST })
+    expect(vercel.mock.calls[0]).toEqual([`https://${STORE_HOST}/`, expect.anything()])
     expect((await domainState(parking)).state).toBe('waiting')
     expect((await domainState(broken)).state).toBe('waiting')
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', '')
-    expect(await domainState(broken)).toEqual({ state: 'ready', current: 'sklep.example', custom: 'sklep.example' })
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', `https://${STORE_HOST}`)
+    expect(await domainState(broken)).toEqual({ state: 'ready', current: STORE_HOST, custom: STORE_HOST })
     vi.unstubAllEnvs()
   })
 

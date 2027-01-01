@@ -17,6 +17,8 @@ import { getPayloadClient } from '@/lib/payload'
 import { requireOwner } from '@/lib/production/session'
 import { formatPhone } from '@/lib/validation'
 
+import { STORE_DNS } from '../../../../../../deploy/adresy.mjs'
+
 export const metadata: Metadata = { title: 'Uruchomienie sklepu' }
 
 const link = 'font-medium underline underline-offset-4'
@@ -149,23 +151,35 @@ export default async function LaunchPage() {
       <Step done={domain.state === 'ready'} id="domena" title="Domena">
         <p className="max-w-[62ch]">
           Sklep działa pod adresem <span className="font-medium break-all">{domain.current}</span>.
-          {domain.state === 'waiting' && ` Domena ${domain.custom} jest już dodana w Vercel, ale jeszcze tu nie prowadzi.`}
+          {domain.state === 'waiting' && ` Twoja domena ${domain.custom} jest dodana w Vercel, ale jeszcze tu nie prowadzi.`}
           {domain.state === 'redeploy' && ` Domena ${domain.custom} już tu prowadzi. Zostało odświeżenie sklepu: w Vercel otwórz Deployments i przy pierwszej pozycji wybierz Redeploy.`}
         </p>
-        {domain.state !== 'ready' && domain.state !== 'redeploy' && (
-          <ol className="mt-4 grid max-w-[62ch] list-decimal gap-3 pl-5 marker:text-ink-soft">
-            <li>
-              Włącz w Vercel plan Pro. Darmowy nie pozwala na prowadzenie sklepu. Koszt i korzyści są na stronie{' '}
-              <Link className={link} href="/praca/inwestycje">
-                Inwestycje
-              </Link>
-              .
-            </li>
-            <li>W Vercel otwórz projekt sklepu, a potem Settings i Domains. Wpisz swoją domenę i dodaj ją.</li>
-            <li>Vercel pokaże jeden lub dwa rekordy (typu A albo CNAME). Przepisz je w panelu firmy, u której kupiono domenę, w miejsce starych rekordów tego samego typu.</li>
-            <li>Nie zmieniaj rekordów MX ani serwerów nazw (NS). Od nich zależy Twoja poczta.</li>
-            <li>Poczekaj, aż domena zacznie działać. Zwykle trwa to do godziny, czasem do dwóch dni. Ta strona pokaże, co dalej.</li>
-          </ol>
+        {domain.state === 'waiting' && (
+          <>
+            <ol className="mt-4 grid max-w-[62ch] list-decimal gap-3 pl-5 marker:text-ink-soft">
+              <li>Potwierdź adres e-mail właściciela domeny: kliknij odnośnik w wiadomości, która przyszła po zakupie. Bez tego domena jest zablokowana.</li>
+              <li>W panelu {STORE_DNS.registrar} otwórz rekordy DNS domeny i wpisz dwa poniższe. Jeśli taki rekord już jest, zmień jego wartość, a jeśli „www” ma rekord A, najpierw go usuń.</li>
+              <li>Nie zmieniaj rekordów MX. Od nich zależy Twoja poczta.</li>
+              <li>Poczekaj, aż domena zacznie działać. Zwykle trwa to do godziny, czasem do dwóch dni. Ta strona pokaże, co dalej.</li>
+              <li>
+                Przed startem sprzedaży włącz w Vercel plan Pro, bo darmowy nie pozwala prowadzić sklepu. Koszt i korzyści są na stronie{' '}
+                <Link className={link} href="/praca/inwestycje">
+                  Inwestycje
+                </Link>
+                .
+              </li>
+            </ol>
+            <dl className="mt-5 grid max-w-[62ch] gap-3 sm:grid-cols-2">
+              <div className="rounded-[var(--radius-panel)] bg-surface p-4">
+                <dt className="text-sm text-ink-soft">Rekord A, pole „Host” puste</dt>
+                <dd className="mt-1 font-medium break-all">{STORE_DNS.a}</dd>
+              </div>
+              <div className="rounded-[var(--radius-panel)] bg-surface p-4">
+                <dt className="text-sm text-ink-soft">Rekord CNAME, pole „Host”: www</dt>
+                <dd className="mt-1 font-medium break-all">{STORE_DNS.cname}</dd>
+              </div>
+            </dl>
+          </>
         )}
       </Step>
 

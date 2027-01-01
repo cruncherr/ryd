@@ -9,7 +9,8 @@ import { validateWithdrawal } from '@/lib/validation'
 import { describeItems, itemLabel } from '@/lib/withdrawal/items'
 import type { Setting } from '@/payload-types'
 
-import { FALLBACK_HOST, resolveStoreUrl } from '../../deploy/adres-sklepu.mjs'
+import { resolveStoreUrl } from '../../deploy/adres-sklepu.mjs'
+import { FALLBACK_HOST, STORE_HOST } from '../../deploy/adresy.mjs'
 import { makeOrder } from './fixtures'
 
 const context = { settings: { storeName: 'VELURO' } as Setting, siteUrl: 'https://sklep.pl' }
@@ -69,16 +70,22 @@ describe('dokumenty', () => {
 
 describe('adres sklepu w odnośnikach', () => {
   const answer = (headers: Record<string, string>) => async () => new Response('', { headers })
+  // Projekt ma w Vercel kilka domen, a zmienna podaje najkrótszą, czyli nie tę sklepu.
   const env = { VERCEL_PROJECT_PRODUCTION_URL: 'irbdesign.pl' }
 
-  it('używa domeny, gdy naprawdę prowadzi do sklepu, a adresu zapasowego, gdy nie', async () => {
-    expect(await resolveStoreUrl(env, answer({ 'x-vercel-id': 'fra1::1' }))).toBeNull()
+  it('używa własnej domeny, gdy naprawdę prowadzi do sklepu, a adresu zapasowego, gdy nie', async () => {
+    expect(await resolveStoreUrl(env, answer({ 'x-vercel-id': 'fra1::1' }))).toBe(`https://${STORE_HOST}`)
     expect(await resolveStoreUrl(env, answer({ server: 'LiteSpeed' }))).toBe(`https://${FALLBACK_HOST}`)
     expect(
       await resolveStoreUrl(env, async () => {
         throw new Error('ENOTFOUND')
       }),
     ).toBe(`https://${FALLBACK_HOST}`)
+  })
+
+  it('idzie za przekierowaniem Vercela na adres bez „www”, a poza Vercelem niczego nie zmienia', async () => {
+    expect(await resolveStoreUrl(env, answer({ server: 'Vercel', location: 'https://veluro.studio/' }))).toBe('https://veluro.studio')
+    expect(await resolveStoreUrl({}, answer({ server: 'Vercel' }))).toBeNull()
   })
 
   it('nie zmienia adresu podanego ręcznie', async () => {
