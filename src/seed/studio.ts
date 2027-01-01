@@ -185,4 +185,4 @@ export const STUDIO_EARLIER: Record<string, string> = {
 }
 
 /** Zdjęcie główne strony startowej: ten sam narożnik co wcześniej, już w jednym stylu z resztą sklepu. */
-export const STUDIO_HERO = { from: 'auris-max-01', to: 'auris-max-studio-skos' }
+export const STUDIO_HERO = { from: 'auris-max-11', to: 'auris-max-studio-skos' }

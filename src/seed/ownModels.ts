@@ -4,7 +4,7 @@
  * Skąd są dane:
  *  - opisy mówią tylko o tym, co widać na zdjęciach albo co właściciel zapisał przy modelu (Retro, Marco XL, Altezza 2);
  *  - ceny ustalił sklep, na życzenie właściciela;
- *  - wymiary znamy na razie dla Retro i Marco XL. Pozostałe modele są w sklepie z ceną i zdjęciami, ale kupić je można
+ *  - wymiary znamy na razie dla Retro, Marco XL i Luxora. Pozostałe modele są w sklepie z ceną i zdjęciami, ale kupić je można
  *    dopiero po wpisaniu wymiarów (`awaitsDimensions` w src/lib/catalog.ts, strona /praca/wymiary).
  */
 import type { Furniture } from './furniture'
@@ -14,7 +14,7 @@ import { SAFETY_BED, SAFETY_SEAT, SAFETY_SLEEPER, USAGE_BED, USAGE_SEAT, USAGE_S
 type Category = Furniture['category']
 /** Numer zdjęcia i to, co na nim widać; początek opisu dokłada `model`. */
 type Shot = [number: number, alt: string]
-type Model = Omit<Furniture, 'photos' | 'views' | 'usage' | 'safety' | 'colors' | 'color'> & {
+export type Model = Omit<Furniture, 'photos' | 'views' | 'usage' | 'safety' | 'colors' | 'color'> & {
   /** Początek nazwy plików w seed/media, np. `bianca` → bianca-01.jpg. */
   stem: string
   colors: Array<{ name: string; swatch: string; shots: Shot[] }>
@@ -27,6 +27,10 @@ const SEATS: Category[] = ['fotele', 'krzesla']
 /** Ujęcie, na którym widać tylko kawałek mebla. Poznajemy je po opisie zdjęcia. */
 export const isCloseUp = (alt: string) => /(^|[:,] )zbliżenie/i.test(alt)
 
+/** Plansze złożone drugi raz, po nowej obróbce zdjęć. */
+export const BOARDS_REDONE = ['varsovia', 'contessa', 'trapani', 'conca', 'regina', 'mezza']
+export const boardFile = (stem: string) => `${stem}-plansza${BOARDS_REDONE.includes(stem) ? '-2' : ''}`
+
 export function model({ stem, colors, moving, ...item }: Model): Furniture {
   const file = (number: number) => `${stem}-${String(number).padStart(2, '0')}`
   const texts = item.category === 'lozka' ? [USAGE_BED, SAFETY_BED] : moving && !SEATS.includes(item.category) ? [USAGE_SLEEPER, SAFETY_SLEEPER] : [USAGE_SEAT, moving ? SAFETY_SLEEPER : SAFETY_SEAT]
@@ -38,7 +42,7 @@ export function model({ stem, colors, moving, ...item }: Model): Furniture {
     photos: [...studioPhotos(stem, item.title, name, index === 0), ...shots.filter(([, alt]) => !isCloseUp(alt)).map(([number, alt]) => ({ file: file(number), alt: `${item.title}, ${name.toLowerCase()}: ${alt}` }))],
   }))
   // Plansza z widokami i funkcjami zamyka galerię pierwszego koloru.
-  const board = { file: `${stem}-plansza`, alt: `${item.title}: widoki, funkcje i detale na jednej planszy` }
+  const board = { file: boardFile(stem), alt: `${item.title}: widoki, funkcje i detale na jednej planszy` }
   return {
     ...item,
     badge: 'Nowość',
@@ -50,13 +54,13 @@ export function model({ stem, colors, moving, ...item }: Model): Furniture {
   }
 }
 
-const HEADRESTS = { title: 'Regulowane zagłówki', text: 'Podnosisz je wtedy, gdy chcesz oprzeć głowę, a na co dzień mogą zostać opuszczone.' }
-const STORAGE = { title: 'Pojemnik na pościel', text: 'Kołdra i poduszki chowają się w środku, więc rano salon od razu wygląda jak salon.' }
-const SLEEPING = { label: 'Funkcja spania', value: 'tak' }
-const STORED = { label: 'Pojemnik na pościel', value: 'tak' }
-const NO_MATTRESS = { label: 'Materac', value: 'nie jest w cenie' }
-const VISUALS = { label: 'Zdjęcia', value: 'wizualizacje modelu' }
-const CORNER_MATCHES = ['pufa-voss', 'stoliki-kawowe-ask']
+export const HEADRESTS = { title: 'Regulowane zagłówki', text: 'Podnosisz je wtedy, gdy chcesz oprzeć głowę, a na co dzień mogą zostać opuszczone.' }
+export const STORAGE = { title: 'Pojemnik na pościel', text: 'Kołdra i poduszki chowają się w środku, więc rano salon od razu wygląda jak salon.' }
+export const SLEEPING = { label: 'Funkcja spania', value: 'tak' }
+export const STORED = { label: 'Pojemnik na pościel', value: 'tak' }
+export const NO_MATTRESS = { label: 'Materac', value: 'nie jest w cenie' }
+export const VISUALS = { label: 'Zdjęcia', value: 'wizualizacje modelu' }
+export const CORNER_MATCHES = ['pufa-voss', 'stoliki-kawowe-ask']
 export const CHAIR_MATCHES = ['stol-ask-160x90']
 
 export const OWN_MODELS: Furniture[] = [
@@ -225,7 +229,10 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Sofa Cubo ze sztruksu',
     shortDescription: 'Niska, głęboka bryła z grubego sztruksu. Dwa szerokie siedziska, w które można się zapaść.',
     price: 3890,
-    colors: [{ name: 'Musztardowy', swatch: '#AE781C', shots: [[1, 'widok pod kątem'], [2, 'widok z drugiej strony'], [3, 'zbliżenie sztruksu i przeszyć'], [4, 'zbliżenie dolnej krawędzi']] }],
+    colors: [
+      { name: 'Musztardowy', swatch: '#AE781C', shots: [[1, 'widok pod kątem'], [2, 'widok z drugiej strony'], [3, 'zbliżenie sztruksu i przeszyć'], [4, 'zbliżenie dolnej krawędzi']] },
+      { name: 'Ceglasty', swatch: '#A8502F', shots: [[5, 'widok pod kątem'], [6, 'widok z przodu'], [7, 'widok z drugiej strony']] },
+    ],
     features: [
       { title: 'Gruby sztruks', text: 'Wyraźny prążek jest miękki w dotyku i dobrze wygląda z bliska.' },
       { title: 'Bryła do samej podłogi', text: 'Bez nóżek, więc nic nie wpada pod spód.' },
@@ -284,7 +291,14 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Narożnik rozkładany Marco XL',
     shortDescription: 'Duży narożnik 260 × 260 cm ze spaniem 190 × 130 cm. W cenie są dwie pufy i szuflada ukryte w boku.',
     price: 4990,
-    colors: [{ name: 'Szary i grafitowy', swatch: '#8C8A87', shots: [[1, 'widok z przodu'], [2, 'zbliżenie oparcia i siedziska'], [3, 'zbliżenie boku z szufladą']] }],
+    colors: [
+      { name: 'Szary i grafitowy', swatch: '#8C8A87', shots: [[1, 'widok z przodu'], [2, 'zbliżenie oparcia i siedziska'], [3, 'zbliżenie boku z szufladą']] },
+      {
+        name: 'Niebieskoszary',
+        swatch: '#5F6E7D',
+        shots: [[4, 'z podniesionymi zagłówkami'], [5, 'widok z góry pod kątem'], [6, 'widok z lewej strony'], [7, 'z wysuwanym miejscem do spania'], [8, 'z otwartym pojemnikiem na pościel'], [9, 'z pufami w boku, widok od strony boku']],
+      },
+    ],
     dimensions: { width: 260, depth: 260, height: 90, sleepWidth: 190, sleepLength: 130 },
     features: [
       { title: 'Dwie pufy w cenie', text: 'Na co dzień chowają się w boku, a gdy przychodzą goście, masz dwa miejsca więcej.' },
@@ -311,7 +325,13 @@ export const OWN_MODELS: Furniture[] = [
         swatch: '#1F2239',
         shots: [[1, 'z podniesionymi zagłówkami'], [2, 'z opuszczonymi zagłówkami'], [3, 'rozłożony do spania'], [4, 'rozłożony do spania, widok z góry'], [5, 'zbliżenie pionowych przeszyć'], [6, 'zbliżenie metalowej nóżki']],
       },
+      {
+        name: 'Szary melanż',
+        swatch: '#8D8E8F',
+        shots: [[7, 'widok pod kątem'], [8, 'widok z przodu'], [9, 'rozłożony do spania'], [10, 'z otwartym pojemnikiem na pościel'], [11, 'z opuszczonymi zagłówkami']],
+      },
     ],
+    dimensions: { width: 260, depth: 190, height: 80, seatHeight: 45, seatDepth: 57, sleepWidth: 190, sleepLength: 125, legHeight: 10 },
     side: 'left',
     features: [{ title: 'Rozkładany', text: 'Wysuwasz dolną część za uchwyt i powstaje szerokie miejsce do spania.' }, HEADRESTS, { title: 'Pionowe przeszycia', text: 'Porządkują całą bryłę i nadają jej elegancji.' }],
     description: 'Luxor wygląda wytwornie, a na co dzień jest praktyczny. Ciemny welur, srebrne nóżki i równe przeszycia pasują do nowoczesnych salonów.',
@@ -328,7 +348,7 @@ export const OWN_MODELS: Furniture[] = [
     shortDescription: 'Pikowany narożnik z miękkimi zagłówkami i spaniem. Pokazujemy go w trzech kolorach.',
     price: 4890,
     colors: [
-      { name: 'Petrol', swatch: '#23445C', shots: [[1, 'widok pod kątem'], [2, 'rozłożony do spania'], [8, 'widok z góry od strony szezlonga'], [6, 'zbliżenie pikowanego siedziska'], [7, 'zbliżenie nóżek']] },
+      { name: 'Petrol', swatch: '#23445C', shots: [[1, 'widok pod kątem'], [2, 'rozłożony do spania'], [18, 'widok z góry od strony szezlonga'], [6, 'zbliżenie pikowanego siedziska'], [7, 'zbliżenie nóżek']] },
       { name: 'Kobaltowy', swatch: '#2F367B', shots: [[3, 'widok pod kątem'], [4, 'rozłożony do spania']] },
       { name: 'Szarobrązowy', swatch: '#6E695E', shots: [[5, 'widok pod kątem, szezlong po lewej']] },
     ],
@@ -490,7 +510,7 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Narożnik Modulo Soft z pufą',
     shortDescription: 'Szenilowy narożnik z dużą pufą i luźnymi poduszkami w komplecie. Układasz go tak, jak chcesz odpoczywać.',
     price: 6490,
-    colors: [{ name: 'Grafitowy melanż', swatch: '#5B656C', shots: [[1, 'narożnik z pufą i poduszkami'], [4, 'widok od strony boku, pufa z przodu'], [5, 'widok z góry, pufa z przodu'], [2, 'zbliżenie siedziska i poduszek'], [3, 'zbliżenie pufy']] }],
+    colors: [{ name: 'Grafitowy melanż', swatch: '#5B656C', shots: [[1, 'narożnik z pufą i poduszkami'], [14, 'widok od strony boku, pufa z przodu'], [15, 'widok z góry, pufa z przodu'], [2, 'zbliżenie siedziska i poduszek'], [3, 'zbliżenie pufy']] }],
     side: 'left',
     features: [
       { title: 'Duża pufa w komplecie', text: 'Podnóżek, dodatkowe miejsce albo przedłużenie siedziska.' },
@@ -618,7 +638,7 @@ export const OWN_MODELS: Furniture[] = [
     shortDescription: 'Drewniana rama, skośne nogi i turkusowy welur. Fotel, który pamiętasz z domu dziadków, w nowym wydaniu.',
     price: 1190,
     colors: [
-      { name: 'Turkusowy', swatch: '#3F8089', shots: [[1, 'widok pod kątem'], [2, 'widok z drugiej strony'], [3, 'widok z góry'], [4, 'widok z tyłu'], [5, 'zbliżenie drewnianego podłokietnika'], [6, 'zbliżenie siedziska']] },
+      { name: 'Turkusowy', swatch: '#3F8089', shots: [[11, 'widok pod kątem'], [12, 'widok z drugiej strony'], [13, 'widok z góry'], [14, 'widok z tyłu'], [5, 'zbliżenie drewnianego podłokietnika'], [6, 'zbliżenie siedziska']] },
     ],
     features: [
       { title: 'Drewniane podłokietniki', text: 'Gładkie i szerokie, zmieści się na nich kubek z kawą.' },
@@ -637,7 +657,7 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Fotel uszak Contessa',
     shortDescription: 'Klasyczny uszak z pikowanym oparciem, błyszczącymi guzikami i złotymi nóżkami.',
     price: 1290,
-    colors: [{ name: 'Pudrowy róż', swatch: '#C2968A', shots: [[1, 'widok pod kątem'], [2, 'zbliżenie poduszki i guzików'], [3, 'zbliżenie złotej nóżki']] }],
+    colors: [{ name: 'Pudrowy róż', swatch: '#C2968A', shots: [[11, 'widok pod kątem'], [2, 'zbliżenie poduszki i guzików'], [3, 'zbliżenie złotej nóżki']] }],
     features: [
       { title: 'Wysokie oparcie z uszami', text: 'Osłania od przeciągu i daje oparcie dla głowy.' },
       { title: 'Poduszka pod plecy', text: 'Mała, pikowana, w komplecie z fotelem.' },
@@ -677,8 +697,8 @@ export const OWN_MODELS: Furniture[] = [
     shortDescription: 'Miękkie siedzisko pikowane w kwadraty i czarne drewniane nogi. Do jadalni i do biurka.',
     price: 429,
     colors: [
-      { name: 'Szmaragdowy', swatch: '#1F6B5C', shots: [[1, 'widok pod kątem']] },
-      { name: 'Różowy', swatch: '#D3807A', shots: [[2, 'widok pod kątem'], [3, 'zbliżenie pikowanego oparcia'], [4, 'zbliżenie siedziska i nóg']] },
+      { name: 'Szmaragdowy', swatch: '#1F6B5C', shots: [[11, 'widok pod kątem']] },
+      { name: 'Różowy', swatch: '#D3807A', shots: [[12, 'widok pod kątem'], [3, 'zbliżenie pikowanego oparcia'], [4, 'zbliżenie siedziska i nóg']] },
     ],
     features: [
       { title: 'Pikowanie w kwadraty', text: 'Siedzisko i oparcie tworzą jedną, miękką całość.' },
@@ -696,7 +716,7 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Krzesło tapicerowane Conca',
     shortDescription: 'Zaokrąglone oparcie, które otula plecy, i jasne drewniane nogi.',
     price: 549,
-    colors: [{ name: 'Szary', swatch: '#78787B', shots: [[1, 'widok pod kątem'], [2, 'zbliżenie zaokrąglonego oparcia'], [3, 'zbliżenie siedziska i nóg']] }],
+    colors: [{ name: 'Szary', swatch: '#78787B', shots: [[11, 'widok pod kątem'], [2, 'zbliżenie zaokrąglonego oparcia'], [3, 'zbliżenie siedziska i nóg']] }],
     features: [
       { title: 'Oparcie jak muszla', text: 'Obejmuje plecy z trzech stron, więc siedzi się jak w małym fotelu.' },
       { title: 'Jasne drewno', text: 'Naturalne nogi pasują do drewnianych stołów.' },
@@ -713,7 +733,7 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Krzesło tapicerowane Regina',
     shortDescription: 'Granatowy welur, przeszycia w karo i białe nogi. Eleganckie krzesło do jadalni.',
     price: 479,
-    colors: [{ name: 'Granatowy', swatch: '#17285F', shots: [[1, 'widok pod kątem'], [2, 'zbliżenie przeszyć w karo'], [3, 'zbliżenie siedziska i białych nóg']] }],
+    colors: [{ name: 'Granatowy', swatch: '#17285F', shots: [[11, 'widok pod kątem'], [2, 'zbliżenie przeszyć w karo'], [3, 'zbliżenie siedziska i białych nóg']] }],
     features: [
       { title: 'Przeszycia w karo', text: 'Zdobią oparcie i trzymają jego kształt.' },
       { title: 'Białe nogi', text: 'Mocny kontrast z granatem, dobry do jasnych jadalni.' },
@@ -730,7 +750,7 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Krzesło Mezza',
     shortDescription: 'Lekkie krzesło z jasnego drewna, z oparciem w kształcie półksiężyca i ciemną tkaniną ze złotym wzorem.',
     price: 399,
-    colors: [{ name: 'Granatowy ze złotym wzorem', swatch: '#18223F', shots: [[1, 'widok pod kątem'], [2, 'zbliżenie oparcia'], [3, 'zbliżenie siedziska']] }],
+    colors: [{ name: 'Granatowy ze złotym wzorem', swatch: '#18223F', shots: [[11, 'widok pod kątem'], [2, 'zbliżenie oparcia'], [3, 'zbliżenie siedziska']] }],
     features: [
       { title: 'Oparcie w kształcie półksiężyca', text: 'Podpiera plecy dokładnie tam, gdzie trzeba.' },
       { title: 'Lekka rama z drewna', text: 'Łatwo je przestawić i dosunąć do stołu.' },

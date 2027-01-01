@@ -19,7 +19,7 @@ type Photo = { file: string; alt: string }
 
 export type Furniture = {
   slug: string
-  category: 'sofy' | 'narozniki' | 'lozka' | 'fotele' | 'krzesla'
+  category: 'sofy' | 'narozniki' | 'lozka' | 'fotele' | 'krzesla' | 'pufy' | 'lawki'
   title: string
   shortDescription: string
   /** Brak ceny, wymiarów albo zdjęć = szkic w panelu, niewidoczny w sklepie. */
@@ -62,19 +62,19 @@ export const FURNITURE: Furniture[] = [
     price: 4500,
     color: { name: 'Musztardowy', swatch: '#BE7D1C' },
     photos: [
-      { file: 'auris-max-01', alt: 'Narożnik Auris Max w kolorze musztardowym, widok pod kątem od strony boku' },
-      { file: 'auris-max-03', alt: 'Narożnik Auris Max z podniesionymi zagłówkami, widok z przodu' },
-      { file: 'auris-max-05', alt: 'Narożnik Auris Max rozłożony do spania, widok z przodu' },
-      { file: 'auris-max-06', alt: 'Narożnik Auris Max z otwartym pojemnikiem na pościel w szezlongu' },
-      { file: 'auris-max-02', alt: 'Narożnik Auris Max z opuszczonymi zagłówkami, widok z przodu' },
-      { file: 'auris-max-04', alt: 'Narożnik Auris Max z wysuniętą dolną częścią siedziska' },
+      { file: 'auris-max-11', alt: 'Narożnik Auris Max w kolorze musztardowym, widok pod kątem od strony boku' },
+      { file: 'auris-max-13', alt: 'Narożnik Auris Max z podniesionymi zagłówkami, widok z przodu' },
+      { file: 'auris-max-15', alt: 'Narożnik Auris Max rozłożony do spania, widok z przodu' },
+      { file: 'auris-max-16', alt: 'Narożnik Auris Max z otwartym pojemnikiem na pościel w szezlongu' },
+      { file: 'auris-max-12', alt: 'Narożnik Auris Max z opuszczonymi zagłówkami, widok z przodu' },
+      { file: 'auris-max-14', alt: 'Narożnik Auris Max z wysuniętą dolną częścią siedziska' },
     ],
     views: [
-      { label: 'Narożnik', caption: 'Zagłówki opuszczone, szezlong po prawej.', file: 'auris-max-02' },
-      { label: 'Zagłówki', caption: 'Każdy podnosisz osobno, zależnie od tego, jak siedzisz.', file: 'auris-max-03' },
-      { label: 'Wysuwanie', caption: 'Dolna część wyjeżdża spod siedziska na kółkach.', file: 'auris-max-04' },
-      { label: 'Spanie', caption: 'Unosisz ją za uchwyt do poziomu siedziska: 200 × 130 cm.', file: 'auris-max-05' },
-      { label: 'Pojemnik', caption: 'Siedzisko szezlonga unosi się na podnośnikach.', file: 'auris-max-06' },
+      { label: 'Narożnik', caption: 'Zagłówki opuszczone, szezlong po prawej.', file: 'auris-max-12' },
+      { label: 'Zagłówki', caption: 'Każdy podnosisz osobno, zależnie od tego, jak siedzisz.', file: 'auris-max-13' },
+      { label: 'Wysuwanie', caption: 'Dolna część wyjeżdża spod siedziska na kółkach.', file: 'auris-max-14' },
+      { label: 'Spanie', caption: 'Unosisz ją za uchwyt do poziomu siedziska: 200 × 130 cm.', file: 'auris-max-15' },
+      { label: 'Pojemnik', caption: 'Siedzisko szezlonga unosi się na podnośnikach.', file: 'auris-max-16' },
     ],
     dimensions: {
       width: 280,
@@ -121,8 +121,8 @@ Na zdjęciach narożnik jest w kolorze musztardowym, na nóżkach z jasnego drew
     price: 5500,
     color: { name: 'Jasnoszary', swatch: '#CDD0CF' },
     photos: [
-      { file: 'velaro-grand-01', alt: 'Narożnik Velaro Grand w kolorze jasnoszarym, widok pod kątem' },
-      { file: 'velaro-grand-02', alt: 'Narożnik Velaro Grand w kolorze jasnoszarym, widok z przodu' },
+      { file: 'velaro-grand-11', alt: 'Narożnik Velaro Grand w kolorze jasnoszarym, widok pod kątem' },
+      { file: 'velaro-grand-12', alt: 'Narożnik Velaro Grand w kolorze jasnoszarym, widok z przodu' },
     ],
     dimensions: {
       width: 280,
@@ -169,14 +169,14 @@ Na zdjęciach narożnik jest w kolorze jasnoszarym, z szezlongiem po lewej stron
     price: 5800,
     color: { name: 'Ciemnoszary melanż', swatch: '#5E6066' },
     photos: [
-      { file: 'torino-max-01', alt: 'Narożnik Torino Max w ciemnoszarym melanżu, widok pod kątem' },
-      { file: 'torino-max-03', alt: 'Narożnik Torino Max rozłożony do spania' },
-      { file: 'torino-max-02', alt: 'Narożnik Torino Max z wysuniętą dolną częścią siedziska' },
+      { file: 'torino-max-11', alt: 'Narożnik Torino Max w ciemnoszarym melanżu, widok pod kątem' },
+      { file: 'torino-max-13', alt: 'Narożnik Torino Max rozłożony do spania' },
+      { file: 'torino-max-12', alt: 'Narożnik Torino Max z wysuniętą dolną częścią siedziska' },
     ],
     views: [
-      { label: 'Narożnik', caption: 'Szezlong po lewej, dwa zagłówki podniesione.', file: 'torino-max-01' },
-      { label: 'Wysuwanie', caption: 'Dolna część wyjeżdża spod siedziska na kółkach.', file: 'torino-max-02' },
-      { label: 'Spanie', caption: 'Unosisz ją za uchwyt do poziomu siedziska: 200 × 130 cm.', file: 'torino-max-03' },
+      { label: 'Narożnik', caption: 'Szezlong po lewej, dwa zagłówki podniesione.', file: 'torino-max-11' },
+      { label: 'Wysuwanie', caption: 'Dolna część wyjeżdża spod siedziska na kółkach.', file: 'torino-max-12' },
+      { label: 'Spanie', caption: 'Unosisz ją za uchwyt do poziomu siedziska: 200 × 130 cm.', file: 'torino-max-13' },
     ],
     dimensions: {
       width: 270,
@@ -225,17 +225,17 @@ Na zdjęciach szezlong jest po lewej stronie.`,
     price: 5200,
     color: { name: 'Granatowy', swatch: '#123B6B' },
     photos: [
-      { file: 'monza-xl-01', alt: 'Narożnik Monza XL w kolorze granatowym, widok pod kątem' },
-      { file: 'monza-xl-03', alt: 'Narożnik Monza XL z podniesionymi zagłówkami, widok z przodu' },
-      { file: 'monza-xl-02', alt: 'Narożnik Monza XL z opuszczonymi zagłówkami, widok z przodu' },
-      { file: 'monza-xl-05', alt: 'Narożnik Monza XL z wysuniętą dolną częścią siedziska' },
-      { file: 'monza-xl-06', alt: 'Narożnik Monza XL rozłożony do spania' },
+      { file: 'monza-xl-11', alt: 'Narożnik Monza XL w kolorze granatowym, widok pod kątem' },
+      { file: 'monza-xl-13', alt: 'Narożnik Monza XL z podniesionymi zagłówkami, widok z przodu' },
+      { file: 'monza-xl-12', alt: 'Narożnik Monza XL z opuszczonymi zagłówkami, widok z przodu' },
+      { file: 'monza-xl-15', alt: 'Narożnik Monza XL z wysuniętą dolną częścią siedziska' },
+      { file: 'monza-xl-16', alt: 'Narożnik Monza XL rozłożony do spania' },
     ],
     views: [
-      { label: 'Zagłówki niżej', caption: 'Niska, spokojna linia na co dzień.', file: 'monza-xl-02' },
-      { label: 'Zagłówki wyżej', caption: 'Każdy podnosisz osobno.', file: 'monza-xl-03' },
-      { label: 'Wysuwanie', caption: 'Dolna część wyjeżdża spod siedziska.', file: 'monza-xl-05' },
-      { label: 'Spanie', caption: 'Unosisz ją za pętlę i masz równe miejsce do spania.', file: 'monza-xl-06' },
+      { label: 'Zagłówki niżej', caption: 'Niska, spokojna linia na co dzień.', file: 'monza-xl-12' },
+      { label: 'Zagłówki wyżej', caption: 'Każdy podnosisz osobno.', file: 'monza-xl-13' },
+      { label: 'Wysuwanie', caption: 'Dolna część wyjeżdża spod siedziska.', file: 'monza-xl-15' },
+      { label: 'Spanie', caption: 'Unosisz ją za pętlę i masz równe miejsce do spania.', file: 'monza-xl-16' },
     ],
     side: 'right',
     features: [{ title: 'Pikowane siedzisko', text: 'Duże, miękkie kwadraty pikowania na całym siedzisku i szezlongu.' }, HEADRESTS, CHAISE],
@@ -294,14 +294,14 @@ Na noc rozkładasz siedzisko, a pościel chowasz w pojemniku.`,
     price: 6900,
     color: { name: 'Szarobeżowy', swatch: '#A8A399' },
     photos: [
-      { file: 'modena-lux-01', alt: 'Narożnik Modena Lux w kolorze szarobeżowym, widok pod kątem' },
-      { file: 'modena-lux-02', alt: 'Narożnik Modena Lux z podniesionymi zagłówkami, widok pod kątem' },
-      { file: 'modena-lux-03', alt: 'Narożnik Modena Lux, widok z przodu' },
-      { file: 'modena-lux-04', alt: 'Narożnik Modena Lux z dostawioną pufą, widok z przodu' },
+      { file: 'modena-lux-11', alt: 'Narożnik Modena Lux w kolorze szarobeżowym, widok pod kątem' },
+      { file: 'modena-lux-12', alt: 'Narożnik Modena Lux z podniesionymi zagłówkami, widok pod kątem' },
+      { file: 'modena-lux-13', alt: 'Narożnik Modena Lux, widok z przodu' },
+      { file: 'modena-lux-14', alt: 'Narożnik Modena Lux z dostawioną pufą, widok z przodu' },
     ],
     views: [
-      { label: 'Narożnik', caption: 'Szezlong po lewej, prosty bok po prawej.', file: 'modena-lux-03' },
-      { label: 'Z pufą', caption: 'Dostawiona pufa daje drugie miejsce do wyciągnięcia nóg.', file: 'modena-lux-04' },
+      { label: 'Narożnik', caption: 'Szezlong po lewej, prosty bok po prawej.', file: 'modena-lux-13' },
+      { label: 'Z pufą', caption: 'Dostawiona pufa daje drugie miejsce do wyciągnięcia nóg.', file: 'modena-lux-14' },
     ],
     dimensions: { width: 320, depth: 320, height: 100, legHeight: 13 },
     side: 'left',
@@ -410,7 +410,7 @@ export const REPLACED_SAMPLES = ['naroznik-rozkladany-oslo', 'naroznik-stavanger
 export const CORNERS_V7 = 'Narożniki rozkładane z dużym miejscem do spania i pojemnikiem na pościel. Stronę i tkaninę wybierasz przy zamówieniu.'
 
 export const HOMEPAGE_V7 = {
-  heroImage: 'auris-max-01',
+  heroImage: 'auris-max-11',
   functions: {
     title: 'Jeden narożnik, *kilka* ustawień',
     text: 'Zobacz, jak zmienia się Auris Max: podniesione zagłówki, miejsce do spania i pojemnik na pościel.',

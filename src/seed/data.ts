@@ -670,7 +670,7 @@ export const HOMEPAGE_V4 = {
 /* ---------- Standardowe wymiary i łóżka (dane przykładowe — do sprawdzenia w panelu) ---------- */
 
 /** Numer najnowszej jednorazowej aktualizacji danych startowych (patrz `upgradeSeed`). */
-export const SEED_VERSION = 13
+export const SEED_VERSION = 14
 
 /** Wspólne dane techniczne łóżek; zdjęcia to wizualizacje, więc mówimy o tym wprost. */
 const BED_SPECS = [

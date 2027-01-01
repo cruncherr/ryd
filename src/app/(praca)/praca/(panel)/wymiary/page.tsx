@@ -8,6 +8,7 @@ import { ProductImage } from '@/components/ui/ProductImage'
 import { asCategory, primaryImage } from '@/lib/catalog'
 import { model3dOf } from '@/lib/models3d'
 import { loadModelled, loadUnmeasured, SLEEPING } from '@/lib/office/measures'
+import { proposedMeasures } from '@/lib/office/proposedMeasures'
 import { getPayloadClient } from '@/lib/payload'
 import { requireOwner } from '@/lib/production/session'
 
@@ -20,9 +21,9 @@ export default async function MeasuresPage() {
   return (
     <>
       <h1 className="display-3">Modele 3D i wymiary</h1>
-      <h2 className="display-4 mt-8">Do zmierzenia</h2>
+      <h2 className="display-4 mt-8">Do zatwierdzenia</h2>
       <p className="mt-2 max-w-[62ch] text-ink-soft">
-        Te modele są już w sklepie z ceną i zdjęciami, ale klient nie może ich zamówić. Zmierz mebel, wpisz trzy liczby i zapisz, a od razu będzie można go kupić.
+        Te modele są już w sklepie z ceną i zdjęciami, ale klient nie może ich jeszcze zamówić. Propozycje wymiarów są wpisane: część z Twoich dokumentów, część z podobnych mebli. Sprawdź je z miarką, popraw, jeśli trzeba, i zatwierdź, a od razu będzie można kupić mebel.
       </p>
       {products.length === 0 ? (
         <div className="mt-8">
@@ -48,7 +49,7 @@ export default async function MeasuresPage() {
                     )}
                   </div>
                 </div>
-                <MeasuresForm bed={slug === 'lozka'} id={product.id} sleeping={SLEEPING.includes(slug)} title={product.title} />
+                <MeasuresForm bed={slug === 'lozka'} id={product.id} proposed={proposedMeasures(product.slug)} sleeping={SLEEPING.includes(slug)} title={product.title} />
               </li>
             )
           })}

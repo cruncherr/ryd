@@ -266,7 +266,7 @@ test.describe('konto szefa', () => {
   })
 })
 
-test('wymiary: mebel „Wkrótce” po wpisaniu trzech liczb trafia do sprzedaży', async ({ browser, page, request }, info) => {
+test('wymiary: mebel „Wkrótce” po zatwierdzeniu propozycji trafia do sprzedaży', async ({ browser, page, request }, info) => {
   const { slug, title } = info.project.name === 'telefon' ? { slug: 'fotel-contessa', title: 'Fotel uszak Contessa' } : { slug: 'krzeslo-conca', title: 'Krzesło tapicerowane Conca' }
   // Powtórzony test zaczyna od mebla bez wymiarów.
   const headers = await adminHeaders(request)
@@ -283,12 +283,17 @@ test('wymiary: mebel „Wkrótce” po wpisaniu trzech liczb trafia do sprzedaż
   const panel = await owner.newPage()
   await panel.goto('/praca/wymiary')
   const form = panel.getByRole('form', { name: title })
-  await (await ready(form.getByLabel('Szerokość'))).fill('78')
+  const width = await ready(form.getByLabel('Szerokość'))
+  // Propozycja czeka już w polach, a szef może ją poprawić.
+  await expect(width).toHaveValue(/^\d+$/)
+  await expect(form.getByText(/^Propozycja/)).toBeVisible()
   await quiet(panel, 'wymiary')
+  await width.fill('78')
   await form.getByLabel('Głębokość').fill('82')
+  await form.getByLabel('Wysokość').fill('')
   await expect(form.getByRole('button')).toBeDisabled()
   await form.getByLabel('Wysokość').fill('101')
-  await form.getByRole('button', { name: `Zapisz wymiary: ${title}` }).click()
+  await form.getByRole('button', { name: `Zatwierdź wymiary: ${title}` }).click()
   await expect(panel.getByText('Ten mebel można już kupić.')).toBeVisible()
   await expect(form).toHaveCount(0)
   await owner.close()

@@ -74,7 +74,8 @@ import {
   TOPPER_CATEGORY,
 } from './mattresses'
 import { ANNOUNCEMENT_V12, DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10, SHIPPING_V10, STAGES } from './offer'
-import { isCloseUp, LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
+import { NEW_MODELS } from './newModels'
+import { BOARDS_REDONE, boardFile, isCloseUp, LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
 import { PARTNER_CHAIRS } from './partnerChairs'
 import { STUDIO_EARLIER, STUDIO_HERO, STUDIO_LIVE, studioPhotos, studioViews } from './studio'
 import { syncPlans } from './plans'
@@ -640,7 +641,9 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await upgradeToOwnOffer(payload)))
   done.push(...(await upgradeToOwnModels(payload)))
   done.push(...(await upgradeToPartnerChairs(payload)))
+  done.push(...(await restylePhotos(payload)))
   done.push(...(await upgradeToWholeViews(payload)))
+  done.push(...(await upgradeToSecondSurvey(payload)))
   done.push(...(await syncPlans(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
@@ -1528,11 +1531,51 @@ async function upgradeToPartnerChairs(payload: Payload): Promise<string[]> {
   return fresh.length > 0 ? [`krzesła od producenta: ${fresh.length}`] : []
 }
 
+/** Ujęcia obrobione na nowo (równe światło, miękki cień, ten sam kadr): początek nazwy pliku i numery. Nowy plik ma numer większy o 10. */
+const RESTYLED: Record<string, number[]> = {
+  'auris-max': [1, 2, 3, 4, 5, 6],
+  'velaro-grand': [1, 2],
+  'torino-max': [1, 2, 3],
+  'monza-xl': [1, 2, 3, 5, 6],
+  'modena-lux': [1, 2, 3, 4],
+  plasa: [8],
+  modulo: [4, 5],
+  varsovia: [1, 2, 3, 4],
+  contessa: [1],
+  trapani: [1, 2],
+  conca: [1],
+  regina: [1],
+  mezza: [1],
+}
+
+/**
+ * Podmienia plik w rekordzie zdjęcia, więc galerie, poradnik i strona główna od razu pokazują nowe ujęcie.
+ * Zdjęć wgranych w panelu pod innymi nazwami nie dotyczy, a powtórne uruchomienie niczego nie zmienia.
+ */
+async function restylePhotos(payload: Payload): Promise<string[]> {
+  const name = (stem: string, number: number) => `${stem}-${String(number).padStart(2, '0')}.jpg`
+  const renamed = new Map(Object.entries(RESTYLED).flatMap(([stem, numbers]) => numbers.map((number): [string, string] => [name(stem, number), name(stem, number + 10)])).concat(BOARDS_REDONE.map((stem) => [`${stem}-plansza.jpg`, `${boardFile(stem)}.jpg`])))
+  const { docs } = await payload.find({ collection: 'media', depth: 0, pagination: false, where: { filename: { in: [...renamed.keys(), ...renamed.values()] } }, select: { filename: true } })
+  const taken = new Set(docs.map((doc) => doc.filename))
+  const old = docs.flatMap((doc) => {
+    const filename = renamed.get(doc.filename ?? '')
+    return filename && !taken.has(filename) ? [{ id: doc.id, filename }] : []
+  })
+  await inParallel(old, 6, async ({ id, filename }) => {
+    const source = path.join(SEED_DIR, 'media', filename)
+    const [{ width, height }, { size }] = await Promise.all([sharp(source).metadata(), stat(source)])
+    await payload.db.updateOne({ collection: 'media', id, data: { filename, filesize: size, width, height, updatedAt: new Date().toISOString() } })
+  })
+  return old.length > 0 ? [`zdjęcia w nowej obróbce: ${old.length}`] : []
+}
+
 /** Zdjęcia zrobione na nowo: ten sam mebel, wycięty z szarego tła na białe. */
 const RETAKEN: Record<string, string> = { 'bergamo-xl-01': 'bergamo-xl-04', 'bergamo-xl-02': 'bergamo-xl-05', 'bergamo-xl-03': 'bergamo-xl-06', 'lunaro-01': 'lunaro-02' }
 /** Meble, które dostały dodatkowe całe ujęcia. */
 const MORE_VIEWS = ['naroznik-modulo-soft', 'naroznik-plasa', 'naroznik-monza-xl']
 const MODELS_V13 = ['naroznik-ambra', 'lozko-duetto']
+/** Modele, którym druga ankieta dodała kolor. */
+const COLORS_V14 = ['naroznik-marco-xl', 'naroznik-luxor', 'sofa-cubo']
 /** Tu zbliżenie pokazuje tkaninę albo warstwy, a nie ucięty mebel. */
 const TEXTURES = ['materace', 'nakladki-na-materac']
 
@@ -1542,7 +1585,7 @@ const TEXTURES = ['materace', 'nakladki-na-materac']
  */
 async function upgradeToWholeViews(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 13) return []
   const done: string[] = []
 
   const [categories, fabrics, existing, library, editorConfig] = await Promise.all([
@@ -1616,6 +1659,79 @@ async function upgradeToWholeViews(payload: Payload): Promise<string[]> {
     })
     done.push(`nowy model: ${item.slug}`)
   }
+
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: 13 }, context: { ...context } })
+  return done
+}
+
+/** Przykładowe meble schodzą na koniec listy, za prawdziwe. */
+const SAMPLES_LAST = ['naroznik-rozkladany-oslo', 'naroznik-stavanger', 'naroznik-modulowy-kalmar', ...Object.keys(SAMPLE_SOFAS), ...BEDS.map(({ slug }) => slug)]
+
+/**
+ * Jednorazowa aktualizacja nr 14: modele z drugiej ankiety, nowe kolory trzech mebli i wymiary z dokumentów właściciela.
+ * Mebli i kolorów, które ktoś zmienił w panelu, nie ruszamy.
+ */
+async function upgradeToSecondSurvey(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  const [categories, fabrics, existing, editorConfig] = await Promise.all([
+    payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false }),
+    payload.find({ collection: 'fabrics', depth: 0, limit: 200, pagination: false }),
+    // Bez `select`: przy szkicach Payload gubi wtedy zdjęcia zapisane w wariantach.
+    payload.find({ collection: 'products', depth: 0, pagination: false, draft: true }),
+    editorConfigFactory.default({ config: payload.config }),
+  ])
+  const categoryIds = new Map(categories.docs.map((category) => [category.slug, category.id]))
+  const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
+  const fabricIds = ALL_FABRICS.flatMap((name) => fabrics.docs.find((fabric) => fabric.name === name && fabric.active !== false)?.id ?? [])
+  const fresh = NEW_MODELS.filter((item) => !productIds.has(item.slug) && categoryIds.has(item.category))
+
+  // --- Meble, które już są w sklepie: brakujące kolory, wymiary z dokumentów i miejsce na liście ---
+  const earlier = existing.docs.flatMap((doc) => {
+    if (!doc.sampleData) return []
+    const item = OWN_MODELS.find(({ slug }) => slug === doc.slug)
+    const names = new Set((doc.variants ?? []).map(({ name }) => name))
+    const colors = COLORS_V14.includes(doc.slug) ? (item?.colors ?? []).filter(({ name }) => !names.has(name)) : []
+    const dimensions = item?.dimensions && !doc.dimensions?.width && !doc.dimensions?.depth ? item.dimensions : undefined
+    const last = SAMPLES_LAST.includes(doc.slug) && (doc.sortOrder ?? 0) < 200
+    return colors.length > 0 || dimensions || last ? [{ doc, colors, dimensions, last }] : []
+  })
+  const images = await ensureOwnMedia(payload, [
+    ...fresh.flatMap((item) => (item.colors ?? []).flatMap((color) => color.photos)),
+    ...earlier.flatMap(({ colors }) => colors.flatMap((color) => color.photos)),
+  ])
+  for (const { doc, colors, dimensions, last } of earlier) {
+    const added = colors.map(({ name, swatch, photos }) => ({ name, swatchColor: swatch, images: photos.flatMap(({ file }) => images.get(file) ?? []), available: true }))
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      data: {
+        ...(added.length > 0 ? { variants: [...(doc.variants ?? []), ...added] } : {}),
+        ...(dimensions ? { dimensions: { ...doc.dimensions, ...dimensions } } : {}),
+        ...(last ? { sortOrder: (doc.sortOrder ?? 0) + 200 } : {}),
+      },
+      draft: doc._status !== 'published',
+      context: { ...context },
+    })
+    if (added.length > 0) done.push(`nowy kolor: ${doc.slug}`)
+    if (dimensions) done.push(`wymiary: ${doc.slug}`)
+  }
+
+  for (const item of fresh) {
+    const created = await payload.create({
+      collection: 'products',
+      data: {
+        ...furnitureData(item, { category: categoryIds.get(item.category) as number, images, fabrics: fabricIds, productIds, editorConfig }),
+        featured: false,
+        _status: 'published',
+      },
+      context: { ...context },
+    })
+    productIds.set(item.slug, created.id)
+  }
+  if (fresh.length > 0) done.push(`modele z drugiej ankiety: ${fresh.length}`)
 
   await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })
   return done

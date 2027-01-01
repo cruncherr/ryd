@@ -38,7 +38,7 @@ export const ARTICLES: SeedArticle[] = [
     title: 'Narożnik lewy czy prawy? Jak nie pomylić strony',
     lead: 'Stronę narożnika określa się, stojąc przed nim. Sprawdź, jak wybrać właściwą i o czym pamiętać przy ustawianiu.',
     on: '2026-12-31',
-    image: 'auris-max-01',
+    image: 'auris-max-11',
     category: 'narozniki',
     products: ['naroznik-auris-max', 'naroznik-velaro-grand', 'naroznik-torino-max'],
   },
