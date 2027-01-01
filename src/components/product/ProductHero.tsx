@@ -230,7 +230,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
             <>
               <Model3DView model={model3d.model} size={size3d} title={product.title} upholstery={upholstery3d} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                <p className="text-sm text-ink-soft">{model3d.measured ? 'Model w skali 1:1. Kolor i rozmiar zmieniają się razem z Twoim wyborem.' : 'Model odtworzony ze zdjęć mebla. Kolor zmienia się razem z Twoim wyborem.'}</p>
+                <p className="text-sm text-ink-soft">{model3d.measured ? `Model w skali 1:1. ${model3d.model.group === 'lozko' ? 'Kolor i rozmiar zmieniają' : 'Kolor zmienia'} się razem z Twoim wyborem.` : 'Model odtworzony ze zdjęć mebla. Kolor zmienia się razem z Twoim wyborem.'}</p>
                 <button className={buttonClass({ size: 'sm', variant: 'secondary' })} onClick={() => setIn3d(false)} type="button">
                   <Images aria-hidden="true" size={17} strokeWidth={1.75} />
                   Wróć do zdjęć

@@ -8,7 +8,7 @@
  *    dopiero po wpisaniu wymiarów (`awaitsDimensions` w src/lib/catalog.ts, strona /praca/wymiary).
  */
 import type { Furniture } from './furniture'
-import { studioPhotos, studioViews } from './studio'
+import { photoViews, STUDIO_LIVE, studioPhotos, studioViews } from './studio'
 import { SAFETY_BED, SAFETY_SEAT, SAFETY_SLEEPER, USAGE_BED, USAGE_SEAT, USAGE_SLEEPER } from './furnitureTexts'
 
 type Category = Furniture['category']
@@ -30,7 +30,7 @@ function model({ stem, colors, moving, ...item }: Model): Furniture {
   const [first, ...rest] = colors.map(({ name, swatch, shots }, index) => ({
     name,
     swatch,
-    // Najpierw zdjęcia studyjne w jednej perspektywie, potem prawdziwe zdjęcia mebla.
+    // Zdjęcia studyjne (gdy są włączone) otwierają galerię, a za nimi są prawdziwe zdjęcia mebla.
     photos: [...studioPhotos(stem, item.title, name, index === 0), ...shots.map(([number, alt]) => ({ file: file(number), alt: `${item.title}, ${name.toLowerCase()}: ${alt}` }))],
   }))
   // Plansza z widokami i funkcjami zamyka galerię pierwszego koloru.
@@ -40,7 +40,7 @@ function model({ stem, colors, moving, ...item }: Model): Furniture {
     badge: 'Nowość',
     photos: [...(first?.photos ?? []), board],
     colors: first ? [{ ...first, photos: [...first.photos, board] }, ...rest] : [],
-    views: studioViews(stem),
+    views: STUDIO_LIVE ? studioViews(stem) : photoViews(stem, first?.photos ?? []),
     usage: texts[0]!,
     safety: texts[1]!,
   }
@@ -346,7 +346,7 @@ export const OWN_MODELS: Furniture[] = [
       {
         name: 'Pudrowy róż',
         swatch: '#B5727A',
-        shots: [[1, 'z podniesionymi zagłówkami'], [2, 'widok z przodu'], [3, 'rozłożony do spania'], [4, 'widok od strony boku'], [5, 'zbliżenie pikowanego siedziska'], [6, 'zbliżenie złotej nóżki']],
+        shots: [[1, 'z podniesionymi zagłówkami'], [2, 'z opuszczonymi zagłówkami'], [3, 'rozłożony do spania'], [4, 'widok od strony boku'], [5, 'zbliżenie pikowanego siedziska'], [6, 'zbliżenie złotej nóżki']],
       },
     ],
     features: [{ title: 'Kształt U', text: 'Wszyscy siedzą blisko siebie, a dwie osoby mogą wyciągnąć nogi.' }, { title: 'Rozkładany', text: 'Środkowa część wysuwa się i tworzy duże miejsce do spania.' }, HEADRESTS],

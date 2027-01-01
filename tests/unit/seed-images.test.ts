@@ -3,17 +3,14 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { isStudioPhoto } from '@/lib/photos'
 import { CATALOG, ROOM_IMAGES } from '@/seed/catalog'
 import { FURNITURE, isComplete, REPLACED_SAMPLES } from '@/seed/furniture'
-import { SEED_VERSION } from '@/seed/data'
 import { LUNA_COLOR, OWN_MODELS } from '@/seed/ownModels'
 
 /** Brak zdjęcia zatrzymałby publikację sklepu w połowie wgrywania produktów. */
 describe('zdjęcia oferty startowej', () => {
   const files = JSON.stringify([CATALOG, ROOM_IMAGES, FURNITURE, OWN_MODELS, LUNA_COLOR]).match(/"file":"[^"]+"/g) ?? []
-  // Zdjęcia studyjne są potrzebne od aktualizacji 11, która wstawia je do sklepu.
-  const names = [...new Set(files.map((entry) => entry.slice(8, -1)))].filter((name) => SEED_VERSION >= 11 || !isStudioPhoto(`/zdjecia/1600/${name}.jpg`))
+  const names = [...new Set(files.map((entry) => entry.slice(8, -1)))]
 
   it('każdy produkt i każde pomieszczenie ma plik w seed/media', () => {
     expect(names.length).toBeGreaterThan(70)

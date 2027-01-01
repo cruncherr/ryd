@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import list from '@/lib/photoList.json'
 import { isOwnPhoto, isStudioPhoto, ownPhotoUrl, photoLoader } from '@/lib/photos'
-import { SEED_VERSION } from '@/seed/data'
-import { STUDIO } from '@/seed/studio'
+import { STUDIO, STUDIO_LIVE } from '@/seed/studio'
 
 const MEDIA = path.resolve(process.cwd(), 'seed', 'media')
 
@@ -53,7 +52,7 @@ describe('zdjęcia podawane przez sklep', () => {
     const files = Object.keys(list).filter((name) => isStudioPhoto(`/zdjecia/1600/${name}`)).sort()
     const planned = Object.entries(STUDIO).flatMap(([stem, { shots, colors = {} }]) => [...shots.map((shot) => `${stem}-studio-${shot}.jpg`), ...Object.values(colors).flatMap(([color, more]) => more.map((shot) => `${stem}-studio-${color}-${shot}.jpg`))])
     expect(files.filter((name) => !planned.includes(name))).toEqual([])
-    // Meble z tymi zdjęciami wchodzą do sklepu w aktualizacji 11 i wtedy komplet musi już być na miejscu.
-    if (SEED_VERSION >= 11) expect(files).toEqual(planned.sort())
+    // Po włączeniu zdjęć studyjnych komplet musi być na miejscu.
+    if (STUDIO_LIVE) expect(files).toEqual(planned.sort())
   })
 })

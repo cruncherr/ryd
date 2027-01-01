@@ -154,7 +154,7 @@ def solara():
     B(-ws, ws, -.44 + dy, .27 + dy * .7, .05, .27, .018, .004)
     xs = np.linspace(-ws, ws, 4)
     with Grupa(nachyl=((0, .26, .27), 'x', -38 if o == 'pojemnik' else 0)):
-        for i in range(3): B(xs[i] + .002, xs[i + 1] - .002, -.455 + dy, .25 + dy, .275, .46, .045, .020)
+        B(-ws + .002, ws - .002, -.455 + dy, .25 + dy, .275, .46, .030, .010, x=list(xs[1:3]), pola='g', rowek=.040, w=.016)   # jeden blok z dwoma nacięciami od góry
     if o == 'pojemnik': skrzynia(-ws + .02, ws - .02, -.42, .25, .06, .272)
     if o == 'spanie': B(-ws, ws, -.36, .30, .275, .45, .04, .010)
     B(-.98, .98, .29, .465, .05, .74, .035, .006)
@@ -165,7 +165,7 @@ def solara():
         for y in (-.40, .40): klocek((.10, .06, .035), (s * 1.06, y, .0175))
 
 
-@model('marina', {'F': (WEL, '#36425a'), 'N': ('metal', '#2a1c18')}, ['przod', 'skos', 'opuszczone', 'detal'])
+@model('marina', {'F': (WEL, '#374c69'), 'N': ('metal', '#2a1c18')}, ['przod', 'skos', 'opuszczone', 'detal'])
 def marina():
     up = S[0] != 'opuszczone'; ws = .80
     B(-ws, ws, -.44, .27, .11, .29, .02, .004)
@@ -279,6 +279,13 @@ def marco():
 
 def pikL(x0, x1, y0, y1, z0, z1, nx, ny, r=.055, rowek=.040, puff=.016, mat='F', pola='pg', nic=False):
     return B(x0, x1, y0, y1, z0, z1, r, puff, mat, x=lin(x0, x1, nx), y=lin(y0, y1, ny), rowek=rowek, pola=pola, nic=nic)
+
+
+def wciety(p, os, prog, bok, zmiana, kier=1):
+    """Zwęża bryłę za linią `prog` na osi `os`, licząc od krawędzi `bok`: front zostaje szeroki i zachodzi przed podłokietnik albo ściankę."""
+    i, j = (1, 0) if os == 'y' else (0, 1); a, b = p.V[:, j].min(), p.V[:, j].max(); st = b if bok == a or abs(bok - a) < .02 else a; k = 1 - zmiana / (b - a)
+    def f(V): V = V.copy(); t = np.clip((V[:, i] - prog) * kier / .03, 0, 1); t = t * t * (3 - 2 * t); V[:, j] = st + (V[:, j] - st) * (1 + (k - 1) * t); return V
+    return p.map(f)
 
 
 @model('luxor', {'F': (WEL, '#262a45'), 'N': ('metal', '#77757a')}, ['przod', 'skosl', 'spanie', 'opuszczone', 'detal'], kadry={'przod': (0, 13, 85, .84), 'skosl': (28, 18, 65, .84), 'detal': (22, 24, 65, 2.0, (-.18, .55, .72))}, funkcja='przod')
@@ -439,21 +446,23 @@ def modulo():
 
 def bokM(x, y0, y1, w, h, s, nog, skos=.06, pol=True):
     """Bok z miękką nakładką, która z przodu zawija się falą w dół, i ukośną ścianą zewnętrzną (Auris, Velaro, Torino)."""
-    a, b = min(x, x + s * w), max(x, x + s * w); p = B(a, b, y0 + .02, y1, nog, h - .07, .045, .008, res=.05)
+    a, b = min(x, x + s * w), max(x, x + s * w); p = B(a, b, y0 + .02, y1 - .02, nog, h - .075, .030, .004, res=.035)
+    zw = lambda k: (1 - k) ** 1.35
     def f(V):
-        V = V.copy(); k = np.clip((V[:, 2] - nog) / (h - nog), 0, 1); u = np.clip((V[:, 0] - x) * s / w, 0, 1); V[:, 0] -= s * skos * u * (1 - k) ** 1.2; V[:, 1] += .05 * (1 - k) ** 1.5 * np.clip((y0 + .3 - V[:, 1]) / .3, 0, 1); return V
-    p.map(f); R, D, g = .13, .13, .095; T = D + R * math.pi / 2 + (y1 - y0 - R - g / 2); ww = w + .024
-    q = soft((ww, T, g), (0, 0, 0), .042, .010, .035, wr=.001, dno=0, marsz=.5)
+        V = V.copy(); k = np.clip((V[:, 2] - nog) / (h - nog), 0, 1); u = np.clip((V[:, 0] - x) * s / w, 0, 1); V[:, 0] -= s * skos * u * zw(k); V[:, 1] += .085 * (1 - k) ** 1.6 * np.clip((y0 + .35 - V[:, 1]) / .35, 0, 1) - .075 * (1 - k) ** 1.2 * np.clip((V[:, 1] - y1 + .35) / .35, 0, 1); return V
+    p.map(f); R, D, g = .110, .105, .105; T = D + R * math.pi / 2 + (y1 - y0 - R - g / 2); wy = .030; ww = w + wy
+    q = soft((ww, T, g), (0, 0, 0), .034, .008, .030, wr=.001, dno=0, marsz=.5)
     def z(V):
-        u = np.clip(V[:, 0] * s / ww + .5, 0, 1); d0 = .17 * (u * u * (3 - 2 * u)); t = np.clip((V[:, 1] + T / 2) / T, 0, 1); e = V[:, 1] - (t - .5) * T; r = d0 + t * (T - d0) + e; o = V[:, 2]
+        # z przodu nakładka jest dłuższa od strony siedziska, a od zewnątrz kończy się tuż pod krawędzią
+        u = np.clip(V[:, 0] * s / ww + .5, 0, 1); v = np.clip((u - .22) / .50, 0, 1); d0 = (D + R * 1.05) * v * v * (3 - 2 * v); t = np.clip((V[:, 1] + T / 2) / T, 0, 1); e = V[:, 1] - (t - .5) * T; r = d0 + t * (T - d0) + e; o = V[:, 2]
         yc, zc = y0 + g / 2 + R, h - g / 2 - R; al = np.clip((r - D) / R, 0, math.pi / 2); Y = yc - (R + o) * np.cos(al); Z = zc + (R + o) * np.sin(al); Z = Z - np.clip(D - r, 0, None); Y = Y + np.clip(r - D - R * math.pi / 2, 0, None)
-        kk = np.clip((Z - nog) / (h - nog), 0, 1); return np.stack([x + s * w / 2 + V[:, 0] - s * skos * u * (1 - kk) ** 1.2, Y, Z], 1)
+        kk = np.clip((Z - nog) / (h - nog), 0, 1); return np.stack([x + s * (w + wy) / 2 + V[:, 0] - s * skos * u * zw(kk), Y, Z], 1)
     q.map(z)
 
 
-def naroznikM(X, Y, g, sz, bokw, nog, lewy, zag, oh=.36, guz=False, hs=.44, tyl=.68, hz=.17, bb=None, kol='F', skrz=None, otw=0):
+def naroznikM(X, Y, g, sz, bokw, nog, lewy, zag, oh=.36, guz=False, hs=.44, tyl=.75, hz=.17, otw=0, pufa=False):
     """Narożnik z gładkimi siedziskami: bok po prawej, otwarty koniec z półką po lewej. zag(i, strona) → podniesiony?
-    otw – kąt podniesienia szezlonga nad pojemnikiem."""
+    otw – kąt podniesienia szezlonga nad pojemnikiem; pufa – koniec szezlonga jest osobnym modułem."""
     xs = -X + sz; x1 = X - bokw; yf = Y - g; zs = hs - .165
     yo = Y - .46 if otw else Y - .24; unos = lambda: Grupa(0, 0, 0, nachyl=((0, yo, zs), 'x', -otw))
     if otw:
@@ -464,54 +473,75 @@ def naroznikM(X, Y, g, sz, bokw, nog, lewy, zag, oh=.36, guz=False, hs=.44, tyl=
         with unos(): klocek((xs + X - .05, yo + Y - .04, .014), ((xs - X) / 2, (yo - Y) / 2, zs + .002), 'C')
         a = math.radians(otw)
         for x in (-X + .07, xs - .07): yk = .42; rura([(x, yo - .16, zs - .06), (x, yo - yk * math.cos(a), zs + yk * math.sin(a))], .010, 'M'); rura([(x, yo - .16, zs - .06), (x, yo - .16 - (yk * math.cos(a) - .16) * .5, zs - .06 + (yk * math.sin(a) + .06) * .5)], .015, 'M')
+    elif pufa: dol(-X, xs - .003, -Y, -Y + .476, nog, zs); dol(-X, xs - .003, -Y + .484, Y - .02, nog, zs)
     else: dol(-X, xs - .003, -Y, Y - .02, nog, zs)
     dol(xs + .003, x1, yf + .02, Y - .02, nog, zs)
-    kw = lambda x0, x1_, y0, y1: dict(guziki=[(x, 0, .030) for x in lin(-(x1_ - x0) / 2, (x1_ - x0) / 2, 3)], pola='g') if guz else {}
-    def sd(x0, x1_, y0, y1): B(x0 + .003, x1_ - .003, y0 + .003, y1, zs + .003, hs + .01, .045, .014, **kw(x0, x1_, y0, y1))
+    zsz = [zs + .003 + (hs + .007 - zs) * .42]   # poziomy szew na froncie siedziska
+    def sd(x0, x1_, y0, y1, ile=1, fal=(), **k):
+        gz = [(x0 + (x1_ - x0) * (i + q) / ile, (y0 + y1) / 2) for i in range(ile) for q in (.28, .72)] if guz else []; cx, cy = (x0 + x1_) / 2, (y0 + y1) / 2
+        return B(x0 + .003, x1_ - .003, y0 + .003, y1, zs + .003, hs + .01, .036, .010, z=zsz, pola='pgb', rowek=.0016, w=.0022, guziki=[(u - cx, v - cy, .036) for u, v in gz], faldy=[(a_ - cx, b_ - cy, c_ - cx, d_ - cy, .016) for a_, b_, c_, d_ in fal] + [(u - cx - .07, v - cy, u - cx + .07, v - cy, .016) for u, v in gz], marsz=.3, res=.02, **k)
+    n0 = -Y + .48; xw = -X + .24
     with unos():
-        sd(-X - .005, xs, -Y - .005, -Y + .48); sd(-X + .24, xs, -Y + .48, yo)
-    if otw: sd(-X + .24, xs, yo + .01, Y - .24)
-    m = (xs + x1) / 2; sd(xs, m, yf, Y - .24); sd(m, x1, yf, Y - .24)
-    B(-X, x1 + .05, Y - .22, Y, nog, tyl, .03, .004)
+        if pufa: sd(-X - .005, xs, -Y - .005, n0); sd(xw, xs, n0, yo)
+        else:
+            # jeden materac: szeroki na końcu, węższy tam, gdzie zaczyna się ścianka oparcia; krótki szew od wycięcia
+            q = sd(-X - .005, xs, -Y - .005, yo, fal=[(-X - .01, n0 - .01, -X + .50, n0 - .01)]); sk = (xs - xw) / (xs + X + .005)
+            def wciecie(V): V = V.copy(); t = np.clip((V[:, 1] - n0) / .03, 0, 1); V[:, 0] = xs - (xs - V[:, 0]) * (1 + (sk - 1) * t * t * (3 - 2 * t)); return V
+            q.map(wciecie)
+    if otw: sd(xw, xs, yo + .01, Y - .24)
+    m = (xs + x1) / 2; sd(xs, x1, yf, Y - .24, 2, [(m, Y - .24, m, yf + .22)])
+    B(-X, x1 + .05, Y - .22, Y, nog, tyl, .022, .003)
     if otw:
-        with unos(): B(-X, -X + .20, -Y + .48, yo, zs, tyl, .03, .004)
-        B(-X, -X + .20, yo + .01, Y - .02, nog, tyl, .03, .004)
-    else: B(-X, -X + .20, -Y + .48, Y - .02, nog, tyl, .03, .004)
-    w = x1 - (-X + .43); n = w / 3; L = 2 * Y - .48 - .43
-    gz = dict(guz=[(0, .02)], fal=[(-.09, .02, .09, .02, .012)], dep=.040) if guz else {}
+        with unos(): B(-X, -X + .20, n0, yo, zs, tyl, .022, .003)
+        B(-X, -X + .20, yo + .01, Y - .02, nog, tyl, .022, .003)
+    else: B(-X, -X + .20, n0, Y - .02, nog, tyl, .022, .003)
+    w = x1 - (-X + .43); L = 2 * Y - .48 - .43; op = oh - .03
+    gz = dict(guz=[(0, .02)], fal=[(-.10, .02, .10, .02, .012)], dep=.040) if guz else {}
     def zl(px, py, wd, obr, up):
-        if up: oparcie(px, py, hs, wd, oh, .19, 11, .042, .025, g=SZ, obr=obr, marsz=.4, **gz); a = math.radians(obr); zaglowek(px - .07 * math.sin(a), py + .07 * math.cos(a), hs + oh - .04, wd - .002, hz, obr=obr, up=1)
-        else: hh = oh + .11; oparcie(px, py, hs, wd, hh, .20, 11, .075, .025, lam=False, obr=obr, lz=[oh - .015 - hh / 2], rowek=.016, wl=.018, marsz=.4, **{**gz, **({'guz': [(0, .02 - .055)], 'fal': [(-.09, -.035, .09, -.035, .012)]} if guz else {})})
-    for i in range(3): zl(-X + .43 + n * (i + .5), Y - .37, n - .006, 0, zag(i, 't'))
+        # poducha oparcia i osobny zagłówek, który lekko wystaje przed nią i przewija się do tyłu
+        oparcie(px, py, hs, wd, op, .19, 11, .030, .016, g=SZ, obr=obr, marsz=.4, **gz); a = math.radians(obr); c_, s_ = math.cos(a), math.sin(a)
+        do = lambda v: (px - v * s_, py + v * c_)
+        if up: oparcie(*do(.050), hs + op + .004, wd + .004, hz + .055, .125, 5, .026, .010, g=SZ, obr=obr, marsz=.3)
+        else:
+            # wałek: okrągły z boku, płasko zszyty na końcach
+            with Grupa(*do(.046), hs + op - .004, rot=obr, nachyl=((0, .1, 0), 'x', -4)):
+                T_, H_ = .235, .158; r_ = soft((wd + .002, T_, H_), (0, T_ / 2, H_ / 2), .016, .004, wr=.001, dno=0, res=.02, marsz=.2)
+                def okr(V): V = V.copy(); y, z = (V[:, 1] - T_ / 2) / (T_ / 2), (V[:, 2] - H_ / 2) / (H_ / 2); qy, qz = np.clip(np.abs(y), 0, 1), np.clip(np.abs(z), 0, 1); V[:, 1] = T_ / 2 + T_ / 2 * y * np.sqrt(1 - .40 * qz * qz); V[:, 2] = H_ / 2 + H_ / 2 * z * np.sqrt(1 - .36 * qy * qy); return V
+                r_.map(okr)
+        if up:
+            for q in (-.28, .28): rura([(px + q * wd * c_ - v * s_, py + q * wd * s_ + v * c_, hh) for v, hh in ((.13, hs + op - .05), (.18, hs + op), (.19, hs + op + .07), (.16, hs + op + .12))], .007, 'H')
+    # dwie szerokie poduchy i węższa przy rogu
+    wsp = (.72, 1., 1.); u = -X + .43
+    for i, q in enumerate(wsp): d = w * q / sum(wsp); zl(u + d / 2, Y - .37, d - .008, 0, zag(i, 't')); u += d
     with unos():
-        for i, (f, l) in enumerate(((.28, .56), (.79, .44))): zl(-X + .36, -Y + .48 + L * f, L * l - .006, 90, zag(i, 'b'))
+        for i, (f, l) in enumerate(((.29, .58), (.79, .42))): zl(-X + .36, n0 + L * f + .009 * (1 - i), L * l - .008 - .018 * (1 - i), 90, zag(i, 'b'))
     return xs, x1, yf
 
 
-@model('auris-max', {'F': (PLE, '#B87a20'), 'N': ('drewno', '#b5795a'), 'C': ('gladki', '#2b2c2f')}, ['przod', 'skos', 'spanie', 'pojemnik', 'zaglowki', 'detal'], kadry={'przod': (0, 12, 85, .84), 'skos': (-28, 17, 65, .84), 'detal': (28, 24, 65, 2.1, (.22, .35, .55))}, funkcja='przod')
+@model('auris-max', {'F': (PLE, '#C4801a'), 'N': ('drewno', '#ab8069'), 'C': ('gladki', '#2b2c2f')}, ['przod', 'skos', 'spanie', 'pojemnik', 'zaglowki', 'detal'], kadry={'przod': (0, 12, 85, .84), 'skos': (-28, 17, 65, .84), 'detal': (28, 24, 65, 2.1, (.22, .35, .55))}, funkcja='przod')
 def auris():
     o = S[0]
     with Grupa(lustro=True):
-        xs, x1, yf = naroznikM(1.40, 1.0, 1.0, 1.05, .25, .12, 1, lambda i, s: o == 'zaglowki' and (s == 't' and i > 0 or s == 'b' and i == 0), otw=38 if o == 'pojemnik' else 0); bokM(x1, yf - .02, 1.0, .25, .65, 1, .12, .08)
+        xs, x1, yf = naroznikM(1.40, 1.0, 1.0, 1.05, .30, .12, 1, lambda i, s: o == 'zaglowki' and (s == 't' and i > 0 or s == 'b' and i == 0), otw=38 if o == 'pojemnik' else 0); bokM(x1, yf - .02, 1.0, .27, .63, 1, .12, .15)
         if o == 'spanie': wysuw(xs, x1, yf, .70, .12, .40)
-        for x, y in ((-1.33, -.92), (xs - .09, -.92), (1.28, .10), (1.28, .92), (-1.33, .92)): klocek((.075, .075, .12), (x, y, .06))
+        for x, y in ((-1.33, -.92), (xs - .09, -.92), (1.165, .135), (1.165, .85), (-1.33, .92)): klocek((.085, .085, .12), (x, y, .06))
 
 
 NV = [(-1, -1), (1, -1)]
 
 
-@model('velaro-grand', {'F': (PLE, '#CDD0CF'), 'N': CZ}, ['przod', 'skosl', 'spanie', 'opuszczone', 'detal'], kadry={'przod': (0, 12, 85, .84), 'skosl': (28, 17, 65, .84), 'detal': (30, 20, 65, 2.2, (.30, .25, .5))}, funkcja='przod')
+@model('velaro-grand', {'F': (PLE, '#CBD0D2'), 'N': CZ}, ['przod', 'skosl', 'spanie', 'opuszczone', 'detal'], kadry={'przod': (0, 12, 85, .84), 'skosl': (28, 17, 65, .84), 'detal': (30, 20, 65, 2.2, (.30, .25, .5))}, funkcja='przod')
 def velaro():
-    o = S[0]; xs, x1, yf = naroznikM(1.40, 1.0, 1.0, 1.0, .35, .10, 1, lambda i, s: o != 'opuszczone' and (s == 't' and i > 0 or s == 'b' and i == 0), oh=.36, hs=.43); bokM(x1, yf - .02, 1.0, .35, .60, 1, .10, .08)
+    o = S[0]; xs, x1, yf = naroznikM(1.40, 1.0, 1.0, 1.0, .35, .10, 1, lambda i, s: o != 'opuszczone' and (s == 't' and i > 0 or s == 'b' and i == 0), oh=.36, hs=.43, pufa=True); bokM(x1, yf - .02, 1.0, .32, .61, 1, .10, .12)
     if o == 'spanie': wysuw(xs, x1, yf, .70, .10, .40)
-    for x, y, a, b in ((-1.39, -.99, -1, -1), (xs - .02, -.99, 1, -1), (1.34, yf + .02, 1, -1), (1.34, .98, 1, 1), (-1.39, .98, -1, 1)): nogaV(x, y, .10, a, b, a=.11)
+    for x, y, a, b in ((-1.39, -.99, -1, -1), (xs - .02, -.99, 1, -1), (xs - .02, -.53, 1, 1), (xs - .02, -.51, 1, -1), (1.24, yf + .09, 1, -1), (1.24, .89, 1, 1), (-1.39, .98, -1, 1)): nogaV(x, y, .10, a, b, a=.11)
 
 
 @model('torino-max', {'F': (SZE, '#6d6f75'), 'N': CZ}, ['przod', 'skosl', 'spanie', 'opuszczone', 'detal'], melanz=.55, kadry={'przod': (0, 12, 85, .84), 'skosl': (28, 17, 65, .84), 'detal': (30, 20, 65, 2.2, (.30, .25, .5))}, funkcja='skosl')
 def torino():
-    o = S[0]; xs, x1, yf = naroznikM(1.35, 1.0, 1.0, 1.0, .35, .10, 1, lambda i, s: o != 'opuszczone' and (s == 't' and i > 0 or s == 'b' and i == 0), oh=.36, hs=.43, guz=True); bokM(x1, yf - .02, 1.0, .35, .60, 1, .10, .10)
+    o = S[0]; xs, x1, yf = naroznikM(1.35, 1.0, 1.0, 1.0, .35, .10, 1, lambda i, s: o != 'opuszczone' and (s == 't' and i > 0 or s == 'b' and i == 0), oh=.36, hs=.43, pufa=True, guz=True); bokM(x1, yf - .02, 1.0, .32, .61, 1, .10, .12)
     if o == 'spanie': wysuw(xs, x1, yf, .70, .10, .40)
-    for x, y, a, b in ((-1.34, -.99, -1, -1), (xs - .02, -.99, 1, -1), (1.27, yf + .02, 1, -1), (1.27, .98, 1, 1), (-1.34, .98, -1, 1)): nogaV(x, y, .10, a, b, a=.11)
+    for x, y, a, b in ((-1.34, -.99, -1, -1), (xs - .02, -.99, 1, -1), (xs - .02, -.53, 1, 1), (xs - .02, -.51, 1, -1), (1.19, yf + .09, 1, -1), (1.19, .89, 1, 1), (-1.34, .98, -1, 1)): nogaV(x, y, .10, a, b, a=.11)
 
 
 @model('modena-lux', {'F': (WEL, '#B3AEA4'), 'N': ('gladki', '#1b1a19')}, ['przod', 'skosl', 'opuszczone', 'detal'], kadry={'przod': (0, 13, 85, .86), 'skosl': (30, 17, 65, .86), 'detal': (32, 20, 65, 2.4, (.32, .32, .5))}, funkcja='przod')
@@ -535,17 +565,20 @@ def modena():
 def bergamo():
     X, Y, g, sz = 1.32, .98, 1.0, 1.0; o = S[0]; xs = -X + sz; x1 = X - .26; yf = Y - g; upp = o != 'opuszczone'
     for a, b, c in ((-X, xs - .003, -Y), (xs + .003, x1, yf + .02)): dol(a, b, c, Y - .02, .03, .165); B(a + .004, b - .004, c + .006, Y - .02, .165, .29, .012, .004, mat='G')
-    pikL(-X, xs - .003, -Y - .01, -Y + .46, .292, .455, 4, 2, .045, .010, .010, pola='g', nic=True); pikL(-X + .24, xs - .003, -Y + .46, Y - .24, .292, .455, 3, 4, .045, .010, .010, pola='g', nic=True); pikL(xs + .003, x1 - .003, yf, Y - .24, .292, .455, 6, 3, .045, .010, .010, pola='g', nic=True)
+    wciety(pikL(-X, xs - .003, -Y - .01, Y - .24, .292, .455, 4, 7, .035, .010, .010, pola='g', nic=True), 'y', -Y + .47, -X, .06); pikL(xs + .003, x1 - .003, yf, Y - .24, .292, .455, 6, 3, .045, .010, .010, pola='g', nic=True)
     B(-X, x1 + .05, Y - .22, Y, .03, .68, .03, .004); B(-X, -X + .20, -Y + .46, Y - .02, .03, .68, .03, .004)
-    w = x1 + X - .43; n = w / 3; L = 2 * Y - .46 - .43
-    lz = [-.05, .06]; oparcie(-X + .43 + w / 2, Y - .37, .44, w - .006, .33, .19, 11, .045, .018, lam=False, lx=lin(-w / 2, w / 2, 9), lz=lz, rowek=.012, wl=.014, nic=True); oparcie(-X + .36, -Y + .46 + L / 2, .44, L - .006, .33, .19, 11, .045, .018, lam=False, obr=90, lx=lin(-L / 2, L / 2, 5), lz=lz, rowek=.012, wl=.014, nic=True)
+    for x, y in ((-X + .09, -Y + .05), (xs - .09, -Y + .05), (X - .12, yf + .05), (x1 - .2, Y - .1), (-X + .1, Y - .1)): klocek((.15, .09, .03), (x, y, .015))
+    w = x1 + X - .43; n = w * .27; L = 2 * Y - .46 - .43; d = w - n
+    op = lambda x, y, wd, obr, il: oparcie(x, y, .44, wd - .006, .33, .19, 11, .030, .016, lam=False, obr=obr, lx=lin(-wd / 2, wd / 2, il), lz=[.015], rowek=.014, wl=.014, nic=True)
+    op(-X + .43 + n / 2, Y - .37, n, 0, 2); op(-X + .43 + n + d / 2, Y - .37, d, 0, 6); op(-X + .36, -Y + .46 + L / 2, L, 90, 5)
     def zg(x, y, wz, obr, up):
         n0 = len(PARTS); oparcie(0, 0, .72 if not up else .75, wz, .19 if not up else .26, .17 if not up else .13, 14 if not up else 7, .075 if not up else .05, .012, lam=False, lx=[-wz * .15, wz * .15], rowek=.006, wl=.008)
         p = PARTS[n0]; b = np.abs(p.V[p.q].mean(1)[:, 0]) < wz * .15; g = Part(p.V, p.q[b], mat='G'); g.uv[0] = p.uv[0][b]; p.uv[0] = p.uv[0][~b]; p.q = p.q[~b]
         for c in (p, g): c.V = rot(c.V, np.zeros(3), 'z', obr) + (x, y, 0)
-    for i in range(3): zg(-X + .43 + n * (i + .5), Y - .31, n - .02, 0, upp and i > 0)
+    zg(-X + .43 + n / 2, Y - .31, n - .02, 0, False)
+    for i in range(2): zg(-X + .43 + n + d / 2 * (i + .5), Y - .31, d / 2 - .01, 0, upp)
     zg(-X + .30, -Y + .46 + L * .28, L * .54, 90, upp); zg(-X + .30, -Y + .46 + L * .79, L * .42, 90, False)
-    B(x1, X, yf - .02, Y, .03, .50, .025, .004); B(x1 - .02, X + .03, yf - .04, Y - .05, .50, .60, .048, .010)
+    B(x1, X, yf - .02, Y, .03, .50, .025, .004); B(x1 - .03, X + .04, yf - .04, Y - .05, .50, .622, .059, .010)
     for y in (yf + .06, yf + .42): B(X + .01, X + .25, y, y + .33, .03, .165, .012, 0); B(X + .014, X + .246, y + .004, y + .326, .165, .27, .01, .003, mat='G'); B(X + .008, X + .252, y - .002, y + .332, .27, .37, .035, .010)
     if o == 'spanie': wysuw(xs, x1, yf, .68, .03, .42)
 
@@ -554,13 +587,13 @@ def bergamo():
 def lunaro():
     X, Y, g = 1.45, 1.45, .95; yf = Y - g; b = .28; zb = .13; x1 = X - b
     for a, c, d, e in ((-X + .01, X - .01, yf + .01, Y - .02), (-X + .01, -X + g - .01, -Y + .01, yf + .02)): B(a, c, d, e, zb, zb + .035, .005, 0, 'D', wr=0); dol(a + .005, c - .005, d + .005, e, zb + .036, .29)
-    sd = lambda a, c, d, e: B(a + .003, c - .003, d + .003, e - .003, .293, .455, .05, .016)
-    m = (-X + g + x1) / 2; sd(-X + g, m, yf, Y - .24); sd(m, x1, yf, Y - .24); sd(-X + .24, -X + g, yf, Y - .24); ys = (-Y + b + yf) / 2; sd(-X + .24, -X + g, -Y + b, ys); sd(-X + .24, -X + g, ys, yf)
+    sd = lambda a, c, d, e: B(a + .003, c - .003, d + .003, e - .003, .293, .46, .026, .010); wb = b + .004
+    m = (-X + g + x1) / 2; sd(-X + g, m, yf, Y - .24); wciety(sd(m, X, yf, Y - .24), 'y', yf + .10, X, wb); sd(-X + .24, -X + g, yf, Y - .24); ys = (-Y + b + yf) / 2; wciety(sd(-X + .24, -X + g, -Y, ys), 'x', -X + g - .10, -Y, wb, -1); sd(-X + .24, -X + g, ys, yf)
     B(-X, X, Y - .22, Y, zb + .036, .70, .03, .004); B(-X, -X + .20, -Y + .10, Y - .02, zb + .036, .70, .03, .004)
-    for q in ((x1, X, yf - .01, Y - .1), (-X, -X + g, -Y, -Y + b)): B(*q, zb + .036, .47, .02, .003); B(q[0] - .008, q[1] + .008, q[2] - .008, q[3] + .008, .47, .60, .045, .010)
+    for q in ((x1, X, yf + .105, Y - .1), (-X, -X + g - .105, -Y, -Y + b)): B(*q, zb + .036, .605, .028, .004, z=[.292], rowek=.006, w=.006)
     w = X - .06 + X - .44; n = w / 3; L = 2 * Y - .10 - .44; k = L / 3
-    for i in range(3): oparcie(-X + .44 + n * (i + .5), Y - .38, .44, n - .006, .50, .20, 11, .055, .030, lam=False, lz=[.06], rowek=.022, wl=.03); oparcie(-X + .37, -Y + .10 + k * (i + .5), .44, k - .006, .50, .20, 11, .055, .030, lam=False, obr=90, lz=[.06], rowek=.022, wl=.03)
-    for x, y, s_, r_, sd_ in ((-X + .55, -Y + .52, .44, 74, 3), (-X + .60, -Y + .86, .40, 58, 5), (-X + .62, Y - .50, .46, 40, 7), (-X + .95, Y - .46, .42, 12, 2), (x1 - .22, Y - .50, .46, -24, 4), (x1 - .52, Y - .52, .40, -10, 6)): jasiek(s_, (x, y, .655), (64, 0, r_), 'J', sd_, .16)
+    for i in range(3): oparcie(-X + .44 + n * (i + .5), Y - .38, .44, n - .006, .52, .20, 11, .034, .026, lam=False, lz=[-.045], rowek=.030, wl=.028); oparcie(-X + .37, -Y + .10 + k * (i + .5), .44, k - .006, .52, .20, 11, .034, .026, lam=False, obr=90, lz=[-.045], rowek=.030, wl=.028)
+    for x, y, s_, r_, sd_ in ((-X + .55, -Y + .50, .44, 74, 3), (-X + .58, -Y + .74, .40, 66, 8), (-X + .64, -Y + .97, .36, 52, 5), (-X + .62, Y - .50, .46, 40, 7), (-X + .95, Y - .46, .42, 12, 2), (x1 - .22, Y - .50, .46, -24, 4), (x1 - .52, Y - .52, .40, -10, 6)): jasiek(s_, (x, y, .655), (64, 0, r_), 'J', sd_, .16)
     for x, y, a, c in ((-X + .02, -Y + .02, -1, -1), (-X + g - .02, -Y + .02, 1, -1), (-X + g + .02, yf + .03, -1, -1), (X - .02, yf + .02, 1, -1), (X - .02, Y - .03, 1, 1), (-X + .02, Y - .03, -1, 1)): nogaV(x, y, zb, a, c, a=.12)
 
 
@@ -573,7 +606,7 @@ def lozko(rail, nog, H, glowa, przod=None, klocki=True):
     else: B(-ow / 2, ow / 2, -L / 2 - T, -L / 2, nog, zr, .022, .008, x=lin(-ow / 2, ow / 2, n) if n else [], rowek=c.get('rowek', .022), pola='p', w=.012)
     glowa(ow, L / 2, H)
     for sx in (-1, 1):
-        for y in (-L / 2 + .02, L / 2 - .06): klocek((.13, .06, nog), (sx * (ow / 2 - .11), y, nog / 2))
+        for y in (-L / 2 - T + .038 if klocki else -L / 2 + .02, L / 2 - .06): klocek((.20 if klocki else .13, .06, nog), (sx * (ow / 2 - .112), y, nog / 2))
     if o == 'pojemnik': stelaz(W, L, zr, nog)
     else: posciel(zr)
 
@@ -614,27 +647,27 @@ def glowa(n, wiersze=1, rama=0., t=.10, rowek=.052):
 POS = {'P': ('len', '#e6e1d8'), 'S': ('len', '#ecebe8')}
 
 
-def loz(name, kol, uj, jas, narz, **k): return model(name, {'F': kol, 'J': kol if jas is None else jas, 'O': narz, 'N': ('drewno', '#4a382c'), 'D': ('drewno', '#cfae7e'), 'W': ('gladki', '#b8ab95'), **POS}, uj, kadry={'przod': (0, 11, 85, .80), 'skos': (36, 17, 65, .82), 'pojemnik': (36, 17, 65, .84), 'detal': (30, 16, 65, 2.0, (.12, .75, .70))}, **k)
+def loz(name, kol, uj, jas, narz, noga='#3a332e', **k): return model(name, {'F': kol, 'J': kol if jas is None else jas, 'O': narz, 'N': ('drewno', noga), 'D': ('drewno', '#cfae7e'), 'W': ('gladki', '#b8ab95'), **POS}, uj, kadry={'przod': (0, 11, 85, .80), 'skos': (36, 17, 65, .82), 'pojemnik': (36, 17, 65, .84), 'detal': (30, 16, 65, 2.0, (.12, .75, .70))}, **k)
 
 
 @loz('savona', (WEL, '#ada291'), ['przod', 'skos', 'pojemnik', 'detal'], None, (PLE, '#cfc6b6'))
-def savona(): lozko(.36, .04, 1.08, glowa(7, 1, .09))
+def savona(): lozko(.36, .05, 1.08, glowa(7, 1, .09))
 
 
 @loz('ravenna', (PLE, '#54504f'), ['przod', 'skos', 'detal'], None, (PLE, '#b9b0a4'))
-def ravenna(): lozko(.36, .04, 1.08, glowa(8, 1, .09), {'n': 8})
+def ravenna(): lozko(.36, .05, 1.08, glowa(8, 1, .09), {'n': 8})
 
 
 @loz('quadro', (WEL, '#191d30'), ['przod', 'skos', 'detal'], None, (PLE, '#b8b4ae'), ekspozycja=-.25)
 def quadro(): lozko(.36, .05, 1.10, glowa(4, 2), {'n': 4, 'rowek': .006})
 
 
-@loz('cremona', (WEL, '#a08a7d'), ['przod', 'skos', 'detal'], None, (PLE, '#d3c9bf'))
-def cremona(): lozko(.36, .04, 1.12, glowa(7))
+@loz('cremona', (WEL, '#a08a7d'), ['przod', 'skos', 'detal'], None, (PLE, '#d3c9bf'), '#b98d62')
+def cremona(): lozko(.36, .05, 1.12, glowa(7))
 
 
 @loz('luna', (WEL, '#1a3a5e'), ['przod', 'skos', 'detal'], None, (PLE, '#c2bcb2'))
-def luna(): lozko(.36, .03, 1.10, glowa(6), {'n': 6, 'rama': 1})
+def luna(): lozko(.36, .03, 1.10, glowa(6), {'n': 6, 'rama': 1}, False)
 
 
 # ---------------- fotele ----------------

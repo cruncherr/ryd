@@ -30,7 +30,7 @@ import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
 import { isMattress, pickMatches, relatedProducts, sleepSizes } from '@/lib/matching'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
-import { model3dOf, modelSize } from '@/lib/models3d'
+import { modelSize, publicModel3dOf } from '@/lib/models3d'
 import { isBed, keyDimensions } from '@/lib/productInfo'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
 import { getProductReviews, getRatingSummaries } from '@/lib/reviewData'
@@ -113,7 +113,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     }
   })
 
-  const model = model3dOf(product.slug)
+  const model = publicModel3dOf(product.slug)
   const hero: ProductHeroData = {
     id: product.id,
     slug: product.slug,

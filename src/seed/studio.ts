@@ -5,6 +5,12 @@
  */
 import type { Furniture } from './furniture'
 
+/**
+ * Czy zdjęcia studyjne wchodzą do sklepu. Na razie nie: właściciel chce modele na prawdziwych zdjęciach.
+ * Włączenie wymaga plików w seed/media i nowej aktualizacji danych, która dołoży je do galerii.
+ */
+export const STUDIO_LIVE: boolean = false
+
 const SHOTS = {
   skos: 'widok pod kątem',
   skosl: 'widok pod kątem',
@@ -136,9 +142,31 @@ const file = (stem: string, shot: Shot, color?: string) => `${stem}-studio-${col
 
 /** Zdjęcia studyjne jednego koloru, gotowe do ustawienia na początku galerii. */
 export function studioPhotos(stem: string, title: string, color: string, first: boolean): Array<{ file: string; alt: string }> {
+  if (!STUDIO_LIVE) return []
   const studio = STUDIO[stem]
   const [name, shots] = studio?.colors?.[color] ?? [undefined, first ? (studio?.shots ?? []) : []]
   return shots.map((shot) => ({ file: file(stem, shot, name), alt: `${title}, ${color.toLowerCase()}: wizualizacja, ${SHOTS[shot]}` }))
+}
+
+/** Które prawdziwe zdjęcie pokazuje to samo co ujęcie studyjne; szukamy po opisie zdjęcia. */
+const ON_PHOTO: Partial<Record<Shot, RegExp>> = {
+  przod: /widok z przodu/,
+  tyl: /widok z tyłu/,
+  spanie: /rozłożon[ya] do spania/,
+  pojemnik: /otwartym pojemnikiem/,
+  zaglowki: /podniesionymi zagłówkami/,
+  opuszczone: /opuszczonymi zagłówkami/,
+  relaks: /wysuniętym podnóżkiem/,
+}
+
+/** Pokaz funkcji na prawdziwych zdjęciach. Funkcji, której nie ma na żadnym zdjęciu, nie pokazujemy. */
+export function photoViews(stem: string, photos: Array<{ file: string; alt: string }>): Furniture['views'] {
+  const views = (STUDIO[stem]?.views ?? []).flatMap(([shot, label, caption], index) => {
+    const pattern = ON_PHOTO[shot]
+    const photo = photos.find(({ alt }) => pattern?.test(alt)) ?? (index === 0 ? photos[0] : undefined)
+    return photo ? [{ file: photo.file, label, caption }] : []
+  })
+  return views.length > 1 ? views : undefined
 }
 
 export function studioViews(stem: string): Furniture['views'] {

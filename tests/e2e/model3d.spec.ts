@@ -9,13 +9,12 @@ test('klient ogląda mebel w 3D, zmienia ustawienie i wraca do zdjęć', async (
   const errors = collectPageErrors(page)
   const models: string[] = []
   page.on('request', (request) => request.url().includes('/modele/') && models.push(request.url()))
-  await page.goto('/produkt/sofa-bianca')
-  await expect(page.getByText('Pierwsze zdjęcia to wizualizacje', { exact: false })).toBeVisible()
+  await page.goto('/produkt/naroznik-auris-max')
   // Ciężki plik pobiera się dopiero na życzenie.
   expect(models).toEqual([])
 
   await (await ready(page.getByRole('button', { name: 'Obejrzyj w 3D' }))).click()
-  const stage = page.getByRole('application', { name: /Model 3D: Sofa rozkładana Bianca/ })
+  const stage = page.getByRole('application', { name: /Model 3D: Narożnik .*Auris Max/ })
   await expect(stage).toHaveAttribute('data-model3d', 'ready', DRAWN)
   await page.getByRole('group', { name: 'Ustawienie mebla' }).getByRole('button', { name: 'Do spania' }).click()
   await expect(stage).toHaveAttribute('data-model3d', 'ready', DRAWN)
@@ -24,7 +23,20 @@ test('klient ogląda mebel w 3D, zmienia ustawienie i wraca do zdjęć', async (
   await expectAccessible(page, 'model 3D')
 
   await page.getByRole('button', { name: 'Wróć do zdjęć' }).click()
-  await expect(page.getByRole('region', { name: /Zdjęcia: Sofa rozkładana Bianca/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /Zdjęcia: Narożnik .*Auris Max/ })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('nowy model ma pokaz funkcji na prawdziwych zdjęciach, bez podglądu 3D', async ({ page }) => {
+  const errors = collectPageErrors(page)
+  await page.goto('/produkt/sofa-bianca')
+  await expect(page.getByRole('heading', { level: 1, name: 'Sofa rozkładana Bianca' })).toBeVisible()
+  await expect(page.getByText('wizualizac', { exact: false })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Obejrzyj w 3D' })).toHaveCount(0)
+  const sleeping = page.getByRole('tab', { name: 'Spanie' })
+  await (await ready(sleeping)).click()
+  await expect(sleeping).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tabpanel', { name: 'Spanie' })).toContainText('Siedzisko wyjeżdża do przodu')
   expect(errors).toEqual([])
 })
 

@@ -75,7 +75,7 @@ import {
 } from './mattresses'
 import { DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10, SHIPPING_V10, STAGES } from './offer'
 import { LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
-import { STUDIO_EARLIER, STUDIO_HERO, studioPhotos, studioViews } from './studio'
+import { STUDIO_EARLIER, STUDIO_HERO, STUDIO_LIVE, studioPhotos, studioViews } from './studio'
 import { syncPlans } from './plans'
 import { WORKSHOP_RULES } from './production'
 
@@ -1417,7 +1417,7 @@ async function upgradeToOwnModels(payload: Payload): Promise<string[]> {
   // --- Nowe modele ---
   const fresh = OWN_MODELS.filter((item) => !productIds.has(item.slug) && categoryIds.has(item.category))
   const earlier = FURNITURE.flatMap((item) => {
-    const stem = STUDIO_EARLIER[item.slug]
+    const stem = STUDIO_LIVE ? STUDIO_EARLIER[item.slug] : undefined
     return stem && item.color ? [{ item, photos: studioPhotos(stem, item.title, item.color.name, true), views: studioViews(stem) ?? [] }] : []
   })
   const files = [

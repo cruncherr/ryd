@@ -114,7 +114,7 @@ export function Model3DView({ model, title, size, upholstery, className, handle 
       )}
 
       {status === 'ready' && !touched && (
-        <p className="pointer-events-none absolute bottom-3 left-3 flex h-11 items-center rounded-full bg-paper/90 px-3.5 text-xs text-ink-soft sm:text-sm">Przesuń, żeby obrócić</p>
+        <p className="pointer-events-none absolute bottom-3 left-3 flex h-11 items-center rounded-full bg-paper/90 px-3.5 text-xs text-ink-soft sm:text-sm"><span className="sm:hidden">Obróć palcem</span><span className="max-sm:hidden">Przesuń, żeby obrócić</span></p>
       )}
 
       {status !== 'failed' && (
