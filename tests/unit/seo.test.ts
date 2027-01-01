@@ -14,6 +14,7 @@ const product = {
   salePrice: 3690,
   availability: 'made_to_order',
   category: { id: 1, title: 'Sofy', slug: 'sofy' },
+  dimensions: { width: 214, depth: 96 },
   variants: [
     { id: 'v1', name: 'Granatowy', swatchColor: '#1f3a5f', sku: 'LUND-GR', available: true, images: [{ id: 10, url: '/api/media/file/lund-01.jpg' }] },
     { id: 'v2', name: 'Szary', swatchColor: '#888888', available: false, images: [] },

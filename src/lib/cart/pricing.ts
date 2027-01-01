@@ -1,4 +1,4 @@
-import { asMedia, deliverySizeOf, variantImages } from '@/lib/catalog'
+import { asMedia, deliverySizeOf, isPurchasable, variantImages } from '@/lib/catalog'
 import {
   configLine,
   configOptions,
@@ -104,7 +104,7 @@ export async function priceCart(input: CartInput): Promise<PricedCart> {
 
     // Przy tkaninie z próbnika o dostępności decyduje jej kolor, a przy kolorze ze zdjęć — zestaw zdjęć.
     const unavailable =
-      product.availability === 'unavailable' || (!resolved.fabric && variant.available === false)
+      !isPurchasable(product) || (!resolved.fabric && variant.available === false)
     const unitPrice = configuredPrice(effectivePrice(product), resolved)
     const config = configurable ? toLineConfig(resolved) : undefined
 

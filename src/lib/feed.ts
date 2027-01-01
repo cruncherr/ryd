@@ -1,4 +1,4 @@
-import { asCategory, availableVariants, deliverySizeOf, productPath, variantImages } from '@/lib/catalog'
+import { asCategory, availableVariants, awaitsDimensions, deliverySizeOf, productPath, variantImages } from '@/lib/catalog'
 import { shippingCostFor } from '@/lib/cart/totals'
 import { configOptions, shownPrice, sizeQuery, versionLabel } from '@/lib/configurator'
 import { readyWindow } from '@/lib/delivery'
@@ -68,7 +68,8 @@ function item(product: Product, settings: Setting, methods: ShippingMethod[], no
 }
 
 export function productFeed(products: Product[], settings: Setting, methods: ShippingMethod[], now: Date = new Date()): string {
-  const items = products.flatMap((product) => {
+  // Mebel, który czeka na wymiary, nie jest jeszcze ofertą — do Google trafi, gdy będzie można go kupić.
+  const items = products.filter((product) => !awaitsDimensions(product)).flatMap((product) => {
     const sizes = (configOptions(product).sizes ?? []).filter((size) => size.available)
     return sizes.length > 0 ? sizes.map((size) => item(product, settings, methods, now, size)) : [item(product, settings, methods, now)]
   })

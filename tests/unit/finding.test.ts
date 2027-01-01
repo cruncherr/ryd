@@ -74,6 +74,7 @@ const product = (id: number, extra: Partial<Product> = {}) =>
     slug: `produkt-${id}`,
     price: 1000,
     availability: 'made_to_order',
+    dimensions: { width: 200, depth: 90 },
     variants: [{ id: `v${id}`, name: '2225', available: true, images: [] }],
     ...extra,
   }) as unknown as Product

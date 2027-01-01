@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { mkdir, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 /** Błędy JavaScript na stronie — test kończy się niepowodzeniem, jeśli jakiś się pojawi. */
 export function collectPageErrors(page: Page): string[] {
@@ -82,6 +85,22 @@ export async function expectAccessible(page: Page, label: string): Promise<void>
   expect(summary, `Problemy z dostępnością na stronie: ${label}`).toEqual([])
 }
 
+/** Jedno logowanie naraz, także między osobnymi przebiegami testów: katalog tworzy się tylko raz, więc działa jak zamek. */
+async function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
+  const lock = join(tmpdir(), 'veluro-e2e-logowanie')
+  await expect(async () => {
+    // Zamek po przerwanym przebiegu nie może blokować następnych.
+    const age = await stat(lock).then((info) => Date.now() - info.mtimeMs, () => 0)
+    if (age > 20_000) await rm(lock, { recursive: true, force: true })
+    await mkdir(lock)
+  }).toPass({ timeout: 60_000, intervals: [100] })
+  try {
+    return await work()
+  } finally {
+    await rm(lock, { recursive: true, force: true })
+  }
+}
+
 /**
  * Loguje administratora i sprawdza, czy sesja się utrzymała: dwa równoległe przebiegi testów (komputer i telefon),
  * które zalogują się w tej samej chwili na to samo konto, mogą nadpisać sobie sesję.
@@ -89,14 +108,15 @@ export async function expectAccessible(page: Page, label: string): Promise<void>
 export async function signInAdmin(request: APIRequestContext): Promise<string> {
   const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
   let token = ''
-  await expect(async () => {
-    const response = await request.post('/api/users/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })
-    expect(response.ok()).toBe(true)
-    token = ((await response.json()) as { token: string }).token
-    await new Promise((resolve) => setTimeout(resolve, 200 + Math.random() * 300))
-    const me = await request.get('/api/users/me', { headers: { Authorization: `JWT ${token}` } })
-    expect(((await me.json()) as { user: unknown }).user).toBeTruthy()
-  }).toPass({ timeout: 15_000 })
+  await oneAtATime(() =>
+    expect(async () => {
+      const response = await request.post('/api/users/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })
+      expect(response.ok()).toBe(true)
+      token = ((await response.json()) as { token: string }).token
+      const me = await request.get('/api/users/me', { headers: { Authorization: `JWT ${token}` } })
+      expect(((await me.json()) as { user: unknown }).user).toBeTruthy()
+    }).toPass({ timeout: 15_000 }),
+  )
   return token
 }
 

@@ -90,8 +90,19 @@ export function priceView(
   }
 }
 
-export function isPurchasable(product: Pick<Product, 'availability'>): boolean {
-  return product.availability !== 'unavailable'
+/** Kategorie, w których nikt rozsądny nie kupi w ciemno: bez szerokości i głębokości mebel czeka na wymiary. */
+const MEASURED = new Set(['sofy', 'narozniki', 'fotele', 'lozka', 'krzesla', 'stoliki-i-stoly', 'pufy', 'lawki'])
+
+type Sellable = Pick<Product, 'availability' | 'dimensions' | 'sizes' | 'category'>
+
+/** Mebel jest w sklepie, ale nie ma jeszcze wymiarów — widać go i jego cenę, a zamówić można po ich wpisaniu. */
+export function awaitsDimensions(product: Pick<Sellable, 'dimensions' | 'sizes' | 'category'>): boolean {
+  if (product.sizes?.length || (product.dimensions?.width && product.dimensions.depth)) return false
+  return MEASURED.has(asCategory(product.category)?.slug ?? '')
+}
+
+export function isPurchasable(product: Sellable): boolean {
+  return product.availability !== 'unavailable' && !awaitsDimensions(product)
 }
 
 export function articlePath(article: { slug: string }): string {

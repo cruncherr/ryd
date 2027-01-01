@@ -80,7 +80,7 @@ test.describe('konfigurator', () => {
       await expect(page.getByRole('button', { name: /Drukuj/ })).toBeHidden()
       await page.emulateMedia({ media: null })
     }
-    expect((await page.goto('/produkt/naroznik-monza-xl'))?.status()).toBe(404)
+    expect((await page.goto('/produkt/sofa-altezza'))?.status()).toBe(404)
     expect(errors.filter((error) => !error.includes('404'))).toEqual([])
   })
 
@@ -88,7 +88,7 @@ test.describe('konfigurator', () => {
     const errors = collectPageErrors(page)
     await page.goto('/sklep/lozka')
     await expect(page.getByRole('heading', { level: 1, name: 'Łóżka tapicerowane' })).toBeVisible()
-    await expect(page.locator('main article')).toHaveCount(4)
+    await expect(page.locator('main article')).toHaveCount(9)
     await expectAccessible(page, 'kategoria łóżek')
 
     await page.locator('main article a', { hasText: 'Molde' }).first().click()

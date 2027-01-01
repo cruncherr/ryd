@@ -14,6 +14,7 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import {
+  awaitsDimensions,
   asCategory,
   categoryPath,
   functionViews,
@@ -29,6 +30,7 @@ import { configOptions, hasConfigurator } from '@/lib/configurator'
 import { AVAILABILITY, labelOf } from '@/lib/constants'
 import { isMattress, pickMatches, relatedProducts, sleepSizes } from '@/lib/matching'
 import { mediaShareImage, pageMetadata } from '@/lib/metadata'
+import { model3dOf, modelSize } from '@/lib/models3d'
 import { isBed, keyDimensions } from '@/lib/productInfo'
 import { getProductBySlug, getProducts, getSettings, getShippingMethods } from '@/lib/queries'
 import { getProductReviews, getRatingSummaries } from '@/lib/reviewData'
@@ -111,6 +113,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     }
   })
 
+  const model = model3dOf(product.slug)
   const hero: ProductHeroData = {
     id: product.id,
     slug: product.slug,
@@ -121,6 +124,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     availability: product.availability,
     availabilityLabel: labelOf(AVAILABILITY, product.availability),
     leadTime: product.leadTime ?? null,
+    awaitsDimensions: awaitsDimensions(product),
     deliverySize: deliverySizeOf(product),
     variants: (product.variants ?? []).map((variant, index) => {
       const images = variantImages(variant)
@@ -143,6 +147,7 @@ export default async function ProductPage({ params }: PageProps<'/produkt/[slug]
     options,
     configurable: hasConfigurator(options),
     sleep: bedSleep(product),
+    model3d: model ? { model, size: modelSize(model, product.dimensions), measured: !awaitsDimensions(product) } : null,
     samplesEnabled: settings.samples?.enabled !== false,
     rating,
   }

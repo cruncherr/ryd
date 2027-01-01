@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getCurrentCampaign } from '@/lib/campaigns/current'
 import { formatPLN } from '@/lib/money'
 import { costState, loadInvoiceBoard } from '@/lib/office/invoices'
+import { loadUnmeasured } from '@/lib/office/measures'
 import { getPayloadClient } from '@/lib/payload'
 import { addDays, dayLabel, today } from '@/lib/production/days'
 import { dayTasks } from '@/lib/production/plan'
@@ -24,7 +25,8 @@ export default async function DashboardPage() {
   const payload = await getPayloadClient()
   const now = today()
   const monthStart = `${now.slice(0, 7)}-01`
-  const [schedule, orders, fresh, messages, withdrawals, reviews, submitted, reports, proposals, visits, board, campaign, next, article, user] = await Promise.all([
+  const [measures, schedule, orders, fresh, messages, withdrawals, reviews, submitted, reports, proposals, visits, board, campaign, next, article, user] = await Promise.all([
+    loadUnmeasured(payload),
     loadSchedule(payload, now),
     payload.find({
       collection: 'orders',
@@ -64,6 +66,7 @@ export default async function DashboardPage() {
     { count: board.toIssue.length, text: 'Faktury do wystawienia', href: '/praca/faktury' },
     { count: reviews.totalDocs, text: 'Opinie do sprawdzenia', href: '/admin/collections/reviews' },
     { count: reports.totalDocs, text: 'Anonimowe zgłoszenia', href: '/praca/zgloszenia' },
+    { count: measures.length, text: 'Meble bez wymiarów: klient nie może ich jeszcze kupić', href: '/praca/wymiary' },
     { count: proposals.totalDocs, text: 'Inwestycje do decyzji', href: '/praca/inwestycje' },
   ].filter((item) => item.count > 0)
 
@@ -104,6 +107,7 @@ export default async function DashboardPage() {
         { href: '/praca/zatwierdzanie', label: 'Dni pracy', hint: submitted.totalDocs > 0 ? `Czekają: ${submitted.totalDocs}` : 'Zatwierdzanie wykonanej pracy' },
         { href: '/praca/zadania', label: 'Elementy do zrobienia', hint: 'Z każdego zamówienia' },
         { href: '/praca/meble', label: 'Rysunki warsztatowe', hint: 'Wymiary i stawki' },
+        { href: '/praca/wymiary', label: 'Modele 3D i wymiary', hint: measures.length > 0 ? `Do wpisania: ${measures.length}` : 'Komplet' },
       ],
     },
     {

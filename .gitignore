@@ -27,6 +27,7 @@ next-env.d.ts
 /playwright/.cache/
 
 # różne
+__pycache__
 .DS_Store
 *.pem
 npm-debug.log*

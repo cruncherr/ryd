@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { runAfterResponse } from '@/lib/afterResponse'
+import { awaitsDimensions } from '@/lib/catalog'
 import { relId } from '@/lib/production/board'
 import type { Campaign, Product } from '@/payload-types'
 
@@ -30,21 +31,24 @@ export const toCampaignProduct = (product: Pick<Product, 'id' | 'price' | 'saleP
   campaign: relId(product.campaign),
 })
 
-export const PRODUCT_SELECT = { price: true, salePrice: true, saleStartsAt: true, saleEndsAt: true, priceHistory: true, category: true, campaign: true, title: true } as const
+export const PRODUCT_SELECT = { price: true, salePrice: true, saleStartsAt: true, saleEndsAt: true, priceHistory: true, category: true, campaign: true, title: true, dimensions: true, sizes: true } as const
 
 export type SyncResult = { changed: number; waiting: number; failed: number }
 
 export async function syncCampaigns(payload: Payload, now: Date = new Date()): Promise<SyncResult> {
-  const [campaigns, products, drafts] = await Promise.all([
+  const [campaigns, products, drafts, categories] = await Promise.all([
     payload.find({ collection: 'campaigns', depth: 0, pagination: false, where: { endsAt: { greater_than: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString() } } }),
     payload.find({ collection: 'products', depth: 0, pagination: false, where: { _status: { equals: 'published' } }, select: PRODUCT_SELECT }),
     // Produkt, w którym ktoś zostawił niedokończony szkic, omijamy: zapis ceny opublikowałby też ten szkic.
     payload.findVersions({ collection: 'products', depth: 0, pagination: false, where: { and: [{ latest: { equals: true } }, { 'version._status': { equals: 'draft' } }] }, select: { parent: true } }),
+    payload.find({ collection: 'categories', depth: 0, pagination: false }),
   ])
   const plans = campaigns.docs.map(toPlan)
   const unfinished = new Set(drafts.docs.map((version) => relId(version.parent)))
   const due = products.docs.flatMap((product) => {
-    const patch = planProduct(toCampaignProduct(product), plans, now)
+    // Czego nie można jeszcze kupić, tego nie przeceniamy: obniżka byłaby tylko na papierze.
+    const category = categories.docs.find((item) => item.id === relId(product.category))
+    const patch = planProduct(toCampaignProduct(product), category && awaitsDimensions({ ...product, category }) ? [] : plans, now)
     return patch ? [{ id: product.id, patch }] : []
   })
   const ready = due.filter(({ id }) => !unfinished.has(id))

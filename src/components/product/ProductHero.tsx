@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Minus, Plus } from 'lucide-react'
+import { Check, Images, Minus, Plus, Rotate3d } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
@@ -30,7 +30,9 @@ import {
   type SleepSize,
 } from '@/lib/configurator'
 import { CART_LIMITS, type DeliverySize } from '@/lib/constants'
+import type { Model3D, Size3D } from '@/lib/models3d'
 import { discountPercent, formatPLN } from '@/lib/money'
+import { isStudioPhoto } from '@/lib/photos'
 import type { RatingSummary } from '@/lib/reviews'
 import { noOrphans } from '@/lib/typography'
 
@@ -38,6 +40,7 @@ import { Configurator } from './Configurator'
 import { DeliveryEstimate } from './DeliveryEstimate'
 import { Gallery, type GalleryImage } from './Gallery'
 import { MatchSection, type MatchProduct } from './MatchSection'
+import { Model3DView } from './Model3DView'
 
 export type HeroVariant = {
   id: string
@@ -61,6 +64,8 @@ export type ProductHeroData = {
   availability: 'in_stock' | 'made_to_order' | 'unavailable'
   availabilityLabel: string
   leadTime: string | null
+  /** Mebel czeka na wymiary: zamiast koszyka zapis na powiadomienie. */
+  awaitsDimensions: boolean
   variants: HeroVariant[]
   /** Najważniejsze wymiary w jednym wierszu, np. „214 × 96 × 88 cm”. */
   dimensions: Array<{ label: string; value: string }>
@@ -71,6 +76,8 @@ export type ProductHeroData = {
   sleep?: SleepSize | null
   deliverySize: DeliverySize
   samplesEnabled: boolean
+  /** Model do obracania na stronie: kształt i wymiary w centymetrach. */
+  model3d?: { model: Model3D; size: Size3D; measured: boolean } | null
   /** Średnia ocen klientów — gwiazdki pod nazwą z odnośnikiem do opinii. */
   rating?: RatingSummary
 }
@@ -99,6 +106,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
   const [quantity, setQuantity] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
   const [ctaVisible, setCtaVisible] = useState(true)
+  const [in3d, setIn3d] = useState(false)
   const cta = useRef<HTMLDivElement>(null)
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -119,7 +127,22 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
     ? matchingVariantIndex(product.variants, resolved.fabric.id, resolved.color?.name)
     : product.variants.findIndex((item) => item.id === variantId)
   const photoVariant = (matchedIndex >= 0 ? product.variants[matchedIndex] : undefined) ?? firstAvailable
+  // Klient ma wiedzieć, które obrazy są wizualizacją, a które fotografią gotowego mebla.
+  const studioCount = (photoVariant?.images ?? []).filter((image) => isStudioPhoto(image.url)).length
+  const studioNote = studioCount === 0 ? null : studioCount < (photoVariant?.images.length ?? 0) ? 'Pierwsze zdjęcia to wizualizacje odtworzone według mebla. Dalej w galerii są jego prawdziwe zdjęcia.' : 'Zdjęcia w tym kolorze to wizualizacje odtworzone według mebla.'
   const showsOtherColor = Boolean(resolved?.fabric) && matchedIndex < 0
+  const { model3d } = product
+  const bedSize = resolved?.size
+  const size3d = useMemo<Size3D | null>(() => {
+    if (!model3d) return null
+    // Rama łóżka ma stałą grubość, więc wybrany materac zmienia tylko środek.
+    if (model3d.model.group === 'lozko' && bedSize) return { width: model3d.size.width - (product.sleep?.width ?? 160) + bedSize.width, depth: model3d.size.depth - (product.sleep?.length ?? 200) + bedSize.length, height: bedSize.height ?? model3d.size.height }
+    return model3d.size
+  }, [model3d, bedSize, product.sleep])
+  const swatch3d = resolved?.fabric ? resolved.color : null
+  const color3d = swatch3d?.swatchColor ?? photoVariant?.swatchColor
+  const image3d = swatch3d?.imageUrl
+  const upholstery3d = useMemo(() => (color3d ? { color: color3d, imageUrl: image3d } : null), [color3d, image3d])
   const customMade = isCustomMade(resolved, product.variants)
   const linkedStandard = photoConfig(options, firstAvailable)
   const standard: LineConfig | null = linkedStandard.fabric
@@ -129,7 +152,7 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
       : null
 
   const purchasable =
-    product.availability !== 'unavailable' && Boolean(photoVariant) && (resolved?.fabric ? Boolean(resolved.color?.available) : Boolean(photoVariant?.available))
+    product.availability !== 'unavailable' && !product.awaitsDimensions && Boolean(photoVariant) && (resolved?.fabric ? Boolean(resolved.color?.available) : Boolean(photoVariant?.available))
 
   const price: PriceView = {
     current: configuredPrice(product.price.current, resolved),
@@ -203,8 +226,34 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
       <div className="shell grid gap-x-12 gap-y-8 pt-3 lg:grid-cols-12 lg:pt-4">
         <div className={cn('min-w-0 lg:col-span-7', configurable && 'lg:sticky lg:top-24 lg:self-start')}>
           {/* Zmiana koloru to inny zestaw zdjęć — galeria zaczyna wtedy od nowa, od pierwszego zdjęcia. */}
-          <Gallery images={photoVariant?.images ?? []} key={photoVariant?.id ?? 'brak'} title={product.title} />
-          {usesFabrics && resolved?.fabric && resolved.color && photoVariant && (
+          {in3d && model3d && size3d ? (
+            <>
+              <Model3DView model={model3d.model} size={size3d} title={product.title} upholstery={upholstery3d} />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <p className="text-sm text-ink-soft">{model3d.measured ? 'Model w skali 1:1. Kolor i rozmiar zmieniają się razem z Twoim wyborem.' : 'Model odtworzony ze zdjęć mebla. Kolor zmienia się razem z Twoim wyborem.'}</p>
+                <button className={buttonClass({ size: 'sm', variant: 'secondary' })} onClick={() => setIn3d(false)} type="button">
+                  <Images aria-hidden="true" size={17} strokeWidth={1.75} />
+                  Wróć do zdjęć
+                </button>
+              </div>
+            </>
+          ) : (
+            <Gallery
+              action={
+                model3d && (
+                  <button className="pressable inline-flex h-10 items-center gap-2 rounded-full bg-paper/90 px-3.5 text-sm font-medium shadow-sm" onClick={() => setIn3d(true)} type="button">
+                    <Rotate3d aria-hidden="true" size={18} strokeWidth={1.75} />
+                    Obejrzyj w 3D
+                  </button>
+                )
+              }
+              images={photoVariant?.images ?? []}
+              key={photoVariant?.id ?? 'brak'}
+              title={product.title}
+            />
+          )}
+          {!in3d && studioNote && <p className="mt-3 text-sm text-ink-soft">{noOrphans(studioNote)}</p>}
+          {!in3d && usesFabrics && resolved?.fabric && resolved.color && photoVariant && (
             <p className="mt-3 flex items-center gap-3 text-sm text-ink-soft">
               <FabricSwatch
                 className="size-6 shrink-0 rounded-full"
@@ -402,15 +451,19 @@ export function ProductHero({ product, breadcrumbs, info, matches = [], extraIte
                 </>
               ) : (
                 <div className="w-full rounded-[var(--radius-panel)] border border-line-strong p-5 md:p-6">
-                  <p className="font-medium">Chwilowo niedostępny</p>
+                  <p className="font-medium">{product.awaitsDimensions ? 'Wkrótce w sprzedaży' : 'Chwilowo niedostępny'}</p>
                   <p className="mt-1 text-[0.9375rem] text-ink-soft">
-                    {noOrphans('Zostaw imię i e-mail — napiszemy, gdy ten produkt znów będzie dostępny.')}
+                    {noOrphans(
+                      product.awaitsDimensions
+                        ? 'Uzupełniamy dokładne wymiary tego modelu. Zostaw imię i e-mail — napiszemy, gdy będzie można go zamówić.'
+                        : 'Zostaw imię i e-mail — napiszemy, gdy ten produkt znów będzie dostępny.',
+                    )}
                   </p>
                   <SignupForm
                     className="mt-5"
                     productId={product.id}
                     submitLabel="Powiadom mnie"
-                    successText="Dziękujemy! Napiszemy, gdy produkt wróci do sprzedaży."
+                    successText={product.awaitsDimensions ? 'Dziękujemy! Napiszemy, gdy tylko będzie można zamówić ten mebel.' : 'Dziękujemy! Napiszemy, gdy produkt wróci do sprzedaży.'}
                   />
                 </div>
               )}

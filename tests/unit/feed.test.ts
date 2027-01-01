@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { awaitsDimensions, isPurchasable } from '@/lib/catalog'
 import { shownPrice } from '@/lib/configurator'
 import { productFeed } from '@/lib/feed'
 import { productJsonLd } from '@/lib/seo'
-import type { Fabric, Product, ShippingMethod } from '@/payload-types'
+import type { Category, Fabric, Product, ShippingMethod } from '@/payload-types'
 
 import { settings } from './fixtures'
 
@@ -20,6 +21,7 @@ const bed = {
   availability: 'made_to_order',
   leadTime: 'Realizacja zamówienia: 3–5 tygodni',
   category: { id: 1, title: 'Łóżka', slug: 'lozka' },
+  dimensions: { width: 190, depth: 230 },
   fabrics: [boucle],
   variants: photo('Kremowy', boucle),
 } as unknown as Product
@@ -52,6 +54,17 @@ describe('plik produktów i dane dla wyszukiwarek', () => {
   })
   afterEach(() => {
     process.env.NEXT_PUBLIC_SERVER_URL = previous
+  })
+
+  it('mebel bez wymiarów jest w sklepie, ale nie w pliku dla Google i nie w sprzedaży', () => {
+    const waiting = { ...bed, dimensions: {} } as Product
+    expect(awaitsDimensions(waiting)).toBe(true)
+    expect(isPurchasable(waiting)).toBe(false)
+    expect(isPurchasable(bed)).toBe(true)
+    // Materac ma rozmiary, a poduszka nie musi mieć wymiarów.
+    expect(awaitsDimensions(mattress)).toBe(false)
+    expect(awaitsDimensions({ ...waiting, category: { ...(bed.category as Category), slug: 'poduszki' } })).toBe(false)
+    expect(productFeed([waiting], settings, shipping, now)).not.toContain('<item>')
   })
 
   it('podaje cenę widoczną po wejściu na stronę, razem z dopłatą za tkaninę ze zdjęć', () => {

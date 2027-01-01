@@ -7,7 +7,9 @@ import { SaleCountdown } from '@/components/ui/SaleCountdown'
 import { ProductImage } from '@/components/ui/ProductImage'
 import {
   availableVariants,
+  awaitsDimensions,
   imageAlt,
+  isPurchasable,
   primaryImage,
   priceView,
   productPath,
@@ -60,9 +62,12 @@ export function ProductCard({ product, sizes, eager = false, headingLevel: Headi
     fabric.colors.filter((color) => color.available).map((color) => ({ ...color, type: fabric.type, key: `${fabric.id}-${color.id}` })),
   )
   const sizeCount = new Set(options.sizes?.filter((size) => size.available).map(areaId)).size
-  const unavailable = product.availability === 'unavailable'
+  const awaiting = awaitsDimensions(product)
+  const unavailable = !isPurchasable(product)
   const badge = unavailable
-    ? 'Chwilowo niedostępny'
+    ? awaiting
+      ? 'Wkrótce'
+      : 'Chwilowo niedostępny'
     : price.regular !== null
       ? `−${discountPercent(basePrice.regular ?? price.regular, basePrice.current)}%`
       : product.badge

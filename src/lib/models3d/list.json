@@ -1,0 +1,2322 @@
+{
+ "fotel-comodo": {
+  "group": "fotel",
+  "azimuth": 34,
+  "states": [
+   {
+    "file": "comodo",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "comodo-relaks",
+    "label": "Z podnóżkiem"
+   }
+  ],
+  "size": [
+   106,
+   92,
+   100
+  ],
+  "box": [
+   [
+    -0.531,
+    -0.462,
+    0.0
+   ],
+   [
+    0.534,
+    0.453,
+    1.002
+   ]
+  ],
+  "stretch": [
+   [
+    -0.531,
+    0.534
+   ],
+   [
+    -0.462,
+    0.453
+   ],
+   [
+    0.0,
+    1.002
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#707783"
+   },
+   "M": {
+    "kind": "metal",
+    "color": "#1b1c1e"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#3a2318"
+   }
+  }
+ },
+ "fotel-contessa": {
+  "group": "fotel",
+  "azimuth": 34,
+  "states": [
+   {
+    "file": "contessa",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   86,
+   91,
+   119
+  ],
+  "box": [
+   [
+    -0.429,
+    -0.45,
+    0.0
+   ],
+   [
+    0.431,
+    0.456,
+    1.191
+   ]
+  ],
+  "stretch": [
+   [
+    -0.429,
+    0.431
+   ],
+   [
+    -0.45,
+    0.456
+   ],
+   [
+    0.0,
+    1.191
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#bd8f83"
+   },
+   "K": {
+    "kind": "metal",
+    "color": "#dfe3e8"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#b59243"
+   }
+  }
+ },
+ "fotel-varsovia": {
+  "group": "fotel",
+  "azimuth": 36,
+  "states": [
+   {
+    "file": "varsovia",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   70,
+   89,
+   92
+  ],
+  "box": [
+   [
+    -0.35,
+    -0.4,
+    0.0
+   ],
+   [
+    0.35,
+    0.49,
+    0.92
+   ]
+  ],
+  "stretch": [
+   [
+    -0.35,
+    0.35
+   ],
+   [
+    -0.4,
+    0.49
+   ],
+   [
+    0.0,
+    0.92
+   ]
+  ],
+  "materials": {
+   "D": {
+    "kind": "drewno",
+    "color": "#8c5a35"
+   },
+   "F": {
+    "kind": "velvet",
+    "color": "#3c7c8c"
+   },
+   "M": {
+    "kind": "metal",
+    "color": "#b9bcc0"
+   }
+  }
+ },
+ "krzeslo-conca": {
+  "group": "krzeslo",
+  "azimuth": 34,
+  "states": [
+   {
+    "file": "conca",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   74,
+   66,
+   84
+  ],
+  "box": [
+   [
+    -0.37,
+    -0.287,
+    0.0
+   ],
+   [
+    0.371,
+    0.378,
+    0.845
+   ]
+  ],
+  "stretch": [
+   [
+    -0.37,
+    0.371
+   ],
+   [
+    -0.287,
+    0.378
+   ],
+   [
+    0.0,
+    0.845
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#78787B"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#cda97d"
+   }
+  }
+ },
+ "krzeslo-mezza": {
+  "group": "krzeslo",
+  "azimuth": 34,
+  "states": [
+   {
+    "file": "mezza",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   47,
+   50,
+   85
+  ],
+  "box": [
+   [
+    -0.232,
+    -0.234,
+    0.0
+   ],
+   [
+    0.234,
+    0.27,
+    0.847
+   ]
+  ],
+  "stretch": [
+   [
+    -0.232,
+    0.234
+   ],
+   [
+    -0.234,
+    0.27
+   ],
+   [
+    0.0,
+    0.847
+   ]
+  ],
+  "materials": {
+   "D": {
+    "kind": "drewno",
+    "color": "#c6a47a"
+   },
+   "F": {
+    "kind": "print",
+    "color": "#16234a"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#c6a47a"
+   }
+  }
+ },
+ "krzeslo-regina": {
+  "group": "krzeslo",
+  "azimuth": 34,
+  "states": [
+   {
+    "file": "regina",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   51,
+   55,
+   91
+  ],
+  "box": [
+   [
+    -0.254,
+    -0.29,
+    0.0
+   ],
+   [
+    0.253,
+    0.265,
+    0.911
+   ]
+  ],
+  "stretch": [
+   [
+    -0.254,
+    0.253
+   ],
+   [
+    -0.29,
+    0.265
+   ],
+   [
+    0.0,
+    0.911
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#13295e"
+   },
+   "N": {
+    "kind": "gladki",
+    "color": "#e9e9ea"
+   }
+  }
+ },
+ "krzeslo-trapani": {
+  "group": "krzeslo",
+  "azimuth": 34,
+  "states": [
+   {
+    "file": "trapani",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   51,
+   54,
+   89
+  ],
+  "box": [
+   [
+    -0.253,
+    -0.257,
+    0.0
+   ],
+   [
+    0.253,
+    0.287,
+    0.888
+   ]
+  ],
+  "stretch": [
+   [
+    -0.253,
+    0.253
+   ],
+   [
+    -0.257,
+    0.287
+   ],
+   [
+    0.0,
+    0.888
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#1d6557"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#241a15"
+   }
+  }
+ },
+ "lozko-cremona": {
+  "group": "lozko",
+  "azimuth": 36,
+  "states": [
+   {
+    "file": "cremona",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   188,
+   219,
+   112
+  ],
+  "box": [
+   [
+    -0.937,
+    -1.079,
+    0.001
+   ],
+   [
+    0.941,
+    1.113,
+    1.122
+   ]
+  ],
+  "stretch": [
+   [
+    -0.837,
+    0.841
+   ],
+   [
+    -0.55,
+    0.15
+   ],
+   [
+    0.96,
+    1.102
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#a08a7d"
+   },
+   "J": {
+    "kind": "velvet",
+    "color": "#a08a7d"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#4a382c"
+   },
+   "O": {
+    "kind": "weave",
+    "color": "#d3c9bf"
+   },
+   "P": {
+    "kind": "len",
+    "color": "#e6e1d8"
+   },
+   "S": {
+    "kind": "len",
+    "color": "#ecebe8"
+   }
+  }
+ },
+ "lozko-luna-160x200": {
+  "group": "lozko",
+  "azimuth": 36,
+  "states": [
+   {
+    "file": "luna",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   188,
+   220,
+   110
+  ],
+  "box": [
+   [
+    -0.937,
+    -1.084,
+    0.001
+   ],
+   [
+    0.941,
+    1.113,
+    1.103
+   ]
+  ],
+  "stretch": [
+   [
+    -0.837,
+    0.841
+   ],
+   [
+    -0.55,
+    0.15
+   ],
+   [
+    0.96,
+    1.083
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#1a3a5e"
+   },
+   "J": {
+    "kind": "velvet",
+    "color": "#1a3a5e"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#4a382c"
+   },
+   "O": {
+    "kind": "weave",
+    "color": "#c2bcb2"
+   },
+   "P": {
+    "kind": "len",
+    "color": "#e6e1d8"
+   },
+   "S": {
+    "kind": "len",
+    "color": "#ecebe8"
+   }
+  }
+ },
+ "lozko-quadro": {
+  "group": "lozko",
+  "azimuth": 36,
+  "states": [
+   {
+    "file": "quadro",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   188,
+   219,
+   110
+  ],
+  "box": [
+   [
+    -0.937,
+    -1.078,
+    0.001
+   ],
+   [
+    0.941,
+    1.113,
+    1.103
+   ]
+  ],
+  "stretch": [
+   [
+    -0.837,
+    0.841
+   ],
+   [
+    -0.55,
+    0.15
+   ],
+   [
+    0.96,
+    1.083
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#191d30"
+   },
+   "J": {
+    "kind": "velvet",
+    "color": "#191d30"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#4a382c"
+   },
+   "O": {
+    "kind": "weave",
+    "color": "#b8b4ae"
+   },
+   "P": {
+    "kind": "len",
+    "color": "#e6e1d8"
+   },
+   "S": {
+    "kind": "len",
+    "color": "#ecebe8"
+   }
+  }
+ },
+ "lozko-ravenna": {
+  "group": "lozko",
+  "azimuth": 36,
+  "states": [
+   {
+    "file": "ravenna",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   188,
+   218,
+   109
+  ],
+  "box": [
+   [
+    -0.937,
+    -1.078,
+    0.001
+   ],
+   [
+    0.941,
+    1.106,
+    1.086
+   ]
+  ],
+  "stretch": [
+   [
+    -0.837,
+    0.841
+   ],
+   [
+    -0.55,
+    0.15
+   ],
+   [
+    0.96,
+    1.066
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "weave",
+    "color": "#54504f"
+   },
+   "J": {
+    "kind": "weave",
+    "color": "#54504f"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#4a382c"
+   },
+   "O": {
+    "kind": "weave",
+    "color": "#b9b0a4"
+   },
+   "P": {
+    "kind": "len",
+    "color": "#e6e1d8"
+   },
+   "S": {
+    "kind": "len",
+    "color": "#ecebe8"
+   }
+  }
+ },
+ "lozko-savona": {
+  "group": "lozko",
+  "azimuth": 36,
+  "states": [
+   {
+    "file": "savona",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "savona-pojemnik",
+    "label": "Pojemnik"
+   }
+  ],
+  "size": [
+   188,
+   219,
+   109
+  ],
+  "box": [
+   [
+    -0.937,
+    -1.079,
+    0.001
+   ],
+   [
+    0.941,
+    1.106,
+    1.086
+   ]
+  ],
+  "stretch": [
+   [
+    -0.837,
+    0.841
+   ],
+   [
+    -0.55,
+    0.15
+   ],
+   [
+    0.96,
+    1.066
+   ]
+  ],
+  "materials": {
+   "D": {
+    "kind": "drewno",
+    "color": "#cfae7e"
+   },
+   "F": {
+    "kind": "velvet",
+    "color": "#ada291"
+   },
+   "J": {
+    "kind": "velvet",
+    "color": "#ada291"
+   },
+   "M": {
+    "kind": "metal",
+    "color": "#26272a"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#4a382c"
+   },
+   "O": {
+    "kind": "weave",
+    "color": "#cfc6b6"
+   },
+   "P": {
+    "kind": "len",
+    "color": "#e6e1d8"
+   },
+   "S": {
+    "kind": "len",
+    "color": "#ecebe8"
+   },
+   "W": {
+    "kind": "gladki",
+    "color": "#b8ab95"
+   }
+  }
+ },
+ "naroznik-altezza-2": {
+  "group": "naroznik",
+  "azimuth": -24,
+  "states": [
+   {
+    "file": "altezza-2",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "altezza-2-zaglowki",
+    "label": "Zagłówki wyżej"
+   }
+  ],
+  "size": [
+   347,
+   218,
+   92
+  ],
+  "box": [
+   [
+    -1.729,
+    -1.087,
+    0.0
+   ],
+   [
+    1.738,
+    1.088,
+    0.916
+   ]
+  ],
+  "stretch": [
+   [
+    -1.229,
+    1.238
+   ],
+   [
+    -0.787,
+    0.588
+   ],
+   [
+    0.16,
+    0.916
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#124c62"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   },
+   "J": {
+    "kind": "velvet",
+    "color": "#a8622c"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "naroznik-auris-max": {
+  "group": "naroznik",
+  "azimuth": -28,
+  "states": [
+   {
+    "file": "auris-max",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "auris-max-zaglowki",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "auris-max-spanie",
+    "label": "Do spania"
+   },
+   {
+    "file": "auris-max-pojemnik",
+    "label": "Pojemnik"
+   }
+  ],
+  "size": [
+   283,
+   202,
+   91
+  ],
+  "box": [
+   [
+    -1.419,
+    -1.015,
+    0.001
+   ],
+   [
+    1.415,
+    1.009,
+    0.913
+   ]
+  ],
+  "stretch": [
+   [
+    -0.919,
+    0.915
+   ],
+   [
+    -0.715,
+    0.509
+   ],
+   [
+    0.16,
+    0.913
+   ]
+  ],
+  "materials": {
+   "C": {
+    "kind": "gladki",
+    "color": "#2b2c2f"
+   },
+   "F": {
+    "kind": "weave",
+    "color": "#B87a20"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   },
+   "M": {
+    "kind": "metal",
+    "color": "#26272a"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#b5795a"
+   },
+   "W": {
+    "kind": "gladki",
+    "color": "#8d8a84"
+   }
+  }
+ },
+ "naroznik-basalto": {
+  "group": "naroznik",
+  "azimuth": -28,
+  "states": [
+   {
+    "file": "basalto",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   306,
+   172,
+   88
+  ],
+  "box": [
+   [
+    -1.529,
+    -0.863,
+    0.018
+   ],
+   [
+    1.533,
+    0.858,
+    0.9
+   ]
+  ],
+  "stretch": [
+   [
+    -1.029,
+    1.033
+   ],
+   [
+    -0.563,
+    0.358
+   ],
+   [
+    0.16,
+    0.9
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#46464a"
+   }
+  }
+ },
+ "naroznik-bergamo-xl": {
+  "group": "naroznik",
+  "azimuth": 24,
+  "states": [
+   {
+    "file": "bergamo-xl",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "bergamo-xl-opuszczone",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "bergamo-xl-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   291,
+   198,
+   99
+  ],
+  "box": [
+   [
+    -1.329,
+    -1.0,
+    0.028
+   ],
+   [
+    1.581,
+    0.985,
+    1.014
+   ]
+  ],
+  "stretch": [
+   [
+    -0.829,
+    1.081
+   ],
+   [
+    -0.7,
+    0.485
+   ],
+   [
+    0.16,
+    1.014
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "weave",
+    "color": "#45444B"
+   },
+   "G": {
+    "kind": "weave",
+    "color": "#e4ded2"
+   }
+  }
+ },
+ "naroznik-corallo": {
+  "group": "naroznik",
+  "azimuth": -28,
+  "states": [
+   {
+    "file": "corallo",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   275,
+   167,
+   89
+  ],
+  "box": [
+   [
+    -1.367,
+    -0.845,
+    0.028
+   ],
+   [
+    1.384,
+    0.827,
+    0.916
+   ]
+  ],
+  "stretch": [
+   [
+    -0.867,
+    0.884
+   ],
+   [
+    -0.545,
+    0.327
+   ],
+   [
+    0.16,
+    0.916
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "cord",
+    "color": "#b5625c"
+   },
+   "J": {
+    "kind": "boucle",
+    "color": "#e6ded6"
+   }
+  }
+ },
+ "naroznik-crema": {
+  "group": "naroznik",
+  "azimuth": -28,
+  "states": [
+   {
+    "file": "crema",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   289,
+   167,
+   92
+  ],
+  "box": [
+   [
+    -1.457,
+    -0.841,
+    0.0
+   ],
+   [
+    1.436,
+    0.827,
+    0.922
+   ]
+  ],
+  "stretch": [
+   [
+    -0.957,
+    0.936
+   ],
+   [
+    -0.541,
+    0.327
+   ],
+   [
+    0.16,
+    0.922
+   ]
+  ],
+  "materials": {
+   "D": {
+    "kind": "drewno",
+    "color": "#b58a5c"
+   },
+   "F": {
+    "kind": "boucle",
+    "color": "#EDE9E1"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "naroznik-fiorella-u": {
+  "group": "naroznik",
+  "azimuth": -24,
+  "states": [
+   {
+    "file": "fiorella",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "fiorella-opuszczone",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "fiorella-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   352,
+   197,
+   103
+  ],
+  "box": [
+   [
+    -1.757,
+    -0.988,
+    0.0
+   ],
+   [
+    1.767,
+    0.986,
+    1.034
+   ]
+  ],
+  "stretch": [
+   [
+    -1.257,
+    1.267
+   ],
+   [
+    -0.688,
+    0.486
+   ],
+   [
+    0.16,
+    1.034
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#ad6d70"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#b08d45"
+   }
+  }
+ },
+ "naroznik-lunaro": {
+  "group": "naroznik",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "lunaro",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   294,
+   292,
+   95
+  ],
+  "box": [
+   [
+    -1.469,
+    -1.469,
+    0.0
+   ],
+   [
+    1.468,
+    1.455,
+    0.948
+   ]
+  ],
+  "stretch": [
+   [
+    -0.969,
+    0.968
+   ],
+   [
+    -1.169,
+    0.955
+   ],
+   [
+    0.16,
+    0.948
+   ]
+  ],
+  "materials": {
+   "D": {
+    "kind": "drewno",
+    "color": "#c9a57c"
+   },
+   "F": {
+    "kind": "weave",
+    "color": "#A9B4B4"
+   },
+   "J": {
+    "kind": "velvet",
+    "color": "#1d4a4c"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "naroznik-luxor": {
+  "group": "naroznik",
+  "azimuth": 28,
+  "states": [
+   {
+    "file": "luxor",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "luxor-opuszczone",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "luxor-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   279,
+   199,
+   103
+  ],
+  "box": [
+   [
+    -1.403,
+    -1.002,
+    0.0
+   ],
+   [
+    1.389,
+    0.988,
+    1.034
+   ]
+  ],
+  "stretch": [
+   [
+    -0.903,
+    0.889
+   ],
+   [
+    -0.702,
+    0.488
+   ],
+   [
+    0.16,
+    1.034
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#262a45"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#77757a"
+   }
+  }
+ },
+ "naroznik-marco-xl": {
+  "group": "naroznik",
+  "azimuth": 34,
+  "states": [
+   {
+    "file": "marco",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   260,
+   260,
+   95
+  ],
+  "box": [
+   [
+    -1.321,
+    -1.327,
+    0.028
+   ],
+   [
+    1.557,
+    1.304,
+    1.066
+   ]
+  ],
+  "stretch": [
+   [
+    -0.821,
+    1.057
+   ],
+   [
+    -1.027,
+    0.804
+   ],
+   [
+    0.16,
+    1.066
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "weave",
+    "color": "#8C8A87"
+   },
+   "G": {
+    "kind": "weave",
+    "color": "#3b3a3b"
+   }
+  }
+ },
+ "naroznik-modena-lux": {
+  "group": "naroznik",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "modena-lux",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "modena-lux-opuszczone",
+    "label": "Zagłówki niżej"
+   }
+  ],
+  "size": [
+   322,
+   322,
+   105
+  ],
+  "box": [
+   [
+    -1.618,
+    -1.613,
+    0.001
+   ],
+   [
+    1.607,
+    1.606,
+    1.054
+   ]
+  ],
+  "stretch": [
+   [
+    -1.118,
+    1.107
+   ],
+   [
+    -1.313,
+    1.106
+   ],
+   [
+    0.16,
+    1.054
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#B3AEA4"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   },
+   "N": {
+    "kind": "gladki",
+    "color": "#1b1a19"
+   }
+  }
+ },
+ "naroznik-modulo-soft": {
+  "group": "naroznik",
+  "azimuth": 24,
+  "states": [
+   {
+    "file": "modulo",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   313,
+   241,
+   93
+  ],
+  "box": [
+   [
+    -1.569,
+    -1.3,
+    0.018
+   ],
+   [
+    1.561,
+    1.11,
+    0.953
+   ]
+  ],
+  "stretch": [
+   [
+    -1.069,
+    1.061
+   ],
+   [
+    -1.0,
+    0.61
+   ],
+   [
+    0.16,
+    0.953
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "chenille",
+    "color": "#474b4f"
+   },
+   "J": {
+    "kind": "velvet",
+    "color": "#ad6a68"
+   }
+  }
+ },
+ "naroznik-monza-xl": {
+  "group": "naroznik",
+  "azimuth": -26,
+  "states": [
+   {
+    "file": "monza-xl",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "monza-xl-opuszczone",
+    "label": "Zagłówki niżej"
+   }
+  ],
+  "size": [
+   287,
+   198,
+   105
+  ],
+  "box": [
+   [
+    -1.431,
+    -0.989,
+    0.0
+   ],
+   [
+    1.436,
+    0.989,
+    1.052
+   ]
+  ],
+  "stretch": [
+   [
+    -0.931,
+    0.936
+   ],
+   [
+    -0.689,
+    0.489
+   ],
+   [
+    0.16,
+    1.052
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#183f6e"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "naroznik-notte": {
+  "group": "naroznik",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "notte",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "notte-zaglowki",
+    "label": "Zagłówki wyżej"
+   }
+  ],
+  "size": [
+   281,
+   182,
+   90
+  ],
+  "box": [
+   [
+    -1.407,
+    -0.911,
+    0.028
+   ],
+   [
+    1.407,
+    0.907,
+    0.926
+   ]
+  ],
+  "stretch": [
+   [
+    -0.907,
+    0.907
+   ],
+   [
+    -0.611,
+    0.407
+   ],
+   [
+    0.16,
+    0.926
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#2b2c34"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   }
+  }
+ },
+ "naroznik-oceano": {
+  "group": "naroznik",
+  "azimuth": -26,
+  "states": [
+   {
+    "file": "oceano",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   275,
+   186,
+   105
+  ],
+  "box": [
+   [
+    -1.37,
+    -0.927,
+    0.0
+   ],
+   [
+    1.376,
+    0.929,
+    1.052
+   ]
+  ],
+  "stretch": [
+   [
+    -0.87,
+    0.876
+   ],
+   [
+    -0.627,
+    0.429
+   ],
+   [
+    0.16,
+    1.052
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#17406b"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "naroznik-plasa": {
+  "group": "naroznik",
+  "azimuth": -26,
+  "states": [
+   {
+    "file": "plasa",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "plasa-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   274,
+   197,
+   92
+  ],
+  "box": [
+   [
+    -1.367,
+    -0.989,
+    0.0
+   ],
+   [
+    1.377,
+    0.985,
+    0.916
+   ]
+  ],
+  "stretch": [
+   [
+    -0.867,
+    0.877
+   ],
+   [
+    -0.689,
+    0.485
+   ],
+   [
+    0.16,
+    0.916
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#20475f"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "naroznik-torino-max": {
+  "group": "naroznik",
+  "azimuth": 28,
+  "states": [
+   {
+    "file": "torino-max",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "torino-max-opuszczone",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "torino-max-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   273,
+   203,
+   104
+  ],
+  "box": [
+   [
+    -1.366,
+    -1.016,
+    0.0
+   ],
+   [
+    1.367,
+    1.009,
+    1.044
+   ]
+  ],
+  "stretch": [
+   [
+    -0.866,
+    0.867
+   ],
+   [
+    -0.716,
+    0.509
+   ],
+   [
+    0.16,
+    1.044
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "chenille",
+    "color": "#6d6f75"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "naroznik-velaro-grand": {
+  "group": "naroznik",
+  "azimuth": 28,
+  "states": [
+   {
+    "file": "velaro-grand",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "velaro-grand-opuszczone",
+    "label": "Zagłówki niżej"
+   },
+   {
+    "file": "velaro-grand-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   283,
+   202,
+   104
+  ],
+  "box": [
+   [
+    -1.415,
+    -1.016,
+    0.0
+   ],
+   [
+    1.418,
+    1.009,
+    1.044
+   ]
+  ],
+  "stretch": [
+   [
+    -0.915,
+    0.918
+   ],
+   [
+    -0.716,
+    0.509
+   ],
+   [
+    0.16,
+    1.044
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "weave",
+    "color": "#CDD0CF"
+   },
+   "H": {
+    "kind": "metal",
+    "color": "#a9abad"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "sofa-bianca": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "bianca",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "bianca-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   231,
+   98,
+   99
+  ],
+  "box": [
+   [
+    -1.156,
+    -0.497,
+    0.0
+   ],
+   [
+    1.156,
+    0.482,
+    0.992
+   ]
+  ],
+  "stretch": [
+   [
+    -0.816,
+    0.816
+   ],
+   [
+    -0.377,
+    0.032
+   ],
+   [
+    0.16,
+    0.992
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "boucle",
+    "color": "#DDD5CB"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "sofa-cubo": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "cubo",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   228,
+   98,
+   79
+  ],
+  "box": [
+   [
+    -1.138,
+    -0.478,
+    0.018
+   ],
+   [
+    1.138,
+    0.499,
+    0.809
+   ]
+  ],
+  "stretch": [
+   [
+    -0.798,
+    0.798
+   ],
+   [
+    -0.358,
+    0.049
+   ],
+   [
+    0.16,
+    0.809
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "cord",
+    "color": "#B87d17"
+   }
+  }
+ },
+ "sofa-marina": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "marina",
+    "label": "Zagłówki wyżej"
+   },
+   {
+    "file": "marina-opuszczone",
+    "label": "Zagłówki niżej"
+   }
+  ],
+  "size": [
+   213,
+   95,
+   108
+  ],
+  "box": [
+   [
+    -1.066,
+    -0.479,
+    0.0
+   ],
+   [
+    1.066,
+    0.472,
+    1.081
+   ]
+  ],
+  "stretch": [
+   [
+    -0.726,
+    0.726
+   ],
+   [
+    -0.359,
+    0.022
+   ],
+   [
+    0.16,
+    1.081
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#36425a"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#2a1c18"
+   }
+  }
+ },
+ "sofa-perla": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "perla",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "perla-spanie",
+    "label": "Do spania"
+   },
+   {
+    "file": "perla-pojemnik",
+    "label": "Pojemnik"
+   }
+  ],
+  "size": [
+   241,
+   95,
+   96
+  ],
+  "box": [
+   [
+    -1.206,
+    -0.477,
+    0.0
+   ],
+   [
+    1.207,
+    0.472,
+    0.957
+   ]
+  ],
+  "stretch": [
+   [
+    -0.866,
+    0.867
+   ],
+   [
+    -0.357,
+    0.022
+   ],
+   [
+    0.16,
+    0.957
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#6A6D74"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   },
+   "W": {
+    "kind": "gladki",
+    "color": "#8d8a84"
+   }
+  }
+ },
+ "sofa-retro": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "retro",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   250,
+   96,
+   93
+  ],
+  "box": [
+   [
+    -1.249,
+    -0.479,
+    0.0
+   ],
+   [
+    1.25,
+    0.482,
+    0.933
+   ]
+  ],
+  "stretch": [
+   [
+    -0.909,
+    0.91
+   ],
+   [
+    -0.359,
+    0.032
+   ],
+   [
+    0.16,
+    0.933
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#BE8330"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#241610"
+   }
+  }
+ },
+ "sofa-smeralda": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "smeralda",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   233,
+   94,
+   96
+  ],
+  "box": [
+   [
+    -1.163,
+    -0.465,
+    0.0
+   ],
+   [
+    1.163,
+    0.473,
+    0.962
+   ]
+  ],
+  "stretch": [
+   [
+    -0.823,
+    0.823
+   ],
+   [
+    -0.345,
+    0.023
+   ],
+   [
+    0.16,
+    0.962
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#0b4d50"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#17181a"
+   }
+  }
+ },
+ "sofa-solara": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "solara",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "solara-spanie",
+    "label": "Do spania"
+   },
+   {
+    "file": "solara-pojemnik",
+    "label": "Pojemnik"
+   }
+  ],
+  "size": [
+   232,
+   95,
+   98
+  ],
+  "box": [
+   [
+    -1.16,
+    -0.474,
+    0.001
+   ],
+   [
+    1.16,
+    0.472,
+    0.977
+   ]
+  ],
+  "stretch": [
+   [
+    -0.82,
+    0.82
+   ],
+   [
+    -0.354,
+    0.022
+   ],
+   [
+    0.16,
+    0.977
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "chenille",
+    "color": "#BE8A32"
+   },
+   "N": {
+    "kind": "metal",
+    "color": "#8f9296"
+   },
+   "W": {
+    "kind": "gladki",
+    "color": "#8d8a84"
+   }
+  }
+ },
+ "sofa-verde": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "verde",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "verde-spanie",
+    "label": "Do spania"
+   },
+   {
+    "file": "verde-pojemnik",
+    "label": "Pojemnik"
+   }
+  ],
+  "size": [
+   244,
+   95,
+   94
+  ],
+  "box": [
+   [
+    -1.22,
+    -0.477,
+    0.0
+   ],
+   [
+    1.221,
+    0.472,
+    0.943
+   ]
+  ],
+  "stretch": [
+   [
+    -0.88,
+    0.881
+   ],
+   [
+    -0.357,
+    0.022
+   ],
+   [
+    0.16,
+    0.943
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#2c3a2a"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#c49a6c"
+   },
+   "W": {
+    "kind": "gladki",
+    "color": "#8d8a84"
+   }
+  }
+ },
+ "tapczan-rosalia": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "rosalia",
+    "label": "Na co dzień"
+   }
+  ],
+  "size": [
+   208,
+   89,
+   90
+  ],
+  "box": [
+   [
+    -1.024,
+    -0.432,
+    0.029
+   ],
+   [
+    1.059,
+    0.46,
+    0.925
+   ]
+  ],
+  "stretch": [
+   [
+    -0.684,
+    0.719
+   ],
+   [
+    -0.312,
+    0.01
+   ],
+   [
+    0.16,
+    0.925
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#AE6C66"
+   }
+  }
+ },
+ "wersalka-azzurra": {
+  "group": "sofa",
+  "azimuth": 30,
+  "states": [
+   {
+    "file": "azzurra",
+    "label": "Na co dzień"
+   },
+   {
+    "file": "azzurra-spanie",
+    "label": "Do spania"
+   }
+  ],
+  "size": [
+   222,
+   98,
+   97
+  ],
+  "box": [
+   [
+    -1.11,
+    -0.471,
+    0.0
+   ],
+   [
+    1.11,
+    0.51,
+    0.966
+   ]
+  ],
+  "stretch": [
+   [
+    -0.77,
+    0.77
+   ],
+   [
+    -0.351,
+    0.06
+   ],
+   [
+    0.16,
+    0.966
+   ]
+  ],
+  "materials": {
+   "F": {
+    "kind": "velvet",
+    "color": "#103d78"
+   },
+   "N": {
+    "kind": "drewno",
+    "color": "#c49a6c"
+   }
+  }
+ }
+}

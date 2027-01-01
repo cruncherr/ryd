@@ -1,4 +1,4 @@
-import { asCategory, categoryPath, primaryImage, priceView, productPath } from '@/lib/catalog'
+import { asCategory, categoryPath, isPurchasable, primaryImage, priceView, productPath } from '@/lib/catalog'
 import { configOptions, lowestConfiguredPrice, priceVaries } from '@/lib/configurator'
 import { FABRIC_TYPES, labelOf, ROOMS } from '@/lib/constants'
 import { getCategories, getProducts } from '@/lib/queries'
@@ -48,7 +48,7 @@ export function catalogItem(product: Product): CatalogItem {
     imageUrl: image?.url ?? null,
     imageAlt: image?.alt?.trim() || product.title,
     colorCount: options.fabrics.reduce((sum, fabric) => sum + fabric.colors.filter((color) => color.available).length, 0),
-    unavailable: product.availability === 'unavailable',
+    unavailable: !isPurchasable(product),
     keywords,
   }
 }

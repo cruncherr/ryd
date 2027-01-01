@@ -1,9 +1,11 @@
 import { createLocalReq, type Payload } from 'payload'
 
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
-import fs from 'node:fs/promises'
+import fs, { stat } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
+
+import sharp from 'sharp'
 
 import {
   BED_CATEGORY,
@@ -50,6 +52,7 @@ import {
   CARE_UPHOLSTERY,
   CORNERS_V7,
   FURNITURE,
+  type Furniture,
   HOMEPAGE_V7,
   isComplete,
   REPLACED_SAMPLES,
@@ -71,6 +74,8 @@ import {
   TOPPER_CATEGORY,
 } from './mattresses'
 import { DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10, SHIPPING_V10, STAGES } from './offer'
+import { LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
+import { STUDIO_EARLIER, STUDIO_HERO, studioPhotos, studioViews } from './studio'
 import { syncPlans } from './plans'
 import { WORKSHOP_RULES } from './production'
 
@@ -632,6 +637,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await upgradeToProduction(payload)))
   done.push(...(await upgradeToMattresses(payload)))
   done.push(...(await upgradeToOwnOffer(payload)))
+  done.push(...(await upgradeToOwnModels(payload)))
   done.push(...(await syncPlans(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
@@ -949,6 +955,46 @@ async function upgradeToFullCatalog(payload: Payload): Promise<string[]> {
   return done
 }
 
+type EditorConfig = Awaited<ReturnType<typeof editorConfigFactory.default>>
+type FurnitureContext = { category: number; images: Map<string, number>; fabrics: number[]; productIds: Map<string, number>; editorConfig: EditorConfig }
+
+/** Mebel z danych startowych jako produkt sklepu. Każdy kolor ma własne zdjęcia. */
+function furnitureData(item: Furniture, { category, images, fabrics, productIds, editorConfig }: FurnitureContext) {
+  const ids = (photos: Array<{ file: string }>) => photos.flatMap(({ file }) => images.get(file) ?? [])
+  const colors = item.colors ?? (item.color ? [{ ...item.color, photos: item.photos }] : [])
+  return {
+    title: item.title,
+    slug: item.slug,
+    generateSlug: false,
+    category,
+    shortDescription: item.shortDescription,
+    price: item.price as number,
+    badge: item.badge,
+    availability: 'made_to_order' as const,
+    leadTime: 'Realizacja zamówienia: 3–5 tygodni',
+    variants: colors.map(({ name, swatch, photos }) => ({ name, swatchColor: swatch, images: ids(photos), available: true })),
+    functionViews: (item.views ?? []).flatMap((view) => {
+      const image = images.get(view.file)
+      return image ? [{ label: view.label, caption: view.caption, image }] : []
+    }),
+    features: item.features,
+    description: convertMarkdownToLexical({ editorConfig, markdown: item.description }),
+    dimensions: item.dimensions,
+    fabrics,
+    sideChoice: Boolean(item.side),
+    ...(item.side ? { defaultSide: item.side } : {}),
+    specs: item.specs,
+    fillings: item.fillings,
+    materials: item.materials,
+    care: CARE_UPHOLSTERY,
+    usage: item.usage,
+    safetyInfo: item.safety,
+    matches: (item.matches ?? []).flatMap((slug) => productIds.get(slug) ?? []),
+    sortOrder: item.sortOrder,
+    sampleData: true,
+  }
+}
+
 /**
  * Jednorazowa aktualizacja nr 7: prawdziwe meble właściciela zamiast przykładowych narożników.
  * Kompletne modele trafiają od razu do sprzedaży, a te bez ceny, wymiarów lub zdjęć — do panelu jako szkice.
@@ -987,40 +1033,7 @@ async function upgradeToRealFurniture(payload: Payload): Promise<string[]> {
       collection: 'products',
       // Szkic może mieć luki — Payload sprawdza wymagane pola dopiero przy publikacji.
       draft: !complete as true,
-      data: {
-        title: item.title,
-        slug: item.slug,
-        generateSlug: false,
-        category: category.id,
-        shortDescription: item.shortDescription,
-        price: item.price as number,
-        availability: 'made_to_order',
-        leadTime: 'Realizacja zamówienia: 3–5 tygodni',
-        variants: item.color
-          ? [{ name: item.color.name, swatchColor: item.color.swatch, images: [...images.values()], available: true }]
-          : undefined,
-        functionViews: (item.views ?? []).flatMap((view) => {
-          const image = images.get(view.file)
-          return image ? [{ label: view.label, caption: view.caption, image }] : []
-        }),
-        features: item.features,
-        description: convertMarkdownToLexical({ editorConfig, markdown: item.description }),
-        dimensions: item.dimensions,
-        fabrics: fabricIds,
-        sideChoice: Boolean(item.side),
-        ...(item.side ? { defaultSide: item.side } : {}),
-        specs: item.specs,
-        fillings: item.fillings,
-        materials: item.materials,
-        care: CARE_UPHOLSTERY,
-        usage: item.usage,
-        safetyInfo: item.safety,
-        matches: (item.matches ?? []).flatMap((slug) => productIds.get(slug) ?? []),
-        featured: complete,
-        sortOrder: item.sortOrder,
-        sampleData: true,
-        _status: complete ? 'published' : 'draft',
-      },
+      data: { ...furnitureData(item, { category: category.id, images, fabrics: fabricIds, productIds, editorConfig }), featured: complete, _status: complete ? 'published' : 'draft' },
       context: { ...context },
     })
     productIds.set(item.slug, created.id)
@@ -1237,7 +1250,7 @@ async function swapMatches(payload: Payload, docs: WithMatches[], removed: Set<n
  */
 async function upgradeToOwnOffer(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 10) return []
   const done: string[] = []
 
   // --- Kategorie: gabaryt dostawy i opis materacy ---
@@ -1343,10 +1356,142 @@ async function upgradeToOwnOffer(payload: Payload): Promise<string[]> {
     data: {
       ...(settings.announcement === SETTINGS_V6.announcement ? { announcement: SETTINGS_V10.announcement } : {}),
       ...(settings.seo?.description === SETTINGS_V6.seo.description ? { seo: { ...settings.seo, description: SETTINGS_V10.seoDescription } } : {}),
-      seedVersion: SEED_VERSION,
+      seedVersion: 10,
     },
     context: { ...context },
   })
+  return done
+}
+
+/** Zdjęcia, które sklep podaje z własnych plików (src/lib/photoList.json). Do magazynu na hostingu nic nie wysyłamy. */
+async function ensureOwnMedia(payload: Payload, files: Array<{ file: string; alt: string }>): Promise<Map<string, number>> {
+  const names = files.map(({ file }) => `${path.basename(file)}.jpg`)
+  const existing = await payload.find({ collection: 'media', depth: 0, pagination: false, where: { filename: { in: names } }, select: { filename: true } })
+  const ids = new Map(existing.docs.map((doc) => [doc.filename, doc.id]))
+  const images = new Map<string, number>()
+  await inParallel(files, 6, async ({ file, alt }) => {
+    const filename = `${path.basename(file)}.jpg`
+    const source = path.join(SEED_DIR, 'media', `${file}.jpg`)
+    let id = ids.get(filename)
+    if (!id) {
+      const [{ width, height }, { size }] = await Promise.all([sharp(source).metadata(), stat(source)])
+      const now = new Date().toISOString()
+      const doc = await payload.db.create({
+        collection: 'media',
+        data: { alt, filename, mimeType: 'image/jpeg', filesize: size, width, height, focalX: 50, focalY: 50, createdAt: now, updatedAt: now },
+      })
+      id = doc.id as number
+    }
+    images.set(file, id)
+  })
+  return images
+}
+
+/**
+ * Jednorazowa aktualizacja nr 11: modele wybrane przez właściciela w ankiecie i prawdziwe zdjęcia łóżka Luna.
+ * Wszystkie są widoczne w sklepie; te bez wymiarów czekają na nie z ceną i zdjęciami (`awaitsDimensions`).
+ */
+async function upgradeToOwnModels(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  const [categories, fabrics, existing, editorConfig] = await Promise.all([
+    payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false }),
+    payload.find({ collection: 'fabrics', depth: 0, limit: 200, pagination: false }),
+    // Bez `select`: przy szkicach Payload gubi wtedy zdjęcia zapisane w wariantach.
+    payload.find({ collection: 'products', depth: 0, pagination: false, draft: true }),
+    editorConfigFactory.default({ config: payload.config }),
+  ])
+  const categoryIds = new Map(categories.docs.map((category) => [category.slug, category.id]))
+  const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
+  const fabricIds = ALL_FABRICS.flatMap((name) => fabrics.docs.find((fabric) => fabric.name === name && fabric.active !== false)?.id ?? [])
+
+  // Przykładowe sofy ustępują miejsca prawdziwym — zostają w sklepie, ale dalej na liście.
+  for (const doc of existing.docs) {
+    const sortOrder = SAMPLE_SOFAS[doc.slug]
+    if (!sortOrder || !doc.sampleData || doc._status !== 'published') continue
+    await payload.update({ collection: 'products', id: doc.id, data: { sortOrder }, context: { ...context } })
+  }
+
+  // --- Nowe modele ---
+  const fresh = OWN_MODELS.filter((item) => !productIds.has(item.slug) && categoryIds.has(item.category))
+  const earlier = FURNITURE.flatMap((item) => {
+    const stem = STUDIO_EARLIER[item.slug]
+    return stem && item.color ? [{ item, photos: studioPhotos(stem, item.title, item.color.name, true), views: studioViews(stem) ?? [] }] : []
+  })
+  const files = [
+    ...new Map(
+      [...fresh.flatMap((item) => (item.colors ?? []).flatMap((color) => color.photos)), ...LUNA_COLOR.photos, ...earlier.flatMap(({ photos }) => photos)].map((photo) => [photo.file, photo]),
+    ).values(),
+  ]
+  const images = await ensureOwnMedia(payload, files)
+  for (const item of fresh) {
+    const created = await payload.create({
+      collection: 'products',
+      data: {
+        ...furnitureData(item, { category: categoryIds.get(item.category) as number, images, fabrics: fabricIds, productIds, editorConfig }),
+        featured: isComplete(item),
+        _status: 'published',
+      },
+      context: { ...context },
+    })
+    productIds.set(item.slug, created.id)
+  }
+  if (fresh.length > 0) done.push(`nowe modele: ${fresh.length}`)
+
+  // --- Zdjęcia studyjne w meblach, które już były w sklepie. Galerii zmienionej w panelu nie ruszamy. ---
+  const relationId = (value: unknown) => (typeof value === 'object' && value !== null ? (value as { id: number }).id : (value as number))
+  const studio = new Map<string, { variants: NonNullable<Product['variants']>; functionViews: NonNullable<Product['functionViews']> }>()
+  const originals = await payload.find({ collection: 'media', depth: 0, pagination: false, where: { filename: { in: earlier.flatMap(({ item }) => item.photos.map(({ file }) => `${file}.jpg`)) } }, select: { filename: true } })
+  const originalIds = new Map(originals.docs.map((doc) => [doc.filename, doc.id]))
+  for (const { item, photos, views } of earlier) {
+    const doc = existing.docs.find((product) => product.slug === item.slug)
+    const [variant, ...others] = doc?.variants ?? []
+    const shipped = item.photos.map(({ file }) => originalIds.get(`${file}.jpg`))
+    const current = (variant?.images ?? []).map(relationId)
+    if (!doc?.sampleData || !variant || others.length > 0 || current.join() !== shipped.join()) continue
+    const functionViews = views.flatMap((view) => {
+      const image = images.get(view.file)
+      return image ? [{ label: view.label, caption: view.caption, image }] : []
+    })
+    studio.set(item.slug, { variants: [{ ...variant, images: [...photos.flatMap(({ file }) => images.get(file) ?? []), ...current] }], functionViews: functionViews.length > 0 ? functionViews : (doc.functionViews ?? []) })
+    if (doc._status !== 'published') continue
+    await payload.update({ collection: 'products', id: doc.id, data: studio.get(item.slug)!, context: { ...context } })
+    done.push(`zdjęcia studyjne: ${item.slug}`)
+  }
+
+  // --- Meble, które czekały w szkicach na zdjęcia albo wymiary ---
+  for (const item of FURNITURE) {
+    const doc = existing.docs.find((product) => product.slug === item.slug)
+    if (!doc?.sampleData || doc._status === 'published') continue
+    const luna = item.slug === LUNA_SLUG && !doc.variants?.length
+    if (!luna && !doc.variants?.some((variant) => variant.images?.length)) continue
+    const price = doc.price ?? item.price
+    if (!price) continue
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      data: {
+        price,
+        ...studio.get(item.slug),
+        ...(luna ? { featured: true, variants: [{ name: LUNA_COLOR.name, swatchColor: LUNA_COLOR.swatch, images: LUNA_COLOR.photos.flatMap(({ file }) => images.get(file) ?? []), available: true }] } : {}),
+        _status: 'published',
+      },
+      context: { ...context },
+    })
+    done.push(`w sklepie: ${item.slug}`)
+  }
+
+  // --- Strona główna: ten sam narożnik na zdjęciu studyjnym, o ile nikt nie zmienił zdjęcia w panelu ---
+  const homepage = await payload.findGlobal({ slug: 'homepage', depth: 1 })
+  const heroImage = images.get(STUDIO_HERO.to)
+  if (heroImage && typeof homepage.hero?.image === 'object' && homepage.hero.image?.filename === `${STUDIO_HERO.from}.jpg`) {
+    await payload.updateGlobal({ slug: 'homepage', data: { hero: { ...homepage.hero, image: heroImage } }, context: { ...context } })
+    done.push('zdjęcie główne strony startowej')
+  }
+
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })
   return done
 }
 

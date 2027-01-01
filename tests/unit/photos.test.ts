@@ -4,7 +4,9 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import list from '@/lib/photoList.json'
-import { isOwnPhoto, ownPhotoUrl, photoLoader } from '@/lib/photos'
+import { isOwnPhoto, isStudioPhoto, ownPhotoUrl, photoLoader } from '@/lib/photos'
+import { SEED_VERSION } from '@/seed/data'
+import { STUDIO } from '@/seed/studio'
 
 const MEDIA = path.resolve(process.cwd(), 'seed', 'media')
 
@@ -39,5 +41,19 @@ describe('zdjęcia podawane przez sklep', () => {
     expect(isOwnPhoto('https://x.public.blob.vercel-storage.com/sofa.jpg')).toBe(false)
     expect(isOwnPhoto('/api/media/file/sofa.jpg')).toBe(false)
     expect(isOwnPhoto('/zdjecia/1600/sofa.jpg')).toBe(true)
+  })
+
+  it('odróżnia wizualizacje od fotografii', () => {
+    expect(isStudioPhoto('/zdjecia/1600/altezza-2-studio-skosl.jpg')).toBe(true)
+    expect(isStudioPhoto('/zdjecia/1600/plasa-studio-kobalt-spanie.jpg')).toBe(true)
+    expect(isStudioPhoto('/zdjecia/1600/altezza-2-01.jpg')).toBe(false)
+    expect(isStudioPhoto('/zdjecia/1600/monza-xl-plansza.jpg')).toBe(false)
+    expect(isStudioPhoto('https://przyklad.pl/sofa-studio-skos.jpg')).toBe(false)
+    // Każdy plik z wizualizacją w projekcie należy do któregoś modelu.
+    const files = Object.keys(list).filter((name) => isStudioPhoto(`/zdjecia/1600/${name}`)).sort()
+    const planned = Object.entries(STUDIO).flatMap(([stem, { shots, colors = {} }]) => [...shots.map((shot) => `${stem}-studio-${shot}.jpg`), ...Object.values(colors).flatMap(([color, more]) => more.map((shot) => `${stem}-studio-${color}-${shot}.jpg`))])
+    expect(files.filter((name) => !planned.includes(name))).toEqual([])
+    // Meble z tymi zdjęciami wchodzą do sklepu w aktualizacji 11 i wtedy komplet musi już być na miejscu.
+    if (SEED_VERSION >= 11) expect(files).toEqual(planned.sort())
   })
 })

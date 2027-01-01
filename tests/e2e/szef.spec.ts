@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 
 import { codeAt, stepOf } from '../../src/lib/security/totp'
-import { adminHeaders, collectPageErrors, expectAccessible, placeOrder, ready, testCustomer } from './helpers'
+import { adminHeaders, collectPageErrors, expectAccessible, placeOrder, ready, signInAdmin, testCustomer } from './helpers'
 
 /** Konto szefa: logowanie z kodem z telefonu, plan pracy, ludzie, kampanie, inwestycje, kopia danych. */
 
@@ -156,8 +156,16 @@ test.describe('konto szefa', () => {
     orderNumber = order.orderNumber
     expect((await request.patch(`/api/orders/${order.id}`, { headers, data: { status: 'confirmed' } })).ok()).toBe(true)
 
-    await page.goto('/praca/plan')
     const task = page.getByRole('listitem').filter({ hasText: orderNumber })
+    // W weekend i święto pierwsze zadanie wypada w najbliższy dzień pracy.
+    const openPlan = async () => {
+      await page.goto('/praca/plan')
+      await expect(async () => {
+        if (!(await task.isVisible())) await page.goto((await page.getByRole('link', { name: 'Następny dzień' }).getAttribute('href')) ?? '')
+        await expect(task).toBeVisible({ timeout: 1000 })
+      }).toPass({ timeout: 25_000 })
+    }
+    await openPlan()
     await expect(task).toContainText('Zamówienie tkaniny i materiałów')
     await quiet(page, 'plan: dzień')
     await (await ready(task.getByRole('combobox'))).selectOption({ label: worker.name })
@@ -171,7 +179,7 @@ test.describe('konto szefa', () => {
     const context = await browser.newContext({ ...info.project.use })
     const work = await context.newPage()
     await login(work, worker.login, worker.password)
-    await expect(work.getByRole('heading', { name: 'Plan na dziś' })).toBeVisible()
+    await expect(work.getByRole('heading', { name: /^(Plan na dziś|Najbliższy plan)/ })).toBeVisible()
     const mine = work.getByRole('listitem').filter({ hasText: orderNumber })
     await expect(mine).toContainText('Zamówienie tkaniny i materiałów')
     // Pracownik widzi, co ma zrobić, ale nie dla kogo i nie za ile.
@@ -183,8 +191,8 @@ test.describe('konto szefa', () => {
     await expect(mine.getByRole('button', { name: /^Cofnij/ })).toBeVisible()
     await context.close()
 
-    await page.goto('/praca/plan')
-    await expect(page.getByRole('listitem').filter({ hasText: orderNumber }).getByRole('button', { name: /^Cofnij/ })).toBeVisible()
+    await openPlan()
+    await expect(task.getByRole('button', { name: /^Cofnij/ })).toBeVisible()
     await page.goto('/praca/plan?widok=zamowienia')
     await expect(page.getByRole('main')).toContainText('Rozkrój')
     expect((await request.patch(`/api/orders/${order.id}`, { headers, data: { status: 'cancelled' } })).ok()).toBe(true)
@@ -256,4 +264,36 @@ test.describe('konto szefa', () => {
     const me = ((await (await request.get(`/api/users?where[email][equals]=${encodeURIComponent(email)}`, { headers })).json()) as { docs: Array<{ id: number }> }).docs[0]!
     expect((await request.delete(`/api/users/${me.id}`, { headers })).ok()).toBe(true)
   })
+})
+
+test('wymiary: mebel „Wkrótce” po wpisaniu trzech liczb trafia do sprzedaży', async ({ browser, page, request }, info) => {
+  const { slug, title } = info.project.name === 'telefon' ? { slug: 'fotel-contessa', title: 'Fotel uszak Contessa' } : { slug: 'krzeslo-conca', title: 'Krzesło tapicerowane Conca' }
+  // Powtórzony test zaczyna od mebla bez wymiarów.
+  const headers = await adminHeaders(request)
+  const { docs } = (await (await request.get(`/api/products?where[slug][equals]=${slug}&depth=0`, { headers })).json()) as { docs: Array<{ id: number }> }
+  expect((await request.patch(`/api/products/${docs[0]?.id}`, { headers, data: { dimensions: { width: null, depth: null, height: null } } })).status()).toBe(200)
+
+  await page.goto(`/produkt/${slug}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+  await expect(page.getByText('Wkrótce w sprzedaży').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /koszyka/ })).toHaveCount(0)
+
+  const owner = await browser.newContext({ ...info.project.use })
+  await signInAdmin(owner.request)
+  const panel = await owner.newPage()
+  await panel.goto('/praca/wymiary')
+  const form = panel.getByRole('form', { name: title })
+  await (await ready(form.getByLabel('Szerokość'))).fill('78')
+  await quiet(panel, 'wymiary')
+  await form.getByLabel('Głębokość').fill('82')
+  await expect(form.getByRole('button')).toBeDisabled()
+  await form.getByLabel('Wysokość').fill('101')
+  await form.getByRole('button', { name: `Zapisz wymiary: ${title}` }).click()
+  await expect(panel.getByText('Ten mebel można już kupić.')).toBeVisible()
+  await expect(form).toHaveCount(0)
+  await owner.close()
+
+  await page.reload()
+  await expect(page.getByText('78 × 82 × 101 cm').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /koszyka/ }).first()).toBeVisible()
 })

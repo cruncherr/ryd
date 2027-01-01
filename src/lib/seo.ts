@@ -1,4 +1,4 @@
-import { articlePath, asCategory, asMedia, deliverySizeOf, productPath, variantImages } from '@/lib/catalog'
+import { articlePath, asCategory, asMedia, deliverySizeOf, isPurchasable, productPath, variantImages } from '@/lib/catalog'
 import { deliveryFrom } from '@/lib/cart/totals'
 import { configOptions, shownPrice, sizeQuery, versionLabel } from '@/lib/configurator'
 import { effectivePrice, fromGrosze, isOnSale, toGrosze } from '@/lib/money'
@@ -137,7 +137,7 @@ export function productJsonLd(
       priceCurrency: 'PLN',
       // Cena promocyjna z terminem — wyszukiwarka wie, do kiedy obowiązuje.
       priceValidUntil: isOnSale(product) && product.saleEndsAt ? product.saleEndsAt.slice(0, 10) : undefined,
-      availability: AVAILABILITY_URL[product.availability],
+      availability: AVAILABILITY_URL[isPurchasable(product) ? product.availability : 'unavailable'],
       itemCondition: 'https://schema.org/NewCondition',
       seller: sellerReference(settings),
       shippingDetails:

@@ -6,6 +6,9 @@ export const PHOTO_WIDTHS = [256, 480, 828, 1200]
 
 export const isOwnPhoto = (src: unknown): src is string => typeof src === 'string' && OWN.test(src)
 
+/** Zdjęcie studyjne, czyli wizualizacja modelu (src/seed/studio.ts), a nie fotografia. */
+export const isStudioPhoto = (src: unknown): boolean => isOwnPhoto(src) && /-studio-[a-z-]+\.(?:jpg|webp)$/.test(src)
+
 /** Najmniejszy gotowy plik, który wystarczy na podaną szerokość. */
 export function photoLoader({ src, width }: { src: string; width: number }): string {
   const [, full, name] = OWN.exec(src) ?? []

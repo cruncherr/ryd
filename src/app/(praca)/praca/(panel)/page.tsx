@@ -31,7 +31,10 @@ export default async function DayPage({ searchParams }: PageProps<'/praca'>) {
     }),
     date === now ? loadSchedule(payload, now) : null,
   ])
-  const mine = (schedule?.plan.tasks ?? []).filter((task) => task.person?.id === employee.id && task.days.includes(now))
+  const own = (schedule?.plan.tasks ?? []).filter((task) => task.person?.id === employee.id)
+  // W dzień wolny pokazujemy najbliższy dzień pracy, żeby było wiadomo, co czeka.
+  const planDay = own.some((task) => task.days.includes(now)) ? now : own.flatMap((task) => task.days).filter((item) => item > now).sort()[0]
+  const mine = planDay ? own.filter((task) => task.days.includes(planDay)) : []
   const day = found.docs[0]
   const entries = day?.entries ?? []
   const extras = day?.extras ?? []
@@ -77,7 +80,7 @@ export default async function DayPage({ searchParams }: PageProps<'/praca'>) {
       {mine.length > 0 && (
         <section aria-labelledby="plan" className="mt-8">
           <h2 className="display-4" id="plan">
-            Plan na dziś
+            {planDay === now ? 'Plan na dziś' : `Najbliższy plan: ${dayLabel(planDay ?? now)}`}
           </h2>
           <ul className="mt-3 divide-y divide-line border-y border-line">
             {mine.map((task) => {
@@ -89,7 +92,7 @@ export default async function DayPage({ searchParams }: PageProps<'/praca'>) {
                     <p className="text-sm text-ink-soft">
                       {task.order.title} · {task.order.number}
                     </p>
-                    {!task.done && (task.late ? <p className="text-sm font-medium text-danger">To zadanie jest opóźnione</p> : task.to > now && <p className="text-sm text-ink-soft">do {shortDayLabel(task.to)}</p>)}
+                    {!task.done && (task.late ? <p className="text-sm font-medium text-danger">To zadanie jest opóźnione</p> : task.to > (planDay ?? now) && <p className="text-sm text-ink-soft">do {shortDayLabel(task.to)}</p>)}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {task.done ? (
