@@ -24,6 +24,9 @@ type Model = Omit<Furniture, 'photos' | 'views' | 'usage' | 'safety' | 'colors' 
 
 const SEATS: Category[] = ['fotele', 'krzesla']
 
+/** Ujęcie, na którym widać tylko kawałek mebla. Poznajemy je po opisie zdjęcia. */
+export const isCloseUp = (alt: string) => /(^|[:,] )zbliżenie/i.test(alt)
+
 export function model({ stem, colors, moving, ...item }: Model): Furniture {
   const file = (number: number) => `${stem}-${String(number).padStart(2, '0')}`
   const texts = item.category === 'lozka' ? [USAGE_BED, SAFETY_BED] : moving && !SEATS.includes(item.category) ? [USAGE_SLEEPER, SAFETY_SLEEPER] : [USAGE_SEAT, moving ? SAFETY_SLEEPER : SAFETY_SEAT]
@@ -31,7 +34,8 @@ export function model({ stem, colors, moving, ...item }: Model): Furniture {
     name,
     swatch,
     // Zdjęcia studyjne (gdy są włączone) otwierają galerię, a za nimi są prawdziwe zdjęcia mebla.
-    photos: [...studioPhotos(stem, item.title, name, index === 0), ...shots.map(([number, alt]) => ({ file: file(number), alt: `${item.title}, ${name.toLowerCase()}: ${alt}` }))],
+    // W galerii mebel jest zawsze cały; zbliżenia (`isCloseUp`) pokazuje podpisana plansza.
+    photos: [...studioPhotos(stem, item.title, name, index === 0), ...shots.filter(([, alt]) => !isCloseUp(alt)).map(([number, alt]) => ({ file: file(number), alt: `${item.title}, ${name.toLowerCase()}: ${alt}` }))],
   }))
   // Plansza z widokami i funkcjami zamyka galerię pierwszego koloru.
   const board = { file: `${stem}-plansza`, alt: `${item.title}: widoki, funkcje i detale na jednej planszy` }
@@ -51,6 +55,7 @@ const STORAGE = { title: 'Pojemnik na pościel', text: 'Kołdra i poduszki chowa
 const SLEEPING = { label: 'Funkcja spania', value: 'tak' }
 const STORED = { label: 'Pojemnik na pościel', value: 'tak' }
 const NO_MATTRESS = { label: 'Materac', value: 'nie jest w cenie' }
+const VISUALS = { label: 'Zdjęcia', value: 'wizualizacje modelu' }
 const CORNER_MATCHES = ['pufa-voss', 'stoliki-kawowe-ask']
 export const CHAIR_MATCHES = ['stol-ask-160x90']
 
@@ -323,7 +328,7 @@ export const OWN_MODELS: Furniture[] = [
     shortDescription: 'Pikowany narożnik z miękkimi zagłówkami i spaniem. Pokazujemy go w trzech kolorach.',
     price: 4890,
     colors: [
-      { name: 'Petrol', swatch: '#23445C', shots: [[1, 'widok pod kątem'], [2, 'rozłożony do spania'], [6, 'zbliżenie pikowanego siedziska'], [7, 'zbliżenie nóżek']] },
+      { name: 'Petrol', swatch: '#23445C', shots: [[1, 'widok pod kątem'], [2, 'rozłożony do spania'], [8, 'widok z góry od strony szezlonga'], [6, 'zbliżenie pikowanego siedziska'], [7, 'zbliżenie nóżek']] },
       { name: 'Kobaltowy', swatch: '#2F367B', shots: [[3, 'widok pod kątem'], [4, 'rozłożony do spania']] },
       { name: 'Szarobrązowy', swatch: '#6E695E', shots: [[5, 'widok pod kątem, szezlong po lewej']] },
     ],
@@ -485,7 +490,7 @@ export const OWN_MODELS: Furniture[] = [
     title: 'Narożnik Modulo Soft z pufą',
     shortDescription: 'Szenilowy narożnik z dużą pufą i luźnymi poduszkami w komplecie. Układasz go tak, jak chcesz odpoczywać.',
     price: 6490,
-    colors: [{ name: 'Grafitowy melanż', swatch: '#5B656C', shots: [[1, 'narożnik z pufą i poduszkami'], [2, 'zbliżenie siedziska i poduszek'], [3, 'zbliżenie pufy']] }],
+    colors: [{ name: 'Grafitowy melanż', swatch: '#5B656C', shots: [[1, 'narożnik z pufą i poduszkami'], [4, 'widok od strony boku, pufa z przodu'], [5, 'widok z góry, pufa z przodu'], [2, 'zbliżenie siedziska i poduszek'], [3, 'zbliżenie pufy']] }],
     side: 'left',
     features: [
       { title: 'Duża pufa w komplecie', text: 'Podnóżek, dodatkowe miejsce albo przedłużenie siedziska.' },
@@ -497,8 +502,44 @@ export const OWN_MODELS: Furniture[] = [
     sortOrder: 31,
     matches: ['stoliki-kawowe-ask'],
   }),
+  model({
+    slug: 'naroznik-ambra',
+    stem: 'ambra',
+    category: 'narozniki',
+    title: 'Narożnik Ambra',
+    shortDescription: 'Niski, szeroki narożnik w ciepłym, bursztynowym kolorze. Luźne poduchy układasz tak, jak chcesz odpoczywać.',
+    price: 6990,
+    colors: [{ name: 'Bursztynowy', swatch: '#C97C32', shots: [[1, 'widok pod kątem']] }],
+    side: 'right',
+    features: [
+      { title: 'Luźne poduchy', text: 'Przesuwasz je tam, gdzie akurat siedzisz.' },
+      { title: 'Otwarty koniec', text: 'Z prawej strony nie ma boku, więc wygodnie się położysz i wyciągniesz nogi.' },
+      { title: 'Szeroki, niski bok', text: 'Oprzesz na nim rękę albo odłożysz książkę.' },
+    ],
+    description: 'Ambra jest niska, prosta i bardzo szeroka. Stoi na cofniętym, czarnym cokole, więc wygląda, jakby unosiła się nad podłogą. Ciepły, bursztynowy kolor sam wystarczy za ozdobę salonu.',
+    specs: [{ label: 'Poduszki', value: 'luźne' }, { label: 'Podstawa', value: 'czarny cokół' }, VISUALS],
+    sortOrder: 59,
+    matches: ['stoliki-kawowe-ask'],
+  }),
 
   // --- Łóżka ---
+  model({
+    slug: 'lozko-duetto',
+    stem: 'duetto',
+    category: 'lozka',
+    title: 'Łóżko tapicerowane Duetto',
+    shortDescription: 'Dwie tkaniny w jednym łóżku: jasny zagłówek i cztery grafitowe wałki. Gruba, miękka rama dookoła.',
+    price: 3290,
+    colors: [{ name: 'Beżowy i grafitowy', swatch: '#C9B8A4', shots: [[1, 'widok pod kątem'], [2, 'widok z przodu'], [3, 'ustawione w sypialni']] }],
+    features: [
+      { title: 'Zagłówek z dwóch części', text: 'Gładka, jasna część łączy się z pionowymi, grafitowymi wałkami.' },
+      { title: 'Miękka rama', text: 'Gruba i zaokrąglona, bez ostrych krawędzi.' },
+      { title: 'Niskie, czarne nóżki', text: 'Prawie ich nie widać, więc łóżko wygląda lekko.' },
+    ],
+    description: 'Duetto łączy dwie tkaniny i dwa kształty. Zagłówek jest szerszy od materaca, a jego grafitowa część przyciąga wzrok od progu. Materac i pościel ze zdjęcia dobierasz osobno.',
+    specs: [NO_MATTRESS, { label: 'Zagłówek', value: 'dwie tkaniny' }, { label: 'Nóżki', value: 'niskie, czarne' }, VISUALS],
+    sortOrder: 60,
+  }),
   model({
     slug: 'lozko-savona',
     stem: 'savona',
@@ -710,8 +751,6 @@ export const LUNA_COLOR = {
     { file: 'luna-01', alt: 'Łóżko tapicerowane Luna, granatowe: widok pod kątem' },
     { file: 'luna-02', alt: 'Łóżko tapicerowane Luna, granatowe: stelaż z listew, widok z góry' },
     { file: 'luna-03', alt: 'Łóżko tapicerowane Luna, granatowe: widok od strony boku' },
-    { file: 'luna-04', alt: 'Łóżko tapicerowane Luna, granatowe: zbliżenie zagłówka z pionowymi panelami' },
-    { file: 'luna-05', alt: 'Łóżko tapicerowane Luna, granatowe: zbliżenie paneli z przodu' },
     { file: 'luna-plansza', alt: 'Łóżko tapicerowane Luna: widoki i detale na jednej planszy' },
   ],
 }

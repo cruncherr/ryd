@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CATALOG, ROOM_IMAGES } from '@/seed/catalog'
 import { FURNITURE, isComplete, REPLACED_SAMPLES } from '@/seed/furniture'
-import { LUNA_COLOR, OWN_MODELS } from '@/seed/ownModels'
+import { isCloseUp, LUNA_COLOR, OWN_MODELS } from '@/seed/ownModels'
 import { PARTNER_CHAIRS } from '@/seed/partnerChairs'
 
 /** Brak zdjęcia zatrzymałby publikację sklepu w połowie wgrywania produktów. */
@@ -25,6 +25,13 @@ describe('prawdziwe meble', () => {
     expect(FURNITURE.flatMap((item) => item.matches ?? []).filter((slug) => REPLACED_SAMPLES.includes(slug))).toEqual([])
   })
 
+  it('w galerii mebel jest zawsze cały, bez zbliżeń', () => {
+    const shots = [...FURNITURE, ...OWN_MODELS, ...PARTNER_CHAIRS].flatMap((item) => [...item.photos, ...(item.colors ?? []).flatMap((color) => color.photos)])
+    expect([...shots, ...LUNA_COLOR.photos].filter(({ alt }) => isCloseUp(alt))).toEqual([])
+    expect(isCloseUp('Sofa Perla, szary: zbliżenie nóżek')).toBe(true)
+    expect(isCloseUp('Sofa Perla, szary: widok pod kątem')).toBe(false)
+  })
+
   it('teksty mieszczą się w polach panelu', () => {
     for (const item of [...FURNITURE, ...OWN_MODELS, ...PARTNER_CHAIRS]) {
       expect(item.shortDescription.length, item.slug).toBeLessThanOrEqual(240)
@@ -38,7 +45,7 @@ describe('prawdziwe meble', () => {
 
   it('modele z ankiety mają cenę, własną nazwę i miejsce na liście', () => {
     const all = [...FURNITURE, ...OWN_MODELS, ...PARTNER_CHAIRS]
-    expect(OWN_MODELS).toHaveLength(32)
+    expect(OWN_MODELS).toHaveLength(34)
     expect(new Set(all.map((item) => item.slug)).size).toBe(all.length)
     expect(new Set(all.map((item) => item.sortOrder)).size).toBe(all.length)
     for (const item of [...OWN_MODELS, ...PARTNER_CHAIRS]) {

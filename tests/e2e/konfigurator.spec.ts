@@ -88,7 +88,8 @@ test.describe('konfigurator', () => {
     const errors = collectPageErrors(page)
     await page.goto('/sklep/lozka')
     await expect(page.getByRole('heading', { level: 1, name: 'Łóżka tapicerowane' })).toBeVisible()
-    await expect(page.locator('main article')).toHaveCount(9)
+    // Liczba łóżek rośnie z ofertą, więc sprawdzamy tylko, że lista nie jest skrócona.
+    expect(await page.locator('main article').count()).toBeGreaterThanOrEqual(10)
     await expectAccessible(page, 'kategoria łóżek')
 
     await page.locator('main article a', { hasText: 'Molde' }).first().click()

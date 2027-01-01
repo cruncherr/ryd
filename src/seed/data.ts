@@ -215,7 +215,6 @@ Rozkładanie zajmuje chwilę — siedzisko wysuwa się do przodu, a oparcie kła
         { file: 'oslo-04', alt: 'Narożnik Oslo bez poduch oparcia, widok z góry' },
         { file: 'oslo-05', alt: 'Narożnik Oslo rozłożony do spania, widok z góry' },
         { file: 'oslo-06', alt: 'Narożnik Oslo z otwartymi pojemnikami na pościel pod siedziskiem i w szezlongu' },
-        { file: 'oslo-07', alt: 'Zbliżenie siedziska i szezlonga narożnika Oslo z wypustką na krawędziach' },
       ],
     },
     functionViews: [
@@ -671,7 +670,7 @@ export const HOMEPAGE_V4 = {
 /* ---------- Standardowe wymiary i łóżka (dane przykładowe — do sprawdzenia w panelu) ---------- */
 
 /** Numer najnowszej jednorazowej aktualizacji danych startowych (patrz `upgradeSeed`). */
-export const SEED_VERSION = 12
+export const SEED_VERSION = 13
 
 /** Wspólne dane techniczne łóżek; zdjęcia to wizualizacje, więc mówimy o tym wprost. */
 const BED_SPECS = [
@@ -684,7 +683,6 @@ const bedImages = (file: string, name: string, color: string): SeedImage[] => [
   { file: `${file}-01`, alt: `Łóżko ${name} w kolorze ${color}, widok pod kątem z prawej strony` },
   { file: `${file}-02`, alt: `Łóżko ${name} w kolorze ${color}, widok z przodu` },
   { file: `${file}-03`, alt: `Łóżko ${name} w kolorze ${color}, widok pod kątem z lewej strony` },
-  { file: `${file}-04`, alt: `Zbliżenie zagłówka łóżka ${name}` },
 ]
 
 export const BEDS: SeedProduct[] = [

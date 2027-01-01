@@ -74,7 +74,7 @@ import {
   TOPPER_CATEGORY,
 } from './mattresses'
 import { ANNOUNCEMENT_V12, DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10, SHIPPING_V10, STAGES } from './offer'
-import { LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
+import { isCloseUp, LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
 import { PARTNER_CHAIRS } from './partnerChairs'
 import { STUDIO_EARLIER, STUDIO_HERO, STUDIO_LIVE, studioPhotos, studioViews } from './studio'
 import { syncPlans } from './plans'
@@ -640,6 +640,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await upgradeToOwnOffer(payload)))
   done.push(...(await upgradeToOwnModels(payload)))
   done.push(...(await upgradeToPartnerChairs(payload)))
+  done.push(...(await upgradeToWholeViews(payload)))
   done.push(...(await syncPlans(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
@@ -1501,7 +1502,7 @@ async function upgradeToOwnModels(payload: Payload): Promise<string[]> {
 /** Jednorazowa aktualizacja nr 12: krzesła od Moskała Meble i hasło na pasku (jeśli nikt go nie zmienił). Innych produktów nie rusza. */
 async function upgradeToPartnerChairs(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 12) return []
 
   const [categories, fabrics, existing, editorConfig] = await Promise.all([
     payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false }),
@@ -1523,8 +1524,101 @@ async function upgradeToPartnerChairs(payload: Payload): Promise<string[]> {
   }
 
   const announcement = settings.announcement === SETTINGS_V10.announcement ? { announcement: ANNOUNCEMENT_V12 } : {}
-  await payload.updateGlobal({ slug: 'settings', data: { ...announcement, seedVersion: SEED_VERSION }, context: { ...context } })
+  await payload.updateGlobal({ slug: 'settings', data: { ...announcement, seedVersion: 12 }, context: { ...context } })
   return fresh.length > 0 ? [`krzesła od producenta: ${fresh.length}`] : []
+}
+
+/** Zdjęcia zrobione na nowo: ten sam mebel, wycięty z szarego tła na białe. */
+const RETAKEN: Record<string, string> = { 'bergamo-xl-01': 'bergamo-xl-04', 'bergamo-xl-02': 'bergamo-xl-05', 'bergamo-xl-03': 'bergamo-xl-06', 'lunaro-01': 'lunaro-02' }
+/** Meble, które dostały dodatkowe całe ujęcia. */
+const MORE_VIEWS = ['naroznik-modulo-soft', 'naroznik-plasa', 'naroznik-monza-xl']
+const MODELS_V13 = ['naroznik-ambra', 'lozko-duetto']
+/** Tu zbliżenie pokazuje tkaninę albo warstwy, a nie ucięty mebel. */
+const TEXTURES = ['materace', 'nakladki-na-materac']
+
+/**
+ * Jednorazowa aktualizacja nr 13: w galerii mebel jest zawsze cały, a zbliżenia zostają na podpisanej planszy.
+ * Do tego nowe ujęcia kilku narożników oraz dwa modele dodane przez właściciela. Zdjęć dodanych w panelu nie ruszamy.
+ */
+async function upgradeToWholeViews(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  const done: string[] = []
+
+  const [categories, fabrics, existing, library, editorConfig] = await Promise.all([
+    payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false }),
+    payload.find({ collection: 'fabrics', depth: 0, limit: 200, pagination: false }),
+    // Bez `select`: przy szkicach Payload gubi wtedy zdjęcia zapisane w wariantach.
+    payload.find({ collection: 'products', depth: 0, pagination: false, draft: true }),
+    payload.find({ collection: 'media', depth: 0, pagination: false, select: { filename: true, alt: true } }),
+    editorConfigFactory.default({ config: payload.config }),
+  ])
+  const categoryIds = new Map(categories.docs.map((category) => [category.slug, category.id]))
+  const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
+  const fabricIds = ALL_FABRICS.flatMap((name) => fabrics.docs.find((fabric) => fabric.name === name && fabric.active !== false)?.id ?? [])
+  const textures = TEXTURES.map((slug) => categoryIds.get(slug))
+
+  const items = new Map([...FURNITURE, ...OWN_MODELS].map((item) => [item.slug, item]))
+  const galleries = (slug: string) => {
+    const item = items.get(slug)
+    return item?.colors ?? (item?.color ? [{ ...item.color, photos: item.photos }] : [])
+  }
+  const fresh = MODELS_V13.flatMap((slug) => (productIds.has(slug) ? [] : (items.get(slug) ?? [])))
+  const retaken = new Set(Object.values(RETAKEN))
+  const images = await ensureOwnMedia(payload, [
+    ...MORE_VIEWS.flatMap((slug) => galleries(slug).flatMap((color) => color.photos)),
+    ...[...items.values()].flatMap((item) => item.photos.filter(({ file }) => retaken.has(file))),
+    ...fresh.flatMap((item) => (item.colors ?? []).flatMap((color) => color.photos)),
+  ])
+
+  const relationId = (value: unknown) => (typeof value === 'object' && value !== null ? (value as { id: number }).id : (value as number))
+  const photos = new Map(library.docs.map((doc) => [doc.id, { file: (doc.filename ?? '').replace(/\.jpg$/, ''), alt: doc.alt ?? '' }]))
+  const retake = (id: number) => images.get(RETAKEN[photos.get(id)?.file ?? ''] ?? '') ?? id
+  let changed = 0
+  for (const doc of existing.docs) {
+    if (!doc.sampleData || textures.includes(relationId(doc.category))) continue
+    const more = MORE_VIEWS.includes(doc.slug)
+    const variants = (doc.variants ?? []).map((variant) => {
+      const before = (variant.images ?? []).map(relationId)
+      const whole = before.filter((id) => !isCloseUp(photos.get(id)?.alt ?? '')).map(retake)
+      const kept = whole.length > 0 ? whole : before
+      // Dodatkowe ujęcia tylko wtedy, gdy nikt nie przestawił galerii w panelu.
+      const shipped = more ? (galleries(doc.slug).find(({ name }) => name === variant.name)?.photos ?? []).flatMap(({ file }) => images.get(file) ?? []) : []
+      return { ...variant, images: shipped.length > kept.length && shipped.filter((id) => kept.includes(id)).join() === kept.join() ? shipped : kept }
+    })
+    const views = (doc.functionViews ?? []).map((view) => ({ ...view, image: retake(relationId(view.image)) }))
+    const shippedViews = more ? (items.get(doc.slug)?.views ?? []) : []
+    const functionViews =
+      shippedViews.length > views.length && views.every((view, index) => view.label === shippedViews[index]?.label)
+        ? shippedViews.flatMap((view) => { const image = images.get(view.file); return image ? [{ label: view.label, caption: view.caption, image }] : [] })
+        : views
+    const sleeps = functionViews.length > views.length && !doc.specs?.some(({ label }) => label === 'Funkcja spania')
+    const key = (list: Array<{ images?: unknown[] | null }>, shown: Array<{ image: unknown }>) => JSON.stringify([list.map((variant) => (variant.images ?? []).map(relationId)), shown.map((view) => relationId(view.image))])
+    if (key(variants, functionViews) === key(doc.variants ?? [], doc.functionViews ?? [])) continue
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      data: { variants, functionViews, ...(sleeps ? { specs: [{ label: 'Funkcja spania', value: 'tak' }, ...(doc.specs ?? [])] } : {}) },
+      draft: doc._status !== 'published',
+      context: { ...context },
+    })
+    changed += 1
+  }
+  if (changed > 0) done.push(`galerie bez uciętych kadrów: ${changed}`)
+
+  for (const item of fresh) {
+    const category = categoryIds.get(item.category)
+    if (!category) continue
+    await payload.create({
+      collection: 'products',
+      data: { ...furnitureData(item, { category, images, fabrics: fabricIds, productIds, editorConfig }), featured: false, _status: 'published' },
+      context: { ...context },
+    })
+    done.push(`nowy model: ${item.slug}`)
+  }
+
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })
+  return done
 }
 
 /**
