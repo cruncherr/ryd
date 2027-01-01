@@ -4,6 +4,8 @@
 // Bez pakietów z node_modules, więc działa zaraz po pobraniu repozytorium.
 import { pathToFileURL } from 'node:url'
 
+import { FALLBACK_HOST, servingHost, STORE_HOST } from './adresy.mjs'
+
 const PAGES = ['/', '/sklep', '/szukaj', '/ulubione', '/tkaniny', '/koszyk', '/zamowienie', '/kontakt', '/poradnik', '/regulamin', '/dostawa-i-platnosci', '/robots.txt', '/sitemap.xml', '/admin/login']
 /** Tych danych nikt z zewnątrz nie może przeczytać. */
 const PRIVATE = ['/api/orders', '/api/messages', '/api/withdrawals', '/api/discount-codes', '/api/employees', '/api/users', '/api/payouts', '/api/reports', '/api/invoices', '/api/campaigns', '/api/proposals', '/api/audit-log', '/api/absences', '/api/plan-steps', '/api/work-days']
@@ -131,10 +133,13 @@ async function checkShop(base) {
 }
 
 async function main() {
-  const base = process.env.ADRES ?? 'https://sklep-veluro.vercel.app'
+  // Gdy domena przestanie prowadzić do sklepu, sprawdzamy adres startowy i zgłaszamy domenę jako problem.
+  const host = process.env.ADRES ? null : await servingHost(STORE_HOST)
+  const base = process.env.ADRES ?? `https://${host ?? FALLBACK_HOST}`
   const campaigns = await fetch(`${base}/api/harmonogram`, { method: 'POST' }).then((response) => response.json()).catch(() => null)
   const shop = await checkShop(base)
   const report = await open(`${base}/api/raport`)
+  if (!process.env.ADRES && !host) shop.problems.unshift(`PILNE: domena ${STORE_HOST} nie otwiera sklepu.`)
   const result = {
     adres: base,
     sprawdzono: { produkty: shop.products.length, strony: shop.pages, zdjecia: shop.images },

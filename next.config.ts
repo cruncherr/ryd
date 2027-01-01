@@ -32,8 +32,12 @@ const contentSecurityPolicy = [
 const ownHost = process.env.NEXT_PUBLIC_SERVER_URL ? URL.parse(process.env.NEXT_PUBLIC_SERVER_URL)?.host : process.env.VERCEL_PROJECT_PRODUCTION_URL
 const ownDomain = process.env.VERCEL && ownHost && !ownHost.endsWith('.vercel.app') ? ownHost : null
 
+// Znacznik tej budowy. Budowa działa w kilku procesach, a każdy czyta ten plik od nowa — znacznik ustawia pierwszy, reszta go dziedziczy.
+process.env.BUILD_STAMP ??= String(Date.now())
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { BUILD_STAMP: process.env.BUILD_STAMP },
   ...(allowedFormOrigins.length > 0 ? { experimental: { serverActions: { allowedOrigins: allowedFormOrigins } } } : {}),
   images: {
     formats: ['image/avif', 'image/webp'],

@@ -11,8 +11,8 @@ import type {
  */
 async function revalidateSite(): Promise<void> {
   try {
-    const { revalidatePath } = await import('next/cache')
-    revalidatePath('/', 'layout')
+    const { refreshSite } = await import('@/lib/sharedQuery')
+    refreshSite()
   } catch {
     // Poza serwerem Next.js (np. skrypt seed) nie ma czego odświeżać.
   }

@@ -51,6 +51,11 @@ const dirname = path.dirname(filename)
 const databaseUrl =
   process.env.DATABASE_URI || process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
 
+// Na Vercelu przy większym ruchu działa naraz wiele kopii sklepu i każda ma własne połączenia z bazą. Przy domyślnych 10
+// na kopię małej bazie brakowało pamięci i zapytania kończyły się błędem. Mniej niż 6 to za mało:
+// Payload trzyma jedno na stałe, a przy niektórych zapisach potrzebuje dwóch naraz.
+const poolMax = Number(process.env.DATABASE_POOL_MAX) || (process.env.VERCEL ? 6 : 10)
+
 const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM)
 const smtpPort = Number(process.env.SMTP_PORT || 587)
 
@@ -86,6 +91,9 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: databaseUrl,
+      max: poolMax,
+      // Lepszy czytelny błąd po 20 sekundach niż strona, która czeka bez końca.
+      connectionTimeoutMillis: 20_000,
     },
     migrationDir: path.resolve(dirname, 'migrations'),
     // Tabele tworzą się „same” wyłącznie podczas pracy nad sklepem na własnym komputerze (pnpm dev).

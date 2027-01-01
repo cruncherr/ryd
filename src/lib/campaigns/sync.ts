@@ -100,8 +100,8 @@ function start(payload: Payload): Promise<SyncResult> {
       // Coś się nie zapisało: następna wizyta w sklepie spróbuje od razu, bez czekania 20 minut.
       if (result.failed > 0) last = 0
       if (result.changed > 0) {
-        const { revalidatePath } = await import('next/cache')
-        revalidatePath('/', 'layout')
+        const { refreshSite } = await import('@/lib/sharedQuery')
+        refreshSite()
       }
       return result
     })

@@ -1,12 +1,13 @@
 import { cache } from 'react'
 
 import { getPayloadClient } from '@/lib/payload'
+import { sharedQuery } from '@/lib/sharedQuery'
 import type { Article, Category, Fabric, Homepage, Page, Product, Setting, ShippingMethod } from '@/payload-types'
 
 /**
  * Zapytania sklepu do bazy. Każde korzysta z publicznych uprawnień (overrideAccess: false),
  * więc klient nigdy nie zobaczy szkicu produktu ani wyłączonej metody dostawy.
- * `cache` z Reacta usuwa powtórzenia w obrębie jednego wyświetlenia strony.
+ * `cache` z Reacta usuwa powtórzenia w obrębie jednego wyświetlenia strony, a `sharedQuery` pamięta duże listy między stronami.
  */
 
 export const getSettings = cache(async (): Promise<Setting> => {
@@ -35,8 +36,9 @@ export function parseSort(value: string | string[] | undefined): ProductSort {
   return candidate && candidate in SORTS ? (candidate as ProductSort) : 'domyslnie'
 }
 
-export const getProducts = cache(
-  async (options: { categoryId?: number; sort?: ProductSort; featuredOnly?: boolean } = {}): Promise<Product[]> => {
+const loadProducts = sharedQuery(
+  'produkty',
+  async (categoryId: number | null, sort: ProductSort, featuredOnly: boolean): Promise<Product[]> => {
     const payload = await getPayloadClient()
     const result = await payload.find({
       collection: 'products',
@@ -46,17 +48,23 @@ export const getProducts = cache(
       limit: 500,
       pagination: false,
       overrideAccess: false,
-      sort: SORTS[options.sort ?? 'domyslnie'],
+      sort: SORTS[sort],
       where: {
         and: [
           { _status: { equals: 'published' } },
-          ...(options.categoryId ? [{ category: { equals: options.categoryId } }] : []),
-          ...(options.featuredOnly ? [{ featured: { equals: true } }] : []),
+          ...(categoryId ? [{ category: { equals: categoryId } }] : []),
+          ...(featuredOnly ? [{ featured: { equals: true } }] : []),
         ],
       },
     })
     return result.docs
   },
+)
+
+/** Lista do wyświetlania. Ceny do zamówienia liczy lib/cart/pricing.ts — zawsze prosto z bazy. */
+export const getProducts = cache(
+  (options: { categoryId?: number; sort?: ProductSort; featuredOnly?: boolean } = {}): Promise<Product[]> =>
+    loadProducts(options.categoryId ?? null, options.sort ?? 'domyslnie', options.featuredOnly === true),
 )
 
 export const getProductBySlug = cache(async (slug: string): Promise<Product | null> => {
@@ -89,7 +97,7 @@ export const getProductsByIds = cache(async (ids: number[]): Promise<Product[]> 
 })
 
 /** Kategorie, które mają co najmniej jeden opublikowany produkt. */
-export const getCategories = cache(async (): Promise<Array<Category & { productCount: number }>> => {
+export const getCategories = cache(sharedQuery('kategorie', async (): Promise<Array<Category & { productCount: number }>> => {
   const payload = await getPayloadClient()
   const [categories, products] = await Promise.all([
     payload.find({
@@ -120,7 +128,7 @@ export const getCategories = cache(async (): Promise<Array<Category & { productC
   return categories.docs
     .map((category) => ({ ...category, productCount: counts.get(category.id) ?? 0 }))
     .filter((category) => category.productCount > 0)
-})
+}))
 
 export const getCategoryBySlug = cache(async (slug: string): Promise<Category | null> => {
   const payload = await getPayloadClient()

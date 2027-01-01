@@ -1,6 +1,7 @@
-import type { CollectionConfig, GlobalConfig, PayloadRequest } from 'payload'
+import type { CollectionConfig, GlobalConfig, Payload, PayloadRequest } from 'payload'
 
-import { logEvent } from '@/lib/security/log'
+import { runAfterResponse } from '@/lib/afterResponse'
+import { logEvent, type AuditEvent } from '@/lib/security/log'
 
 /**
  * Dopisuje do dziennika każdą zmianę zrobioną przez zalogowaną osobę w panelu albo przez API.
@@ -17,6 +18,12 @@ const who = (req: PayloadRequest): string | null => {
   const name = 'name' in user && typeof user.name === 'string' && user.name.trim() ? user.name.trim() : null
   return name ?? ('email' in user && user.email ? String(user.email) : `konto ${user.id}`)
 }
+
+/**
+ * Wpis powstaje dopiero po zapisaniu zmiany. Gdyby czekał na niego w jej trakcie, jedna zmiana zajmowałaby naraz
+ * dwa połączenia z bazą i przy większym ruchu zmiany czekałyby na siebie nawzajem bez końca.
+ */
+const logLater = (payload: Payload, event: AuditEvent): void => runAfterResponse(payload, () => logEvent(payload, event))
 
 type Doc = Record<string, unknown>
 
@@ -52,7 +59,7 @@ export const withAudit = (collections: CollectionConfig[]): CollectionConfig[] =
             const fields = operation === 'update' ? changedFields(previousDoc as Doc, doc as Doc) : []
             if (operation === 'update' && fields.length === 0) return doc
             const verb = operation === 'create' ? 'dodano' : `zmieniono: ${fields.slice(0, 8).join(', ')}${fields.length > 8 ? '…' : ''}`
-            await logEvent(req.payload, { who: actor, what: `${label} „${nameOf(doc as Doc, title)}” — ${verb}`, kind: config.slug === 'users' ? 'security' : 'change' })
+            logLater(req.payload, { who: actor, what: `${label} „${nameOf(doc as Doc, title)}” — ${verb}`, kind: config.slug === 'users' ? 'security' : 'change' })
             return doc
           },
         ],
@@ -60,7 +67,7 @@ export const withAudit = (collections: CollectionConfig[]): CollectionConfig[] =
           ...(config.hooks?.afterDelete ?? []),
           async ({ doc, req }) => {
             const actor = who(req)
-            if (actor) await logEvent(req.payload, { who: actor, what: `${label} „${nameOf(doc as Doc, title)}” — usunięto`, kind: config.slug === 'users' ? 'security' : 'change' })
+            if (actor) logLater(req.payload, { who: actor, what: `${label} „${nameOf(doc as Doc, title)}” — usunięto`, kind: config.slug === 'users' ? 'security' : 'change' })
             return doc
           },
         ],
@@ -71,7 +78,7 @@ export const withAudit = (collections: CollectionConfig[]): CollectionConfig[] =
                 ...(config.hooks?.afterLogin ?? []),
                 async ({ user, req }) => {
                   const actor = who({ ...req, user } as PayloadRequest) ?? label
-                  await logEvent(req.payload, { who: actor, what: 'Logowanie szefa', kind: 'login' })
+                  logLater(req.payload, { who: actor, what: 'Logowanie szefa', kind: 'login' })
                   return user
                 },
               ],
@@ -92,7 +99,7 @@ export const withGlobalAudit = (globals: GlobalConfig[]): GlobalConfig[] =>
           const actor = who(req)
           const fields = actor ? changedFields(previousDoc as Doc, doc as Doc) : []
           if (actor && fields.length > 0) {
-            await logEvent(req.payload, { who: actor, what: `${typeof config.label === 'string' ? config.label : config.slug} — zmieniono: ${fields.slice(0, 8).join(', ')}`, kind: 'change' })
+            logLater(req.payload, { who: actor, what: `${typeof config.label === 'string' ? config.label : config.slug} — zmieniono: ${fields.slice(0, 8).join(', ')}`, kind: 'change' })
           }
           return doc
         },
