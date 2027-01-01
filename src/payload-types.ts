@@ -390,6 +390,10 @@ export interface Product {
    */
   resale?: boolean | null;
   /**
+   * Np. KR-76. Widzisz go tylko Ty: w panelu i na liście „Zamów u dostawcy”.
+   */
+  supplierCode?: string | null;
+  /**
    * Wypełnij tylko wtedy, gdy ten produkt ma innego producenta niż podany w Ustawieniach sklepu.
    */
   manufacturer?: {
@@ -1781,6 +1785,7 @@ export interface ProductsSelect<T extends boolean = true> {
   usage?: T;
   matches?: T;
   resale?: T;
+  supplierCode?: T;
   manufacturer?:
     | T
     | {

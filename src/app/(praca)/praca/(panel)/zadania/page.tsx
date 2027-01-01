@@ -54,6 +54,7 @@ export default async function TasksPage({ searchParams }: PageProps<'/praca/zada
               <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3" key={item.key}>
                 <p className="min-w-0 font-medium">
                   <span className="tabular">{item.quantity} ×</span> {item.title}
+                  {item.code && ` (${item.code})`}
                   {item.option && <span className="font-normal">, {item.option}</span>}
                 </p>
                 <p className="text-sm text-ink-soft">

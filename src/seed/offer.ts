@@ -65,6 +65,9 @@ export const SETTINGS_V10 = {
   seoDescription: SETTINGS_V6.seo.description.replace(' Darmowa dostawa od 299 zł.', ' Dostawa w całej Polsce.'),
 }
 
+/** Od wersji 12 część krzeseł robi inny producent, więc hasło nie mówi już o własnej tapicerni. */
+export const ANNOUNCEMENT_V12 = 'Meble tapicerowane na zamówienie · Płatność przy odbiorze · Bezpłatne próbki tkanin'
+
 export const HOMEPAGE_V10 = {
   heroText: 'Od sofy po krzesła, wszystko w tkaninie, którą wybierzesz. Za zamówienie możesz zapłacić przy odbiorze.',
   usps: HOMEPAGE_V6.usps.map((item) => (item.title.startsWith('Darmowa dostawa') ? { title: 'Dostawa w całej Polsce', text: 'Pod adres albo z wniesieniem do pokoju' } : item)),

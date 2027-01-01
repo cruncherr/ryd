@@ -81,8 +81,8 @@ it('lista „Zamów u dostawcy” sumuje te same produkty z różnych zamówień
     { orderNumber: 'VEL-1', items: [item(10, '160 × 200 cm', 1), item(99, 'Zielony', 1)] },
     { orderNumber: 'VEL-2', items: [item(10, '160 × 200 cm', 2), item(10, '90 × 200 cm', 1)] },
   ]
-  expect(groupSupplierItems(orders, new Map([[10, { supplier: 'FDM' }]])).map(({ option, quantity, orders: list }) => [option, quantity, list])).toEqual([
-    ['160 × 200 cm', 3, ['VEL-1', 'VEL-2']],
-    ['90 × 200 cm', 1, ['VEL-2']],
+  expect(groupSupplierItems(orders, new Map([[10, { supplier: 'FDM', code: 'M-1' }]])).map(({ code, option, quantity, orders: list }) => [code, option, quantity, list])).toEqual([
+    ['M-1', '160 × 200 cm', 3, ['VEL-1', 'VEL-2']],
+    ['M-1', '90 × 200 cm', 1, ['VEL-2']],
   ])
 })

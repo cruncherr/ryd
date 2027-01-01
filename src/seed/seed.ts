@@ -73,8 +73,9 @@ import {
   SAMPLE_MATTRESSES,
   TOPPER_CATEGORY,
 } from './mattresses'
-import { DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10, SHIPPING_V10, STAGES } from './offer'
+import { ANNOUNCEMENT_V12, DELIVERY_SIZE_BY_CATEGORY, HOMEPAGE_V10, SETTINGS_V10, SHIPPING_V10, STAGES } from './offer'
 import { LUNA_COLOR, LUNA_SLUG, OWN_MODELS, SAMPLE_SOFAS } from './ownModels'
+import { PARTNER_CHAIRS } from './partnerChairs'
 import { STUDIO_EARLIER, STUDIO_HERO, STUDIO_LIVE, studioPhotos, studioViews } from './studio'
 import { syncPlans } from './plans'
 import { WORKSHOP_RULES } from './production'
@@ -638,6 +639,7 @@ export async function upgradeSeed(payload: Payload): Promise<string[]> {
   done.push(...(await upgradeToMattresses(payload)))
   done.push(...(await upgradeToOwnOffer(payload)))
   done.push(...(await upgradeToOwnModels(payload)))
+  done.push(...(await upgradeToPartnerChairs(payload)))
   done.push(...(await syncPlans(payload)))
 
   // --- Dokumenty i strony informacyjne ------------------------------------------
@@ -971,7 +973,8 @@ function furnitureData(item: Furniture, { category, images, fabrics, productIds,
     price: item.price as number,
     badge: item.badge,
     availability: 'made_to_order' as const,
-    leadTime: 'Realizacja zamówienia: 3–5 tygodni',
+    leadTime: item.leadTime ?? 'Realizacja zamówienia: 3–5 tygodni',
+    ...(item.maker ? { resale: true, supplierCode: item.supplierCode, manufacturer: item.maker } : {}),
     variants: colors.map(({ name, swatch, photos }) => ({ name, swatchColor: swatch, images: ids(photos), available: true })),
     functionViews: (item.views ?? []).flatMap((view) => {
       const image = images.get(view.file)
@@ -1393,7 +1396,7 @@ async function ensureOwnMedia(payload: Payload, files: Array<{ file: string; alt
  */
 async function upgradeToOwnModels(payload: Payload): Promise<string[]> {
   const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
-  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+  if ((settings.seedVersion ?? 0) >= 11) return []
   const done: string[] = []
 
   const [categories, fabrics, existing, editorConfig] = await Promise.all([
@@ -1491,8 +1494,37 @@ async function upgradeToOwnModels(payload: Payload): Promise<string[]> {
     done.push('zdjęcie główne strony startowej')
   }
 
-  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: SEED_VERSION }, context: { ...context } })
+  await payload.updateGlobal({ slug: 'settings', data: { seedVersion: 11 }, context: { ...context } })
   return done
+}
+
+/** Jednorazowa aktualizacja nr 12: krzesła od Moskała Meble i hasło na pasku (jeśli nikt go nie zmienił). Innych produktów nie rusza. */
+async function upgradeToPartnerChairs(payload: Payload): Promise<string[]> {
+  const settings = await payload.findGlobal({ slug: 'settings', depth: 0 })
+  if ((settings.seedVersion ?? 0) >= SEED_VERSION) return []
+
+  const [categories, fabrics, existing, editorConfig] = await Promise.all([
+    payload.find({ collection: 'categories', depth: 0, limit: 200, pagination: false }),
+    payload.find({ collection: 'fabrics', depth: 0, limit: 200, pagination: false }),
+    payload.find({ collection: 'products', depth: 0, pagination: false, draft: true, select: { slug: true } }),
+    editorConfigFactory.default({ config: payload.config }),
+  ])
+  const category = categories.docs.find(({ slug }) => slug === 'krzesla')
+  const productIds = new Map(existing.docs.map((doc) => [doc.slug, doc.id]))
+  const fabricIds = ALL_FABRICS.flatMap((name) => fabrics.docs.find((fabric) => fabric.name === name && fabric.active !== false)?.id ?? [])
+  const fresh = category ? PARTNER_CHAIRS.filter((item) => !productIds.has(item.slug)) : []
+  const images = await ensureOwnMedia(payload, fresh.flatMap((item) => (item.colors ?? []).flatMap((color) => color.photos)))
+  for (const item of fresh) {
+    await payload.create({
+      collection: 'products',
+      data: { ...furnitureData(item, { category: category!.id, images, fabrics: fabricIds, productIds, editorConfig }), featured: false, _status: 'published' },
+      context: { ...context },
+    })
+  }
+
+  const announcement = settings.announcement === SETTINGS_V10.announcement ? { announcement: ANNOUNCEMENT_V12 } : {}
+  await payload.updateGlobal({ slug: 'settings', data: { ...announcement, seedVersion: SEED_VERSION }, context: { ...context } })
+  return fresh.length > 0 ? [`krzesła od producenta: ${fresh.length}`] : []
 }
 
 /**

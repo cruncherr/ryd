@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest'
 import { CATALOG, ROOM_IMAGES } from '@/seed/catalog'
 import { FURNITURE, isComplete, REPLACED_SAMPLES } from '@/seed/furniture'
 import { LUNA_COLOR, OWN_MODELS } from '@/seed/ownModels'
+import { PARTNER_CHAIRS } from '@/seed/partnerChairs'
 
 /** Brak zdjęcia zatrzymałby publikację sklepu w połowie wgrywania produktów. */
 describe('zdjęcia oferty startowej', () => {
-  const files = JSON.stringify([CATALOG, ROOM_IMAGES, FURNITURE, OWN_MODELS, LUNA_COLOR]).match(/"file":"[^"]+"/g) ?? []
+  const files = JSON.stringify([CATALOG, ROOM_IMAGES, FURNITURE, OWN_MODELS, PARTNER_CHAIRS, LUNA_COLOR]).match(/"file":"[^"]+"/g) ?? []
   const names = [...new Set(files.map((entry) => entry.slice(8, -1)))]
 
   it('każdy produkt i każde pomieszczenie ma plik w seed/media', () => {
@@ -25,7 +26,7 @@ describe('prawdziwe meble', () => {
   })
 
   it('teksty mieszczą się w polach panelu', () => {
-    for (const item of [...FURNITURE, ...OWN_MODELS]) {
+    for (const item of [...FURNITURE, ...OWN_MODELS, ...PARTNER_CHAIRS]) {
       expect(item.shortDescription.length, item.slug).toBeLessThanOrEqual(240)
       for (const view of item.views ?? []) {
         expect(view.label.length).toBeLessThanOrEqual(28)
@@ -36,11 +37,11 @@ describe('prawdziwe meble', () => {
   })
 
   it('modele z ankiety mają cenę, własną nazwę i miejsce na liście', () => {
-    const all = [...FURNITURE, ...OWN_MODELS]
+    const all = [...FURNITURE, ...OWN_MODELS, ...PARTNER_CHAIRS]
     expect(OWN_MODELS).toHaveLength(32)
     expect(new Set(all.map((item) => item.slug)).size).toBe(all.length)
     expect(new Set(all.map((item) => item.sortOrder)).size).toBe(all.length)
-    for (const item of OWN_MODELS) {
+    for (const item of [...OWN_MODELS, ...PARTNER_CHAIRS]) {
       expect(item.price, item.slug).toBeGreaterThan(0)
       for (const feature of item.features) {
         expect(feature.title.length, feature.title).toBeLessThanOrEqual(60)
@@ -48,5 +49,16 @@ describe('prawdziwe meble', () => {
       }
     }
     expect(OWN_MODELS.filter(isComplete).map((item) => item.slug)).toEqual(['sofa-retro', 'naroznik-marco-xl'])
+  })
+
+  it('krzesła kupowane od producenta mają jego dane, symbol modelu i czekają na wymiary', () => {
+    expect(PARTNER_CHAIRS).toHaveLength(16)
+    expect(new Set(PARTNER_CHAIRS.map((item) => item.supplierCode)).size).toBe(16)
+    expect(PARTNER_CHAIRS.filter(isComplete)).toEqual([])
+    for (const item of PARTNER_CHAIRS) {
+      expect(item.maker?.address, item.slug).toMatch(/\d\d-\d{3}/)
+      // Symbol producenta nie może trafić do tekstów widocznych dla klienta.
+      expect(JSON.stringify([item.title, item.shortDescription, item.description, item.specs, item.features, item.photos])).not.toMatch(/KR-/)
+    }
   })
 })

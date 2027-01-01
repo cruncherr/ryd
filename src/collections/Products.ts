@@ -672,6 +672,16 @@ export const Products: CollectionConfig = {
               },
             },
             {
+              name: 'supplierCode',
+              type: 'text',
+              label: 'Symbol u producenta',
+              access: { read: isAdminField },
+              admin: {
+                condition: (data) => Boolean(data?.resale),
+                description: 'Np. KR-76. Widzisz go tylko Ty: w panelu i na liście „Zamów u dostawcy”.',
+              },
+            },
+            {
               name: 'manufacturer',
               type: 'group',
               label: 'Producent tego produktu',

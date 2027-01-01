@@ -41,6 +41,10 @@ export type Furniture = {
   safety: string
   sortOrder: number
   matches?: string[]
+  /** Mebel kupowany gotowy: dane producenta (GPSR), jego symbol modelu i własny czas realizacji. */
+  maker?: { name: string; address: string; email: string }
+  supplierCode?: string
+  leadTime?: string
 }
 
 /** Szkic staje się produktem dopiero z ceną, wymiarami i zdjęciem. */

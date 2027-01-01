@@ -208,10 +208,10 @@ export async function loadTasks(payload: Payload, segments?: Segment[]): Promise
   )
 }
 
-export type SupplierItem = { key: string; title: string; option: string; supplier: string; quantity: number; orders: string[] }
+export type SupplierItem = { key: string; title: string; code: string; option: string; supplier: string; quantity: number; orders: string[] }
 
 /** Produkty kupowane gotowe, na które czekają potwierdzone zamówienia — razem, żeby zamówić je jednym telefonem. */
-export function groupSupplierItems(orders: Array<Pick<Order, 'orderNumber' | 'items'>>, products: Map<number, { supplier: string }>): SupplierItem[] {
+export function groupSupplierItems(orders: Array<Pick<Order, 'orderNumber' | 'items'>>, products: Map<number, { supplier: string; code?: string }>): SupplierItem[] {
   const groups = new Map<string, SupplierItem>()
   for (const order of orders) {
     for (const item of order.items ?? []) {
@@ -219,7 +219,7 @@ export function groupSupplierItems(orders: Array<Pick<Order, 'orderNumber' | 'it
       if (!product) continue
       const option = item.variantName?.trim() ?? ''
       const key = `${relId(item.product)}|${option}`
-      const group = groups.get(key) ?? { key, title: item.title, option, supplier: product.supplier, quantity: 0, orders: [] }
+      const group = groups.get(key) ?? { key, title: item.title, code: product.code ?? '', option, supplier: product.supplier, quantity: 0, orders: [] }
       group.quantity += item.quantity
       if (order.orderNumber && !group.orders.includes(order.orderNumber)) group.orders.push(order.orderNumber)
       groups.set(key, group)
@@ -238,7 +238,7 @@ export async function loadSupplierItems(payload: Payload): Promise<SupplierItem[
       limit: 200,
       select: { orderNumber: true, items: true },
     }),
-    payload.find({ collection: 'products', where: { resale: { equals: true } }, depth: 0, pagination: false, select: { manufacturer: true } }),
+    payload.find({ collection: 'products', where: { resale: { equals: true } }, depth: 0, pagination: false, select: { manufacturer: true, supplierCode: true } }),
   ])
-  return groupSupplierItems(orders.docs, new Map(products.docs.map((product) => [product.id, { supplier: product.manufacturer?.name?.trim() || 'Dostawca' }])))
+  return groupSupplierItems(orders.docs, new Map(products.docs.map((product) => [product.id, { supplier: product.manufacturer?.name?.trim() || 'Dostawca', code: product.supplierCode?.trim() }])))
 }

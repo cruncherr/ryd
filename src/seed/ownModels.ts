@@ -24,7 +24,7 @@ type Model = Omit<Furniture, 'photos' | 'views' | 'usage' | 'safety' | 'colors' 
 
 const SEATS: Category[] = ['fotele', 'krzesla']
 
-function model({ stem, colors, moving, ...item }: Model): Furniture {
+export function model({ stem, colors, moving, ...item }: Model): Furniture {
   const file = (number: number) => `${stem}-${String(number).padStart(2, '0')}`
   const texts = item.category === 'lozka' ? [USAGE_BED, SAFETY_BED] : moving && !SEATS.includes(item.category) ? [USAGE_SLEEPER, SAFETY_SLEEPER] : [USAGE_SEAT, moving ? SAFETY_SLEEPER : SAFETY_SEAT]
   const [first, ...rest] = colors.map(({ name, swatch, shots }, index) => ({
@@ -52,7 +52,7 @@ const SLEEPING = { label: 'Funkcja spania', value: 'tak' }
 const STORED = { label: 'Pojemnik na pościel', value: 'tak' }
 const NO_MATTRESS = { label: 'Materac', value: 'nie jest w cenie' }
 const CORNER_MATCHES = ['pufa-voss', 'stoliki-kawowe-ask']
-const CHAIR_MATCHES = ['stol-ask-160x90']
+export const CHAIR_MATCHES = ['stol-ask-160x90']
 
 export const OWN_MODELS: Furniture[] = [
   // --- Sofy ---
